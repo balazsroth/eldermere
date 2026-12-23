@@ -1,0 +1,22 @@
+Eldermere
+Copyright (c) 2026 balazsroth (github.com/balazsroth). All rights reserved.
+
+This repository is public so that the game can be played and its source can be viewed.
+It is NOT open source. No licence is granted.
+
+Without prior written permission from the copyright holder you may not copy, modify, merge,
+publish, distribute, sublicense, sell, host, or create derivative works from any part of this
+repository, nor use it to train machine learning models, except where applicable law or the
+GitHub Terms of Service grant a right that cannot be excluded (such as viewing and forking
+within GitHub).
+
+You may play the game at the address published by the copyright holder, free of charge.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+SOFTWARE OR ITS USE.
+
+Third-party components are excluded from the above. Libraries, models, textures, animations,
+fonts, music and sounds by other authors remain under their own licences (mostly CC0 and CC-BY),
+listed in docs/credits and on the credits screen of the game. Nothing here restricts the rights
+those licences give you.
