@@ -44,8 +44,9 @@ export class PeerTransport implements Transport {
     const p = new lib.Peer(id, OPTIONS); this.peer = p;
     return new Promise((ok, no) => {
       const stop = (e: NetError): void => { clearTimeout(t); this.fail = null; no(e); p.destroy(); if (this.peer === p) this.peer = null; }, t = this.later(() => stop(new NetError('broker', 'timeout')), BROKER_WAIT); this.fail = (e) => stop(e as NetError);
-      p.once('open', () => { clearTimeout(t); this.fail = null; ok(p); });
-      p.once('error', (e) => stop(new NetError(e.type === 'unavailable-id' ? 'taken' : e.type === 'browser-incompatible' ? 'browser' : 'broker', e.message)));
+      const failed = (e: { type: string; message: string }): void => stop(new NetError(e.type === 'unavailable-id' ? 'taken' : e.type === 'browser-incompatible' ? 'browser' : 'broker', e.message)); p.once('error', failed);
+      // From here on trouble with the broker must not touch connections that already stand.
+      p.once('open', () => { clearTimeout(t); this.fail = null; p.off('error', failed); p.on('error', () => undefined); ok(p); });
     });
   }
   async host(code: string, onWire: (w: Wire) => void, onBroker: (up: boolean) => void): Promise<void> {

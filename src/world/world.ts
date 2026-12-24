@@ -16,6 +16,8 @@ import { Air } from './fx/air';
 import { interior, outdoor, placeColliders, placed, prepareGround, rooms } from './places';
 import { Props } from './places/props';
 import { Models, loadManifest } from './places/models';
+import { canCompress } from './core/bc';
+import { freeModels, setModelGpu } from './core/models';
 import { allMarkers } from './layout/markers';
 import { keepOut, paintCobble, rasterAt } from './layout/biome';
 import { roadDistAt, slopeAt } from './terrain/height';
@@ -26,31 +28,31 @@ const L = (hu: string, en: string): LText => ({ hu, en });
 export class World implements WorldApi {
   readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
   atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass; statics!: Statics; lamps!: Lamps; models!: Models; puffs!: Puffs; air!: Air; props!: Props;
-  private time = 0; private loaded = false;
+  private time = 0; private loaded = false; /** Milliseconds spent per loading step. */ readonly stages: Record<string, number> = {};
 
   constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
 
   async load(onProgress: (f: number, label: LText) => void): Promise<void> {
-    const r = this.render.renderer, scene = this.render.scene; prepareGround(); const T = terrain(); const man = loadManifest();
+    const r = this.render.renderer, scene = this.render.scene; let t0 = performance.now(); const mark = (k: string) => { const n = performance.now(); this.stages[k] = Math.round(n - t0); t0 = n; }; prepareGround(); const T = terrain(); const man = loadManifest(); setModelGpu(r, this.quality.level === 'low' ? 512 : this.quality.level === 'medium' || !canCompress(r) ? 1024 : 2048);
     onProgress(0.02, L('A tó medre mélyül', 'The lake bed deepens'));
     this.atmosphere = new Atmosphere(r, scene, this.quality, T.heights, GRID);
-    this.terrain = new Terrain(this.quality, this.atmosphere.heightTex);
+    mark('ground, sky'); this.terrain = new Terrain(this.quality, this.atmosphere.heightTex); mark('terrain mesh');
     onProgress(0.1, L('A hegyek felállnak', 'The mountains rise'));
-    await this.terrain.load(r);
+    await this.terrain.load(r); mark('terrain textures');
     scene.add(this.terrain.mesh, this.terrain.makeBackdrop());
     this.water = new Water(r, scene, this.quality, this.atmosphere);
     if (this.water.reflectionsOn) { const m = this.terrain.makeReflection(); m.layers.set(REFLECT_LAYER); scene.add(m); this.atmosphere.sky.dome.layers.enable(REFLECT_LAYER); this.terrain.backdrop!.layers.enable(REFLECT_LAYER); this.water.onReflect = (c) => this.terrain.updateReflection(c); }
     onProgress(0.4, L('Az erdő suttogni kezd', 'The forest begins to whisper'));
-    this.atmosphere.setStatic(canopyMap());
-    this.trees = new Trees(r, scene, this.quality); await this.trees.load();
-    this.scatter = new Scatter(scene, this.quality); await this.scatter.load();
+    mark('water'); this.atmosphere.setStatic(canopyMap()); mark('canopy');
+    this.trees = new Trees(r, scene, this.quality); await this.trees.load(); mark('trees');
+    this.scatter = new Scatter(scene, this.quality); await this.scatter.load(); mark('scatter');
     onProgress(0.6, L('Fű és virág nő a réteken', 'Grass and flowers cover the meadows'));
-    const t = this.terrain; this.grass = new Grass(scene, this.quality, { height: this.atmosphere.heightTex, grass: t.grassTex, normal: t.normalTex, w0: t.weight0, w1: t.weight1 }); await this.grass.load();
+    const t = this.terrain; this.grass = new Grass(scene, this.quality, { height: this.atmosphere.heightTex, grass: t.grassTex, normal: t.normalTex, w0: t.weight0, w1: t.weight1 }); await this.grass.load(); mark('grass');
     onProgress(0.75, L('A vár falai kiemelkednek a ködből', 'Castle walls rise from the mist'));
-    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); this.statics.add(outdoor()); outdoor().release(); this.statics.add(interior(), 40, true); interior().release(); rooms().slice(0, MAX_ROOMS).forEach((q, i) => { WFX.uWfxRoomA.value[i].set(q.x, q.y, q.z, Math.cos(q.yaw)); WFX.uWfxRoomB.value[i].set(q.hx, q.hy, q.hz, Math.sin(q.yaw)); WFX.uWfxRoomC.value[i].set(...q.c, q.soft); }); scene.add(this.statics.group); this.models = new Models(scene, this.quality, this.statics, this.water.reflectionsOn ? REFLECT_LAYER : -1); await man; await this.models.load(placed()); this.lamps = new Lamps(scene, this.quality.level === 'low' ? 2 : 4);
+    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); mark('stone textures'); this.statics.add(outdoor()); outdoor().release(); mark('buildings'); this.statics.add(interior(), 40, true); interior().release(); mark('interiors'); rooms().slice(0, MAX_ROOMS).forEach((q, i) => { WFX.uWfxRoomA.value[i].set(q.x, q.y, q.z, Math.cos(q.yaw)); WFX.uWfxRoomB.value[i].set(q.hx, q.hy, q.hz, Math.sin(q.yaw)); WFX.uWfxRoomC.value[i].set(...q.c, q.soft); }); scene.add(this.statics.group); this.models = new Models(scene, this.quality, this.statics, this.water.reflectionsOn ? REFLECT_LAYER : -1); await man; await this.models.load(placed()); mark('models'); this.lamps = new Lamps(scene, this.quality.level === 'low' ? 2 : 4);
     this.props = new Props(scene, this.quality, this.statics, this.lamps); await this.props.load(placed()); for (const [id, st] of this.early) this.props.set(id, st, true);
     this.puffs = new Puffs(scene, this.quality.level === 'low' ? 0.4 : this.quality.level === 'medium' ? 0.7 : 1); this.air = new Air(scene, this.quality, r, this.atmosphere.heightTex, t.weight0);
-    onProgress(1, L('Kész', 'Ready'));
+    freeModels(); mark('props, effects'); onProgress(1, L('Kész', 'Ready'));
     this.loaded = true;
   }
   heightAt(x: number, z: number): number { return heightAt(x, z); }

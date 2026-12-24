@@ -15,6 +15,7 @@ type School = 'ember' | 'frost' | 'storm' | 'holy' | 'shadow' | 'nature' | 'arca
 /** What the render module offers beyond the contract; everything is optional so that a plain VfxApi works too. */
 export interface RichVfx extends VfxApi {
   charge?(school: School, at: Vector3, opts?: object): VfxHandle; weaponTrail?(view: CharacterView, seconds: number, style?: School | 'steel'): VfxHandle;
+  ambient?(kind: 'glow', at: Vector3, opts?: object): VfxHandle;
   clear?(): void; onShake?: ((at: Vector3, s: number) => void) | null; setGround?(f: (x: number, z: number) => number): void; readonly ready?: Promise<void>;
 }
 /** Reach of each area effect at scale 1 (same numbers as VFX_RADIUS of the render module). */

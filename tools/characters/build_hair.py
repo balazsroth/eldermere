@@ -17,21 +17,21 @@ def texture():
     """8 strips of strands: 0-3 full locks, 4-5 loose, 6 wisps, 7 solid. R brightness, G tip, B root shadow, A coverage. Strands start and end at different heights so cards melt into each other"""
     W, H = 128, 1024; im = np.zeros((H, W * STRIPS, 4), np.float32); r = np.random.default_rng(11); y = (np.arange(H) + .5) / H; X2 = (np.arange(W * 2) + .5) / (W * 2)
     for k in range(STRIPS):
-        n = [150, 150, 140, 130, 74, 58, 22, 190][k]; a = np.zeros((H, W * 2), np.float32); lum = np.zeros_like(a); z = np.full_like(a, -1.); lock = r.uniform(.1, .9, 5); lb = r.uniform(.80, 1.12, 5)
+        n = [120, 115, 100, 92, 60, 46, 20, 190][k]; a = np.zeros((H, W * 2), np.float32); lum = np.zeros_like(a); z = np.full_like(a, -1.); lock = r.uniform(.1, .9, 5); lb = r.uniform(.80, 1.12, 5)
         for i in range(n):
-            x0 = .5 + (r.uniform(-.49, .49) if k == 7 else .47 * np.sign(u := r.uniform(-1, 1)) * abs(u) ** (1.15 if k < 4 else 1.0)); e = abs(x0 - .5) * 2; end = 1.3 if k == 7 else 1 - r.beta(1.1, 2.2) * (.42 if k < 4 else .6) - .25 * e ** 2 * r.uniform(0, 1) - .01; start = -1 if k == 7 else r.uniform(-.06, .07) + .05 * e
+            x0 = .5 + (r.uniform(-.49, .49) if k == 7 else .47 * np.sign(u := r.uniform(-1, 1)) * abs(u) ** (1.75 if k < 4 else 1.35)); e = abs(x0 - .5) * 2; end = 1.3 if k == 7 else 1 - r.beta(1.1, 2.2) * (.42 if k < 4 else .6) - .40 * e ** 1.5 * r.uniform(.3, 1) - .01; start = -1 if k == 7 else r.uniform(-.06, .06) + .16 * e ** 1.5 * r.uniform(.2, 1)
             c = .5 + (x0 - .5) * (1 - .28 * y ** 2) + .008 * np.sin(y * r.uniform(4, 10) + r.uniform(0, 6)) + .018 * np.sin(y * r.uniform(1, 3) + r.uniform(0, 6)); w = r.uniform(.006, .013) * (1 - .75 * np.clip((y - start) / (end - start), 0, 1) ** 2.5)
             on = (y < end) * ss(start, start + .035, y); d = np.abs(X2[None] - c[:, None]) / np.maximum(w, 1e-4)[:, None]; cov = np.clip(1.5 - d, 0, 1) * on[:, None]; zz = r.uniform(); l = r.uniform(.60, 1.) * lb[np.abs(lock - x0).argmin()] * (1 - .30 * np.clip(d, 0, 1)) * (.86 + .14 * np.sin(y * r.uniform(5, 14) + r.uniform(0, 6)))[:, None]; m = (cov > .3) & (zz > z); lum[m] = l[m]; z[m] = zz; a = np.maximum(a, cov)
         if k == 7: a[:] = 1; lum = np.maximum(lum, .40)
         a = a.reshape(H, W, 2).mean(-1); lum = lum.reshape(H, W, 2).mean(-1); f = gaussian_filter(lum * a, (4, 3)) / np.maximum(gaussian_filter(a, (4, 3)), 1e-3); lum = np.where(a > .5, lum, f); Y = y[:, None] * np.ones(W)
-        im[:, k * W:(k + 1) * W] = np.stack([lum, ss(.45, 1., Y), .45 + .55 * ss(0, .25, Y) if k < 7 else np.ones_like(Y), a], -1)
+        im[:, k * W:(k + 1) * W] = np.stack([lum, ss(.45, 1., Y), (.38 + .62 * ss(0, .34, Y) if k < 2 else .80 + .20 * ss(0, .2, Y)) if k < 7 else np.ones_like(Y), a], -1)
     Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).save(OUT + '/hair/strands.tmp', format='WEBP', quality=92, method=6, exact=True); os.replace(OUT + '/hair/strands.tmp', OUT + '/hair/strands.webp')
 
 
 class Head:
     def __init__(s, race='human', sex='m', face=0):
         v = races.build(race, sex, face); s.v = v; b = mh.base(); s.body = G.Body(v); s.H = s.body.height / 1.8; W = s.body.W; keep = v[:G.NB, 1] > s.body.J['spine_03'][1] + .05
-        t = s.body.t[keep[s.body.t].all(1)]; sm = G.surface_samples(v[:G.NB], t, .0035, s.body.n); s.sdf = G.Sdf([sm], h=.0065, lo=sm[0].min(0) - .06, hi=sm[0].max(0) + .06)
+        t = s.body.t[keep[s.body.t].all(1)]; ear = (races.ear_mask()[0] + races.ear_mask()[1])[:G.NB] > .35; t = t[~ear[t].any(1)]; sm = G.surface_samples(v[:G.NB], t, .0035, s.body.n); s.sdf = G.Sdf([sm], h=.0065, lo=sm[0].min(0) - .06, hi=sm[0].max(0) + .06)
         s.eye = S.eye_y(s.body); s.c = np.array([0, s.eye + .035 * s.H, s.body.J['head'][2] - .010 * s.H]); s.top = S.skull_top(s.body)
         m = np.asarray(Image.open(f'{OUT}/skin/{sex}_mask.webp').convert('RGB'), np.float32) / 255; n = m.shape[0]; tuv = mh.tri(b['fuv']); uv = skinuv.atlas() / skinuv.S; reg = np.concatenate([skinuv.regions()] * 2); ht = np.nonzero((reg == 0) & keep[s.body.t].all(1))[0]; T = s.body.t[ht]; U = uv[tuv[ht]]
         p, nn, idx, bc = G.surface_samples(v[:G.NB], T, .0022, s.body.n); q = (U[idx] * bc[..., None]).sum(1); px = np.clip((q * n).astype(int), 0, n - 1); s.p, s.n, s.mask = p, nn, m[px[:, 1], px[:, 0]]; s.near = T[idx, bc.argmax(1)]
@@ -114,25 +114,27 @@ def style(name, h, lod):
     """List of meshes for one level of detail"""
     r = np.random.default_rng(5); q = [1., .42, .15][lod]; ws = [1., 1.55, 2.5][lod]; sg = lambda n: max(2, int(round(n * [1, .6, .4][lod]))); M = h.mask[:, 0]; H = h.H
     def layer(n, L, field, w=.018, strips=(0, 1, 2, 3), seed=1, weight=None, segs=8, **k):
-        idx = h.roots(M if weight is None else weight, max(12, int(n * q)), seed); Lx = L(idx) if callable(L) else L; ck = {a: k.pop(a) for a in ('roll', 'taper', 'round_') if a in k}; return cards(h, grow(h, idx, Lx, field, steps=segs, seed=seed, **k), w, strips, seed, segs=sg(segs), scale=ws, **ck)
+        idx = h.roots(M if weight is None else weight, max(12, int(n * q)), seed); Lx = L(idx) if callable(L) else L; ck = {a: k.pop(a) for a in ('roll', 'taper', 'round_') if a in k}; P = grow(h, idx, Lx, field, steps=segs, seed=seed, **k)
+        if name in ('parted', 'swept', 'shoulder', 'long', 'bob', 'crop'): dd, _ = h.sdf(P); hi = P[..., 1] > h.eye - .055 * H; stray = ((dd > .026 * H) & hi).any(1) | ((np.abs(P[..., 0]) < .058 * H) & (P[..., 2] > h.c[2] + .075 * H) & (P[..., 1] < h.eye + .022 * H)).any(1); P = P[~stray]
+        return cards(h, P, w, strips, seed, segs=sg(segs), scale=ws, **ck)
     if name == 'crop':
-        f = whorl(h); L = lambda i: lengths(h, i, .030, .015, .016, r); return [layer(900, L, f, .0125, (0, 1, 2, 3), 1, segs=3, gap=.003, lift=.26), layer(620, lambda i: L(i) * 1.12, f, .0105, (3, 4, 5), 2, segs=3, gap=.007, lift=.38, roll=.3)]
+        f = whorl(h); L = lambda i: lengths(h, i, .030, .015, .016, r); return [layer(900, L, f, .0125, (0, 1), 1, segs=3, gap=.003, lift=.26), layer(620, lambda i: L(i) * 1.12, f, .0105, (3, 4, 5), 2, segs=3, gap=.007, lift=.38, roll=.3)]
     if name == 'parted':
-        f = flow_part(h, .032 * H, .30, .55); L = lambda i: lengths(h, i, .110, .036, .034, r); return [layer(520, L, f, .0155, (0, 1, 2, 3), 1, segs=7, gap=.005, lift=.34), layer(400, L, f, .013, (2, 3, 4), 2, segs=7, gap=.010, lift=.42, wave=.05), layer(110, lambda i: L(i) * 1.05, f, .010, (5, 6), 3, segs=7, gap=.013, lift=.46, wave=.12, roll=.4)]
+        f = flow_part(h, .032 * H, .30, .55); L = lambda i: lengths(h, i, .110, .036, .034, r); return [layer(520, L, f, .0155, (0, 1), 1, segs=8, gap=.005, lift=.34), layer(400, L, f, .013, (2, 3, 4), 2, segs=7, gap=.010, lift=.42, wave=.05), layer(110, lambda i: L(i) * 1.05, f, .010, (5, 6), 3, segs=7, gap=.013, lift=.46, wave=.12, roll=.4)]
     if name == 'swept':
         def f(x, t, rt): hi = ss(h.eye + .03, h.top, x[:, 1])[:, None]; return np.array([0, .12, -1.]) * hi + np.array([0, -.75, -.8]) * (1 - hi) + [0, -.5 * t, 0]
-        L = lambda i: lengths(h, i, .125, .060, .040, r); return [layer(520, L, f, .0155, (0, 1, 2, 3), 1, segs=7, gap=.006, lift=.38), layer(400, L, f, .013, (2, 3, 4), 2, segs=8, gap=.012, lift=.48, wave=.06), layer(110, lambda i: L(i) * 1.1, f, .010, (5, 6), 3, segs=8, gap=.015, lift=.5, wave=.14, roll=.4)]
+        L = lambda i: lengths(h, i, .125, .060, .040, r); return [layer(520, L, f, .0155, (0, 1), 1, segs=8, gap=.006, lift=.38), layer(400, L, f, .013, (2, 3, 4), 2, segs=8, gap=.012, lift=.48, wave=.06), layer(110, lambda i: L(i) * 1.1, f, .010, (5, 6), 3, segs=8, gap=.015, lift=.5, wave=.14, roll=.4)]
     if name in ('shoulder', 'long', 'bob'):
         xp = {'shoulder': .012, 'long': .02, 'bob': -.028}[name] * H; ln = {'shoulder': .32, 'long': .54, 'bob': .215}[name]; g0 = flow_part(h, xp, .28 if name != 'bob' else .10, .8); cl = .6 if name == 'bob' else .15
         def f(x, t, rt):
             d = g0(x, t, rt); side = ss(h.c[2] - .01, h.c[2] + .06, rt[:, 2]); d = d + np.stack([np.zeros(len(x)), -1.6 * ss(.12, .5, t) * np.ones(len(x)), -.55 * side * (1 - ss(.35, .7, t))], 1); d[:, 0] -= np.sign(x[:, 0]) * cl * ss(.6, 1, t); return d
         def L(i): p = h.p[i]; hi = ss(h.eye - .02, h.top, p[:, 1]); return (ln * (.72 + .34 * hi) * H) * r.uniform(.86, 1.06, len(p))
         wv = {'shoulder': .16, 'long': .13, 'bob': .05}[name]
-        return [layer(330, L, f, .0235, (0, 1, 2, 3), 1, segs=11, gap=.005, lift=.22, grav=.5, wave=wv * .4, stiff=.65, hug=1.), layer(270, L, f, .019, (0, 1, 2, 3, 4), 2, segs=12, gap=.010, lift=.30, grav=.5, wave=wv * .7, stiff=.65, hug=1.), layer(90, lambda i: L(i) * 1.03, f, .012, (4, 5, 6), 3, segs=12, gap=.013, lift=.32, grav=.5, wave=wv, stiff=.6, roll=.4)]
+        return [layer(470, L, f, .0170, (0, 1), 1, segs=12, gap=.005, lift=.22, grav=.5, wave=wv * .4, stiff=.65, hug=1.), layer(400, L, f, .0145, (2, 3, 4), 2, segs=12, gap=.010, lift=.30, grav=.5, wave=wv * .7, stiff=.65, hug=1.), layer(90, lambda i: L(i) * 1.03, f, .012, (4, 5, 6), 3, segs=12, gap=.013, lift=.32, grav=.5, wave=wv, stiff=.6, roll=.4)]
     if name in ('topknot', 'ponytail', 'bun', 'braid'):
         T = h.c + np.array({'topknot': (0, .028, -.112), 'ponytail': (0, .055, -.112), 'bun': (0, .030, -.108), 'braid': (0, -.045, -.105)}[name]) * H; f0 = lambda x, t, r_: unit(T - x)
         def L(i): p = h.p[i]; a = unit(p - h.c); b = unit(T - h.c)[None]; ang = np.arccos(np.clip((a * b).sum(1), -1, 1)); return np.maximum(.02, ang * .112 * H) * r.uniform(.93, 1.0, len(p))
-        ms = [layer(380, L, f0, .021, (0, 1, 2, 7), 1, segs=8, gap=.004, lift=.12, stiff=.85, roll=.15), layer(220, L, f0, .019, (0, 1, 2, 3), 2, segs=8, gap=.009, lift=.18, stiff=.8, roll=.2), layer(45, lambda i: L(i) * .9, f0, .010, (6,), 3, segs=7, gap=.013, lift=.3, stiff=.5, wave=.25)]
+        ms = [layer(560, L, f0, .0145, (0, 1), 1, segs=8, gap=.004, lift=.12, stiff=.85, roll=.15), layer(380, L, f0, .012, (2, 3, 4), 2, segs=8, gap=.009, lift=.18, stiff=.8, roll=.2), layer(45, lambda i: L(i) * .9, f0, .010, (6,), 3, segs=7, gap=.013, lift=.3, stiff=.5, wave=.25)]
         back = unit(np.array([0, .25, -1.]))
         if name in ('topknot', 'ponytail'):
             n = max(14, int((90 if name == 'topknot' else 170) * q)); ln = (.17 if name == 'topknot' else .40) * H; rr = np.random.default_rng(9); a = rr.uniform(0, 6.3, n); rad = np.sqrt(rr.uniform(0, 1, n)) * .014 * H; x = T + np.stack([np.cos(a) * rad, np.sin(a) * rad * .9, np.zeros(n)], 1) + back * .004; seg = 10; d = unit(back + np.stack([np.cos(a), np.sin(a) * .9, np.zeros(n)], 1) * .30); P = [x]; lens = ln * rr.uniform(.72, 1.05, n); ph = rr.uniform(0, 6.3, (n, 3))
@@ -150,7 +152,7 @@ def style(name, h, lod):
             n = max(8, int(26 * q)); rr = np.random.default_rng(3); j0, j1 = rr.normal(0, .004, (n, 3)), rr.normal(0, .006, (n, 3)) * [1, 0, 1]; P = np.stack([e + j0 * (1 + 2 * t) + np.array([0, -.075 * t, 0]) + j1 * t for t in np.linspace(0, 1, 5)], 1); ms.append(cards(h, P, .016, (0, 1, 2), 4, segs=4, scale=ws, frame=lambda p: np.broadcast_to([0, 0, -1.], p.shape)))
         return ms
     if name == 'curly':
-        f = whorl(h); L = lambda i: lengths(h, i, .105, .085, .095, r); return [layer(420, L, f, .020, (2, 3, 4), 1, segs=8, gap=.010, lift=.5, curl=1.3, grav=.25), layer(420, L, f, .017, (3, 4, 5), 2, segs=9, gap=.022, lift=.7, curl=1.7, grav=.3)]
+        f = whorl(h); L = lambda i: lengths(h, i, .105, .085, .095, r); return [layer(560, L, f, .015, (0, 1), 1, segs=8, gap=.008, lift=.5, curl=1.3, grav=.25), layer(560, L, f, .013, (3, 4, 5), 2, segs=9, gap=.020, lift=.7, curl=1.7, grav=.3)]
     if name == 'crest':
         c = ss(.034 * H, .024 * H, np.abs(h.p[:, 0])) * M * ss(h.eye - .02, h.eye + .02, h.p[:, 1])
         def f(x, t, rt): return unit(rt - (h.c + [0, -.02, 0])) * [.2, 1, 1] * (1 - .6 * t) + np.array([0, -.1, -.9]) * (.25 + .8 * t)
@@ -185,9 +187,9 @@ def skin_to(h, m):
     n = len(m['position']); nk = h.body.J['neck_01'][1]; a = ss(nk - .05 * h.H, nk + .05 * h.H, m['position'][:, 1]); w = np.zeros((n, 4), np.float32); w[:, 0] = a; w[:, 1] = (1 - a) * .35; w[:, 2] = (1 - a) * .65; m['joints'] = np.tile(np.array([B['head'], B['neck_01'], B['spine_03'], 0], np.uint8), (n, 1)); m['weights'] = w; return m
 
 
-HAIR = ['crop', 'parted', 'swept', 'shoulder', 'long', 'bob', 'topknot', 'ponytail', 'bun', 'braid', 'curly', 'crest']
+HAIR = ['crop', 'parted', 'swept', 'shoulder', 'long', 'bob', 'topknot', 'ponytail', 'braid']
 BEARD = ['short', 'full', 'long', 'goatee', 'moustache', 'braided']
-M_HAIR = ['none', 'crop', 'parted', 'swept', 'shoulder', 'topknot', 'long', 'curly', 'braid', 'crest']; F_HAIR = ['none', 'bob', 'long', 'ponytail', 'bun', 'braid', 'shoulder', 'curly', 'crop', 'topknot', 'crest']
+M_HAIR = ['none', 'crop', 'parted', 'swept', 'shoulder', 'topknot']; F_HAIR = ['none', 'bob', 'long', 'ponytail', 'braid', 'shoulder']
 
 
 def affine(src, dst):

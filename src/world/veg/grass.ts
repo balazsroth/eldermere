@@ -44,7 +44,7 @@ const VMAIN = /* glsl */ `
 	if ( forest > 0.25 && Q.x > 0.86 ) { k = 10; s = 0.55; }
 	if ( gy < 0.95 && gy > 0.12 && Q.y < smoothstep( 0.45, 0.62, mD ) * 0.9 ) { k = 11; s = 0.75 + 0.3 * Q.z; den = 1.0; }
 	den *= mix( 1.0, 0.55 + 0.6 * smoothstep( 0.35, 0.6, mD ), 0.6 );
-	float show = step( Q.w, den * uDens.x ); s *= ( 0.72 + 0.5 * R.w ) * ( 0.55 + 0.45 * smoothstep( 0.0, 0.7, den ) );
+	float show = step( Q.w, den * uDens.x ) * step( 0.03, den ); s *= ( 0.72 + 0.5 * R.w ) * ( 0.55 + 0.45 * smoothstep( 0.0, 0.7, den ) );
 	float fadeIn = uRing.x > 0.0 ? smoothstep( uRing.x - uRing.y, uRing.x, dist + ( Q.z - 0.5 ) * uRing.y ) : 1.0, fadeOut = 1.0 - smoothstep( uRing.z - uRing.w, uRing.z, dist + ( Q.z - 0.5 ) * uRing.w * 0.6 );
 	s *= show * ( uRing.x > 0.0 ? step( 0.5, fadeIn ) : 1.0 ) * ( uDens.y > 0.5 ? fadeOut : step( 0.02, fadeOut ) );
 	vec2 dim = uDim[ k ] * s; if ( uDens.y > 0.5 ) dim.x *= 1.35;

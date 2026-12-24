@@ -21,6 +21,7 @@ class Writer:
         if 'uv' in m: at['TEXCOORD_0'] = s._acc(m['uv'].astype(np.float32))
         if 'joints' in m: at['JOINTS_0'] = s._acc(m['joints'].astype(np.uint8)); at['WEIGHTS_0'] = s._acc(m['weights'].astype(np.float32))
         if 'color' in m: at['COLOR_0'] = s._acc(m['color'].astype(np.float32))
+        if 'flow' in m: at['_FLOW'] = s._acc(m['flow'].astype(np.float32))
         p = dict(attributes=at, indices=s._acc(m['index'].astype(np.uint32).ravel(), 34963)); me = dict(name=name, primitives=[p])
         if m.get('morphs'):
             p['targets'] = [{'POSITION': s._acc(d.astype(np.float32), minmax=True)} for d in m['morphs'].values()]; me['extras'] = dict(targetNames=list(m['morphs'])); me['weights'] = [0.0] * len(m['morphs'])

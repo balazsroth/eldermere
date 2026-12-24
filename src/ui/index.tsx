@@ -10,7 +10,7 @@ import './styles/panels.css';
 import { chatOpen, cursorWanted, defaultUiState, patch, pushChat, pushSubtitle, pushToast, setActions, sound, st, DEFAULT_KEYS } from './store';
 import { inputKind, installInput } from './focus';
 import { floatText, installFloats } from './hud/floats';
-import { Hud } from './hud/Hud';
+import { Hud, Toasts } from './hud/Hud';
 import { IconDefs } from './icons/Icon';
 import { Loading } from './screens/Loading';
 import { Title } from './screens/Title';
@@ -89,7 +89,7 @@ export function createUi(root: HTMLElement, actions: UiActions, initial: UiState
     if (e.repeat || cursorWanted.peek() || st.screen.peek() !== 'game' || e.code !== st.settings.keys.peek().chat || st.party.peek().length < 2) return;
     e.preventDefault(); e.stopImmediatePropagation(); chatOpen.value = true;
   }, true);
-  render(<><IconDefs /><Screens /></>, el);
+  render(<><IconDefs /><Screens /><Toasts /></>, el);
   return {
     patch: p => patch(p as Record<string, unknown>),
     toast: pushToast, floatText, subtitle: pushSubtitle, chat: pushChat,

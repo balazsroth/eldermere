@@ -16,7 +16,7 @@ export interface ChainInfo { name: string; parent: string; closed: boolean; segs
 export interface OutfitInfo {
   id: string; tex: string; show: string[]; dyes: string[][];
   headgear?: 'hat' | 'hood' | 'helm' | null; crush?: Record<string, number[]>; tint?: string;
-  chains: Record<string, ChainInfo[]>; bones: string[]; emissive?: string; feet?: number; bare?: string; texel?: number;
+  chains: Record<string, ChainInfo[]>; bones: string[]; emissive?: string; feet?: number; bare?: string; texel?: number; gloves?: [string, number];
 }
 export interface Manifest {
   version: number;

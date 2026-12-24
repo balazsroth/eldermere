@@ -103,6 +103,8 @@ if (ui && base === 'hud') {
   if (view === 'hud-boss') ui.subtitle(L('Hesper', 'Hesper'), L('Ne ébreszd fel őket. Ők legalább hallják még a gyermeküket.', 'Do not wake them. At least they can still hear their children.'), 60);
   setTimeout(() => { const f = (x: number, y: number, a: string, c: Parameters<typeof ui.floatText>[3]) => ui.floatText(innerWidth * x, innerHeight * y, a, c); f(.52, .38, '37', 'damage'); f(.56, .34, '112', 'crit'); f(.46, .56, '+24', 'heal'); f(.42, .6, '18', 'taken'); }, 500);
 }
+// ?notes shows short messages on any screen.
+if (ui && q.has('notes')) { ui.toast({ kind: 'info', text: L('Béla belépett a szobába.', 'Béla entered the room.') }); ui.toast({ kind: 'warn', text: L('Még nem mindenki áll készen.', 'Not everyone is ready yet.') }); }
 // ?tab=n opens the nth tab, ?click=css presses something, both for screenshots of states.
 setTimeout(() => {
   if (q.has('tab')) (document.querySelectorAll('[role=tab]')[Number(q.get('tab'))] as HTMLElement | undefined)?.click();

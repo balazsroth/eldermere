@@ -27,6 +27,8 @@ if(uChrBurning>0.){float n=chrNoise(vChrBind*13.+vec3(0.,-uChrTime*2.2,0.))*.6+c
 const CRUSH_PARS = /* glsl */`uniform vec4 uChrCrushC,uChrCrushR; varying float vChrCrush;`;
 const CRUSH = /* glsl */`vChrCrush=0.;if(uChrCrushR.w>0.){vec3 d=(transformed-uChrCrushC.xyz)/uChrCrushR.xyz;float l=length(d);float k=smoothstep(uChrCrushC.w-.02,uChrCrushC.w+.03,transformed.y);if(l>1.){transformed=mix(transformed,uChrCrushC.xyz+d/l*uChrCrushR.xyz,k);vChrCrush=k;}}`;
 
+/** Draws a vertex as if it lay `d` metres deeper, so that an outer layer always wins over what it covers */
+const sink = (d: string) => `#include <project_vertex>\n{float d=${d};if(d>0.){vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-d,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
 type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, IUniform> };
 export function hook(m: Material, fx: FxUniforms, key: string, o: { uniforms?: Record<string, IUniform>; crush?: boolean; vert?: (s: string) => string; frag?: (s: string) => string } = {}): void {
   m.onBeforeCompile = (s: Shader) => {
@@ -75,6 +77,14 @@ export function skinMaterial(t: SkinTex, look: SkinLook, fx: FxUniforms): MeshSt
   return m;
 }
 
+/** Thin leather over the bare hand: slightly thicker, nails and pores flattened */
+export function gloveMaterial(normal: Texture, color: Color, rough: number, fx: FxUniforms): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({ color, normalMap: normal, roughness: rough, metalness: 0 }); m.normalScale.set(0.35, -0.35);
+  hook(m, fx, 'glove', { vert: (s) => s.replace('vChrBind=position;', 'vChrBind=position;transformed+=normal*.0022;'),
+    frag: (s) => s.replace('#include <map_fragment>', '#include <map_fragment>\n{float n=chrNoise(vChrBind*190.)*.6+chrNoise(vChrBind*47.)*.4;diffuseColor.rgb*=.72+.56*n;}') });
+  return m;
+}
+
 export function eyeMaterial(tex: Texture, iris: Color, fx: FxUniforms, glow = 0): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ map: tex, roughness: 0.06, metalness: 0, envMapIntensity: 1.15 }); const u = { uChrIris: { value: iris }, uChrEyeGlow: { value: glow } }; m.userData.u = u;
   hook(m, fx, 'eye', {
@@ -93,12 +103,12 @@ export function eyeMaterial(tex: Texture, iris: Color, fx: FxUniforms, glow = 0)
 }
 
 /** Strand shading (two shifted lobes along the hair) on alpha cards. pass 0: solid core, pass 1: soft edges */
-export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0 | 1, o: { crush?: boolean; tip?: number } = {}): MeshStandardMaterial {
+export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0 | 1, o: { crush?: boolean; tip?: number; nape?: number } = {}): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0, side: DoubleSide, envMapIntensity: 0.45 });
   if (pass === 0) m.alphaTest = 0.5; else { m.transparent = true; m.depthWrite = false; m.alphaTest = 0.02; }
-  const u = { uChrHairCol: { value: color }, uChrTip: { value: o.tip ?? 0.25 } }; m.userData.u = u;
+  const u = { uChrHairCol: { value: color }, uChrTip: { value: o.tip ?? 0.25 }, uChrNape: { value: o.nape ?? -9 } }; m.userData.u = u;
   hook(m, fx, `hair${pass}`, {
-    uniforms: u, crush: true,
+    uniforms: u, crush: true, vert: (s) => s.replace('#include <common>', '#include <common>\nuniform float uChrNape;').replace('#include <project_vertex>', sink('.05*smoothstep(uChrNape+.02,uChrNape-.02,position.y)')),
     frag: (s) => direct((c) => `vec3 gChrHairT=vec3(0.,1.,0.);float gChrShift=0.;\n${c
       .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float rawNL=dot(geometryNormal,directLight.direction);float dotNL=saturate((rawNL+.35)/1.35);dotNL*=dotNL*.35+.65;')
       .replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', `{vec3 H=normalize(directLight.direction+geometryViewDir);vec3 T1=normalize(gChrHairT+geometryNormal*(gChrShift-.12)),T2=normalize(gChrHairT+geometryNormal*(gChrShift+.10));
@@ -120,7 +130,7 @@ export function outfitMaterial(t: OutfitTex, dyeA: Color, dyeB: Color, emissive:
   const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, metalnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 1, side: DoubleSide }); m.normalScale.set(1, -1);
   const u = { tChrMask: { value: t.mask }, uChrDyeA: { value: dyeA }, uChrDyeB: { value: dyeB }, uChrEmi: { value: emissive }, tChrWeave: { value: t.detail ?? null }, uChrWeave: { value: texel / 0.115 } }; m.userData.u = u; const woven = !!t.detail;
   hook(m, fx, `outfit${woven ? 1 : 0}`, {
-    uniforms: u,
+    uniforms: u, vert: (s) => s.replace('#include <common>', '#include <common>\nattribute float chrLayer;').replace('#include <project_vertex>', sink('chrLayer*.075')),
     frag: (s) => direct((c) => `float gChrCloth=0.;\n${c.replace('reflectedLight.directDiffuse += irradiance', '{float f=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.);reflectedLight.directDiffuse+=directLight.color*saturate(dot(geometryNormal,directLight.direction)*.7+.3)*f*gChrCloth*(material.diffuseContribution*.9+.012);}\n	reflectedLight.directDiffuse += irradiance')}`)(s)
       .replace('#include <common>', `#include <common>\nuniform sampler2D tChrMask;uniform vec3 uChrDyeA,uChrDyeB,uChrEmi;${woven ? 'uniform sampler2D tChrWeave;uniform float uChrWeave;' : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>

@@ -45,9 +45,9 @@ export class Feed {
     const m: Msg = { k: 't', n: tick }; if (split) m.s = 1; if (Object.keys(rest).length) m.p = rest; if (news) m.i = fresh; if (this.events.length) m.e = this.events;
     if (this.first) { this.first = false; m.f = 1; m.q = this.warp; } this.events = []; return m;
   }
-  /** The fast part: always something, because it also carries the time. */
-  bodies(s: SimState): Uint8Array {
-    const list: Parameters<typeof writeBodies>[1] = [], add = (key: string, n: number): void => { const id = key.slice(2), p = key[0] === 'p' ? s.players[id] : undefined, m = p ? undefined : s.monsters[id], e = p ?? m; if (e && id !== this.id && fits(e)) list.push(p ? { n, p } : { n, m }); };
+  /** The fast part: always something, because it also carries the time. `at`: better positions than the state has. */
+  bodies(s: SimState, at: Record<string, Partial<PlayerState>> = {}): Uint8Array {
+    const list: Parameters<typeof writeBodies>[1] = [], add = (key: string, n: number): void => { const id = key.slice(2), q = key[0] === 'p' ? s.players[id] : undefined, p = q && at[id] ? { ...q, ...at[id] } : q, m = p ? undefined : s.monsters[id], e = p ?? m; if (e && id !== this.id && fits(e)) list.push(p ? { n, p } : { n, m }); };
     for (const [key, left] of this.hot) { if (list.length < MOST) add(key, this.nums.get(key)!); if (left <= 1) this.hot.delete(key); else this.hot.set(key, left - 1); }
     const rest = [...this.nums.keys()]; for (let i = 0; i < REFRESH && rest.length; i++) { const key = rest[this.turn++ % rest.length]!; if (!this.hot.has(key)) add(key, this.nums.get(key)!); }
     return writeBodies(s.tick, list);

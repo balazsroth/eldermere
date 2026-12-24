@@ -43,10 +43,10 @@ export class Net implements NetApi {
   get active(): boolean { return this.transport !== null; }
   private frame(): Frame { const n = this.attempt; return { ctx: this.ctx, clock: this.clock, toast: (text, warn) => this.ctx.ui.toast({ kind: warn ? 'warn' : 'info', text }), over: (why) => { if (n === this.attempt) void this.over(why); } }; }
   private end(): void { this.attempt++; this.room = null; const t = this.transport; this.transport = null; t?.close(); }
-  /** Thrown out: with a session back to the title, otherwise to the screen for joining, always with the reason. */
+  /** Thrown out: to the screen for joining, where the reason stands. */
   private async over(why: LText): Promise<void> {
     this.end(); this.ctx.ui.patch({ room: { status: 'error', error: why }, party: [] });
-    if (this.ctx.session()) await this.ctx.endSession(why); else this.ctx.navigate('multiplayer');
+    const n = this.attempt; if (this.ctx.session()) await this.ctx.endSession(); if (n === this.attempt) this.ctx.navigate('multiplayer');
   }
   private failed(e: unknown): void { const f = e instanceof NetError ? e : new NetError('broker', String(e)); if (f.fault === 'aborted') return; console.warn('[net]', f.message); this.end(); this.ctx.ui.patch({ room: { status: 'error', error: f.text } }); }
 

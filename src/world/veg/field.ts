@@ -5,6 +5,7 @@ import {
 import type { WorldSun } from '../atmo/sun';
 import { SHADOW_LAYER } from '../atmo/sun';
 import { WFX } from '../atmo/hooks';
+import { gpuOnly } from '../core/gpu';
 import type { Part } from '../core/models';
 
 export const WIND = { uWindV: { value: new Vector4(0.8, 0.6, 0.4, 0) } };
@@ -97,7 +98,7 @@ export class Field {
     for (const p of parts) {
       const g = new InstancedBufferGeometry(); for (const n in p.geo.attributes) g.setAttribute(n, p.geo.attributes[n]); g.setIndex(p.geo.index);
       g.setAttribute('iA', a); g.setAttribute('iQ', q); g.setAttribute('iT', t); g.instanceCount = 0; g.boundingSphere = new Sphere(new Vector3(), 1e5);
-      const m = new Mesh(g, p.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = shadow ? 0 : 10;
+      gpuOnly(g); const m = new Mesh(g, p.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = shadow ? 0 : 10;
       if (shadow) { m.layers.set(SHADOW_LAYER + c); m.castShadow = true; } else m.receiveShadow = true;
       const d = this.depthOf(p.mat); if (d) m.customDepthMaterial = d as MeshDepthMaterial;
       if (!shadow && this.onLayer !== undefined) m.layers.enable(this.onLayer);

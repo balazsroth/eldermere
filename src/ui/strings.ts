@@ -28,7 +28,7 @@ export const S = {
   statLife: L('Életerő', 'Health'), statArmor: L('Páncél', 'Armour'), statSpeed: L('Gyorsaság', 'Speed'), statStamina: L('Állóképesség', 'Stamina'), statNoise: L('Zaj', 'Noise'),
   // multiplayer
   mpTitle: L('Közös játék', 'Play together'), hostTab: L('Szobát nyitok', 'Open a room'), joinTab: L('Csatlakozom', 'Join a room'),
-  coop: L('Kaland együtt', 'Adventure together'), coopText: L('Legfeljebb négyen járjátok a világot. A küldetések és a zsákmány azé, aki a szobát nyitotta, a tapasztalat mindenkié.', 'Up to four of you share the world. Quests belong to whoever opened the room, experience goes to everyone.'),
+  coop: L('Kaland együtt', 'Adventure together'), coopText: L('Legfeljebb négyen járjátok a világot. A feladatokban együtt haladtok, a zsákmányt és a tapasztalatot mindenki magának gyűjti.', 'Up to four of you share the world. You advance in tasks together; loot and experience are your own.'),
   arena: L('Aréna', 'Arena'), arenaText: L('Két csapat a Gyűrű régi amfiteátrumában. Három nyert kör dönt.', 'Two teams in the old amphitheatre called the Ring. First to three rounds.'),
   openRoom: L('Szoba megnyitása', 'Open the room'), roomCode: L('Szobakód', 'Room code'), roomCodeText: L('Ezt a kódot add oda a többieknek.', 'Give this code to the others.'), copy: L('Másolás', 'Copy'), copied: L('Kimásolva', 'Copied'),
   joinRoom: L('Csatlakozás', 'Join'), joinText: L('Kérd el a kódot attól, aki a szobát nyitotta.', 'Ask whoever opened the room for the code.'), joinBad: L('A kód hat karakter hosszú.', 'The code has six characters.'),

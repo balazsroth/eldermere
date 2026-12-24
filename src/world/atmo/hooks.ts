@@ -112,6 +112,7 @@ vec4 wfxFogAt( vec3 P ) {
 		mist = wfxLayer( uWfxFogB.x, uWfxFogB.y, uWfxFogB.z, cameraPosition.y, dir.y, max( 0.0, d - 6.0 ) );
 		mist *= mix( 1.0, smoothstep( 0.3, 0.72, n ) * 2.0, uWfxFogB.w );
 	}
+	if ( uWfx.y < 0.5 ) od += max( 0.0, d - 5.0 ) * ( 0.0012 + 0.0058 * uWfx.z ) * ( 1.0 - textureLod( uWfxWorldMap, P.xz / 1024.0 + 0.5, 3.0 ).g ) * smoothstep( 30.0, 4.0, P.y - textureLod( uWfxWorldMap, P.xz / 1024.0 + 0.5, 0.0 ).b ); // air between the trees
 	float T = exp( - od - mist );
 	vec3 sd = normalize( vec3( dir.x, max( dir.y, 0.0 ) * 0.7 + 0.055, dir.z ) );
 	vec3 c = wfxSky( sd ) * uWfxFogSky.rgb * uWfxFogSky.w + uWfxFogAdd;
@@ -184,8 +185,9 @@ void wfxAmbient( vec3 P, vec3 N, out float occ, out vec3 add ) {
 			add += uWfxRoomC[ i ].rgb * r * ( 0.75 + 0.25 * N.y );
 		}
 	}
-	if ( uWfx.y > 0.5 ) { occ = 0.0; add += uWfxAmbient.rgb * ( 0.7 + 0.3 * N.y ); }
-	else add += uWfxAmbient.rgb * occ * ( 0.62 + 0.38 * N.y ); // cool fill of the open sky at dusk
+	vec3 near = P - cameraPosition; float eye = exp( - dot( near, near ) / 520.0 ); // used to the dark: what stands close reads better
+	if ( uWfx.y > 0.5 ) { occ = 0.0; add = add * 1.9 + uWfxAmbient.rgb * ( 0.7 + 0.3 * N.y ) * ( 0.75 + 0.85 * eye ); }
+	else add += uWfxAmbient.rgb * mix( occ, max( occ, 0.55 ), uWfx.z * step( 0.1, occ ) ) * ( 0.62 + 0.38 * N.y ) * ( 1.0 + uWfx.z * eye ); // cool fill of the open sky at dusk
 }
 #endif
 #endif

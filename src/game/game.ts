@@ -4,6 +4,7 @@ import type { Panel, Screen, UiActions, UiApi, UiSettings, UiState } from '../co
 import type { EldermereRender } from '../render';
 import type { Cinematic } from '../render/cinematic';
 import { Interlude, SCENES } from './client/interlude';
+import { slim } from './client/slim';
 import type { Preview } from '../render/preview';
 import { T } from '../data/defs';
 import { Input } from './client/input';
@@ -42,7 +43,8 @@ export class Game implements NetContext {
   ui!: UiApi; render!: EldermereRender; world!: WorldApi; audio!: ReturnType<Modules['createAudio']>; physics!: Physics; vfx!: RichVfx; factory!: CharacterFactory; input!: Input; preview!: Preview; cinematic!: Cinematic; interlude!: Interlude; net: NetApi | null = null;
   settings!: UiSettings; screen: Screen = 'loading'; panel: Panel = 'none'; saves: SaveFile[] = []; readonly store = new SaveStore();
   private live: Session | null = null; private file: SaveFile | null = null; private startedAt = 0; private busy = false; private last = 0; private faults = 0; private stopped = false; private look = 0; private shown: CharacterView | null = null; private bg: Worker | null = null;
-  readonly debug: boolean; /** Tests without a graphics card switch the picture off while only the rules matter. */ draw = true;
+  private slimAt = 0;
+  readonly debug: boolean; /** Tests without a graphics card switch the picture off while only the rules matter. */ draw = true; /** Debug: steps of the game per frame. */ turbo = 1; shots = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly root: HTMLElement, readonly m: Modules) { this.debug = new URLSearchParams(location.search).has('debug'); }
   session(): Session | null { return this.live; }
@@ -68,6 +70,8 @@ export class Game implements NetContext {
     this.physics = new Physics(this.world); this.vfx = m.createVfx(this.render, q);
     this.preview = m.createPreview(this.render); this.cinematic = m.createCinematic(this.render, this.world); this.interlude = new Interlude(this.root, this.cinematic, this.world, this.render, () => this.settings.lang);
     this.input = new Input(this.canvas, () => this.ui.wantsCursor()); this.input.onRelease = () => { if (this.live && this.panel === 'none' && this.screen === 'game') this.openPanel('pause'); };
+    // The pictures live only on the graphics card (see slim), so after a lost context the page starts again from the save.
+    this.render.onContextRestored(() => { void this.save().finally(() => location.reload()); });
     addEventListener('resize', () => this.render.resize());
     this.canvas.addEventListener('pointerdown', () => { if (this.live && !this.ui.wantsCursor()) this.input.capture(); });
     addEventListener('visibilitychange', () => { if (document.hidden) { void this.save(); if (this.live && !this.net?.active && this.panel === 'none') this.openPanel('pause'); } });
@@ -75,7 +79,7 @@ export class Game implements NetContext {
     addEventListener('eldermere:export', () => this.exportFile()); addEventListener('eldermere:import', (e) => { void this.importFile((e as CustomEvent<string>).detail); });
     this.menuScene(); step(0.9, T('A köd felszállása', 'Lifting the fog'));
     await this.render.warmup().catch(() => undefined);
-    this.net = m.createNet?.(this) ?? null; if (this.debug) installDebug(this);
+    this.net = m.createNet?.(this) ?? null; if (this.debug) { installDebug(this); this.render.setTargetFps(0); /* Tests on a slow machine keep the full picture. */ }
     step(1, T('Kész', 'Ready')); this.navigate('title'); this.audio.music('menu');
     this.last = performance.now(); requestAnimationFrame(this.frame); this.ticker();
     document.documentElement.dataset.ready = 'true';
@@ -91,10 +95,10 @@ export class Game implements NetContext {
     try {
       this.net?.update(dt);
       if (this.live && this.interlude.active) { this.live.background(dt); this.interlude.update(dt); this.world.update(dt, this.render.camera, this.interlude.focus); this.vfx.update(dt, this.render.camera); }
-      else if (this.live && this.screen === 'game') this.live.update(dt);
+      else if (this.live && this.screen === 'game') for (let i = 0; i < this.turbo && this.live && !this.interlude.active; i++) this.live.update(this.turbo > 1 ? 1 / 30 : dt);
       else if (this.preview.active) { this.preview.setRect(this.ui.previewRect()); this.preview.update(dt); }
       else if (this.cinematic.active) { this.cinematic.update(dt); this.world.update(dt, this.render.camera, this.cinematic.focus); this.vfx.update(dt, this.render.camera); }
-      if (this.draw) this.render.render(dt); this.faults = 0;
+      if (this.draw) { this.render.render(dt); this.shots++; if (t - this.slimAt > 4000) { this.slimAt = t; slim(this.render.renderer, this.render.scene); } } this.faults = 0;
     } catch (e) { this.fault(e); }
   };
   /** One bad frame is skipped; a game that fails every frame says so. */

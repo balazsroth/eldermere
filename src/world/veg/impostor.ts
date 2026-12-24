@@ -1,8 +1,9 @@
 /** Octahedral impostors: every tree kind is photographed from 8 x 8 directions into one texture array, all far trees are one draw call. */
 import {
   Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Sphere, UnsignedByteType, Vector3, WebGLArrayRenderTarget, WebGLRenderTarget, SRGBColorSpace, NoColorSpace,
-  type WebGLRenderer,
+  type Texture, type WebGLRenderer,
 } from 'three';
+import { LayerArray, canCompress } from '../core/bc';
 import { FS_VERT, runPass } from '../core/gpu';
 import type { Part } from '../core/models';
 import type { Field } from './field';
@@ -16,13 +17,11 @@ vec2 octEncode( vec3 d ) { d.xz /= abs( d.x ) + abs( d.y ) + abs( d.z ); return 
 
 export class Impostors {
   readonly mesh: Mesh; readonly all: Mesh; private a: InstancedBufferAttribute; private b: InstancedBufferAttribute; private n = 0; private geo: InstancedBufferGeometry;
-  private albedo: WebGLArrayRenderTarget; private normal: WebGLArrayRenderTarget; private size: number;
+  private albedo!: Texture; private normal!: Texture; private size: number;
   private info: { r: number; h: number }[] = [];
 
   constructor(private r: WebGLRenderer, private kinds: { parts: Part[]; radius: number; height: number }[], cap: number, high: boolean, reflectLayer: number) {
     this.size = high ? 1024 : 512;
-    const mk = (srgb: boolean) => { const t = new WebGLArrayRenderTarget(this.size, this.size, kinds.length, { depthBuffer: false, format: RGBAFormat, type: UnsignedByteType, colorSpace: srgb ? SRGBColorSpace : NoColorSpace, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 2 }); t.texture.mipmapsAutoUpdate = false; return t; };
-    this.albedo = mk(true); this.normal = mk(false);
     this.bake();
     this.a = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.b = new InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.a.setUsage(DynamicDrawUsage); this.b.setUsage(DynamicDrawUsage);
     const mat = this.material(high);
@@ -48,7 +47,8 @@ export class Impostors {
   end(): void { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const x of [this.a, this.b]) { x.clearUpdateRanges(); x.addUpdateRange(0, this.n * 4); x.needsUpdate = true; } }
 
   private bake(): void {
-    const S = this.size, r = this.r, cam = new OrthographicCamera(-1, 1, 1, -1, 0.01, 100), scene = new Scene();
+    const S = this.size, r = this.r, bc = canCompress(r), n = this.kinds.length, o = (srgb: boolean) => ({ depthBuffer: false, format: RGBAFormat, type: UnsignedByteType, colorSpace: srgb ? SRGBColorSpace : NoColorSpace, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 2 } as const);
+    const mk = (srgb: boolean) => (bc ? new WebGLRenderTarget(S, S, o(srgb)) : new WebGLArrayRenderTarget(S, S, n, o(srgb))), A = mk(true), B = mk(false), cA = bc ? new LayerArray(r, 'colour', true, S, n, 2) : null, cB = bc ? new LayerArray(r, 'data', false, S, n, 2) : null; this.albedo = cA?.texture ?? A.texture; this.normal = cB?.texture ?? B.texture; const cam = new OrthographicCamera(-1, 1, 1, -1, 0.01, 100), scene = new Scene();
     const T = () => new WebGLRenderTarget(S, S, { depthBuffer: true, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false }); const ta = T(), tn = T(); ta.texture.colorSpace = SRGBColorSpace;
     const V = `attribute vec3 color; varying vec2 vU; varying vec3 vN, vC; varying float vD; uniform float uHasC; void main() { vU = uv; vN = normal; vC = uHasC > 0.5 ? color : vec3( 1.0 ); vec4 p = modelViewMatrix * vec4( position, 1.0 ); vD = - p.z; gl_Position = projectionMatrix * p; }`;
     const FA = `varying vec2 vU; varying vec3 vC; uniform sampler2D map; uniform float uCut; uniform vec3 uCol; void main() { vec4 c = texture2D( map, vU ); if ( uCut > 0.0 && c.a < 0.35 ) discard; gl_FragColor = vec4( c.rgb * vC * uCol, 1.0 ); }`;
@@ -70,18 +70,18 @@ export class Impostors {
         }
         t.viewport.set(0, 0, S, S);
       }
-      const last = ki === this.kinds.length - 1; this.albedo.texture.mipmapsAutoUpdate = this.normal.texture.mipmapsAutoUpdate = last;
-      pad.uniforms.t.value = ta.texture; runPass(r, pad, this.albedo as unknown as WebGLRenderTarget, ki); pad2.uniforms.t.value = tn.texture; runPass(r, pad2, this.normal as unknown as WebGLRenderTarget, ki);
+      const at = bc ? 0 : ki; if (!bc) A.texture.mipmapsAutoUpdate = B.texture.mipmapsAutoUpdate = ki === n - 1;
+      pad.uniforms.t.value = ta.texture; runPass(r, pad, A as WebGLRenderTarget, at); cA?.fill(ki, A.texture); pad2.uniforms.t.value = tn.texture; runPass(r, pad2, B as WebGLRenderTarget, at); cB?.fill(ki, B.texture);
       for (const x of ms) { x.a.dispose(); x.n.dispose(); }
     });
-    r.autoClear = ac; r.shadowMap.autoUpdate = sh; r.setClearColor(cc, ca); r.setRenderTarget(old); ta.dispose(); tn.dispose(); pad.dispose(); pad2.dispose();
+    r.autoClear = ac; r.shadowMap.autoUpdate = sh; r.setClearColor(cc, ca); r.setRenderTarget(old); ta.dispose(); tn.dispose(); pad.dispose(); pad2.dispose(); if (bc) { A.dispose(); B.dispose(); }
   }
 
   private material(high: boolean): MeshStandardMaterial {
     const m = new MeshStandardMaterial({ roughness: 0.9, side: DoubleSide });
     m.defines = { ...m.defines, TAPS: high ? 3 : 1 };
     m.onBeforeCompile = (s) => {
-      s.uniforms.tIA = { value: this.albedo.texture }; s.uniforms.tIN = { value: this.normal.texture };
+      s.uniforms.tIA = { value: this.albedo }; s.uniforms.tIN = { value: this.normal };
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 iA, iB; varying vec2 vF0, vF1, vF2; varying vec3 vWt; varying vec4 vB; flat varying vec4 vC01; flat varying vec2 vC2;\n${BASIS}`)
         .replace('#include <begin_vertex>', `
 	vec3 toCam = cameraPosition - iA.xyz; float cy = cos( iB.y ), sy = sin( iB.y );

@@ -6,9 +6,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Box3, BufferAttribute, BufferGeometry, Float32BufferAttribute, Int8BufferAttribute, Matrix4, Mesh, type Material, Uint32BufferAttribute, Uint8BufferAttribute, Vector3, type PerspectiveCamera, type Scene } from 'three';
 import type { ColliderDesc, QualityConfig } from '../../core/contracts';
 import { json } from '../core/assets';
+import { gpuOnly } from '../core/gpu';
 import { glb, lodsOf, type Part } from '../core/models';
 import { GLASS, GLOW, MAT_IDS, STAINED } from '../build/mesher';
-import type { Statics } from '../build/stone';
+import { packLay, type Statics } from '../build/stone';
 import { PUFFS } from '../fx/puffs';
 
 export interface Entry { file: string; colliders?: number[][]; collider?: { kind: string; center: number[]; half?: number[]; radius?: number; halfHeight?: number; yaw?: number }[]; footprint?: number[]; door?: number[]; min: number[]; max: number[]; enterable?: boolean }
@@ -36,7 +37,7 @@ const ids = MAT_IDS as string[];
 const isShared = (n: string): boolean => ids.includes(n) || /window|gothic_glass|ember|stone_plain/.test(n);
 /** Vertex data of one mesh in the layout of the shared material. */
 export function convertGeo(geo: BufferGeometry, name: string): BufferGeometry { const p = new Pool(); p.add([{ geo, mat: { name } as Part['mat'] }], null, 0.4, [1, 1, 1]); return p.geometry()!; }
-const layerOf = (name: string): number => { const i = ids.indexOf(name); if (i >= 0) return i; if (/gothic_glass/.test(name)) return STAINED; if (/window|glass/.test(name)) return GLASS; if (name === 'stone_plain') return ids.indexOf('ruin_stone'); if (/ember|flame/.test(name)) return GLOW; return ids.indexOf('timber'); };
+const layerOf = (name: string): number => { const i = ids.indexOf(name); if (i >= 0) return i; if (/gothic_glass/.test(name)) return STAINED; if (/window|glass/.test(name)) return GLASS;  if (/ember|flame/.test(name)) return GLOW; return ids.indexOf('timber'); };
 
 /** One buffer for all materials of a model, in its own frame. */
 class Pool { p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; l: number[] = []; i: number[] = [];
@@ -48,7 +49,7 @@ class Pool { p: number[] = []; n: number[] = []; u: number[] = []; c: number[] =
         v.fromBufferAttribute(a, i); const lx = v.x, ly = v.y, lz = v.z; n.fromBufferAttribute(b, i); if (M) { v.applyMatrix4(M); n.transformDirection(M); }
         this.p.push(v.x, v.y, v.z); this.n.push(n.x * 127, n.y * 127, n.z * 127, 0);
         if (glass) this.u.push(lx + lz, ly); else this.u.push(u ? u.getX(i) : 0, u ? 1 - u.getY(i) : 0);
-        if (glass) this.c.push(64, dark ? 0 : 128, 64, 0); else if (lay === GLOW) this.c.push(128, 50, 12, 255);
+        if (glass) this.c.push(32, dark ? 0 : 128, 64, 0); else if (lay === GLOW) this.c.push(128, 50, 12, 255);
         else { const k = 127 * t; this.c.push(Math.min(255, (c ? c.getX(i) : 1) * k * (lime ? tint[0] : 1)), Math.min(255, (c ? c.getY(i) : 1) * k * (lime ? tint[1] : 1)), Math.min(255, (c ? c.getZ(i) : 1) * k * (lime ? tint[2] : 1)), 90); }
         this.l.push(lay, salt, 0);
       }
@@ -57,7 +58,7 @@ class Pool { p: number[] = []; n: number[] = []; u: number[] = []; c: number[] =
   }
   colours(): Uint8BufferAttribute { return new Uint8BufferAttribute(this.c, 4, true); }
   geometry(): BufferGeometry | null {
-    if (!this.i.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new Int8BufferAttribute(this.n, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(this.u, 2)); g.setAttribute('aCol', this.colours()); g.setAttribute('aLay', new Float32BufferAttribute(this.l, 3)); g.setIndex(new Uint32BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return g;
+    if (!this.i.length) return null; const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new Int8BufferAttribute(this.n, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(this.u, 2)); g.setAttribute('aCol', this.colours()); g.setAttribute('aLay', packLay(this.l)); g.setIndex(new Uint32BufferAttribute(this.i, 1)); g.computeBoundingSphere(); return g;
   }
 }
 interface Cell { lods: Mesh[][]; c: Vector3; r: number; d: number[]; inside: boolean }
@@ -72,7 +73,7 @@ export class Models {
     return k ? sum.divideScalar(k).setY(top + 0.15) : null;
   }
   private mesh(g: BufferGeometry, M: Matrix4 | null, mirror: boolean): Mesh {
-    const m = new Mesh(g, this.statics.material); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; if (M) { m.matrix.copy(M); m.matrixWorldNeedsUpdate = true; } m.renderOrder = 5; m.name = 'model'; m.visible = false; if (mirror && this.mirror >= 0) m.layers.enable(this.mirror); this.scene.add(m); return m;
+    gpuOnly(g); const m = new Mesh(g, this.statics.material); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; if (M) { m.matrix.copy(M); m.matrixWorldNeedsUpdate = true; } m.renderOrder = 5; m.name = 'model'; m.visible = false; if (mirror && this.mirror >= 0) m.layers.enable(this.mirror); this.scene.add(m); return m;
   }
   async load(list: readonly Placed[]): Promise<void> {
     const have = list.filter((p) => { if (manifest[p.id]) return true; if (!this.missing.includes(p.id)) this.missing.push(p.id); return false; }), src = new Map<string, Part[][]>();
@@ -98,7 +99,7 @@ export class Models {
         for (const p of ps) {
           const L = src.get(p.id); if (!L?.length) continue; const s = p.s ?? 1, M = new Matrix4().makeRotationY(p.yaw).scale(new Vector3(s, s, s)).setPosition(p.x, p.y, p.z), parts = L[Math.min(i, L.length - 1)].filter((q) => !/rune/.test(q.mat.name));
           pool.add(parts.filter((q) => isShared(q.mat.name)), M, Math.abs(p.x * 13.7 + p.z * 7.3) % 1, p.tint ?? [1, 1, 1]);
-          for (const q of parts) if (!isShared(q.mat.name)) { const g = q.geo.clone().applyMatrix4(M); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); let l = own.get(q.mat); if (!l) own.set(q.mat, (l = [])); l.push(g); }
+          for (const q of parts) if (!isShared(q.mat.name)) { const g = q.geo.clone().applyMatrix4(M); q.mat.vertexColors = false; for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); let l = own.get(q.mat); if (!l) own.set(q.mat, (l = [])); l.push(g); }
         }
         const out: Mesh[] = [], g = pool.geometry(); if (g) out.push(this.mesh(g, null, false));
         for (const [mat, G] of own) { const g2 = mergeGeometries(G); if (!g2) continue; g2.computeBoundingSphere(); const m = this.mesh(g2, null, false); m.material = mat; if (mat.transparent) { m.castShadow = false; m.renderOrder = 70; } out.push(m); }

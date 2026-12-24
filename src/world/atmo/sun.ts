@@ -1,5 +1,5 @@
 /** Sun or moon light with up to four stable shadow cascades in one atlas. Uses three's built-in "sun light" path. */
-import { Frustum, Light, LightShadow, Matrix4, OrthographicCamera, Vector3, Vector4, type Camera, type PerspectiveCamera } from 'three';
+import { DepthFormat, DepthTexture, Frustum, LessEqualCompare, Light, LightShadow, LinearFilter, Matrix4, OrthographicCamera, RedFormat, UnsignedByteType, UnsignedShortType, Vector3, Vector4, WebGLRenderTarget, type Camera, type PerspectiveCamera } from 'three';
 
 const C = 4;
 /** Cascade i renders only layers 0 and SHADOW_LAYER + i: instanced casters keep one culled list per cascade. */
@@ -31,6 +31,8 @@ export class WorldSunShadow extends LightShadow<OrthographicCamera> {
     Object.defineProperty(this, 'autoUpdate', { get: () => { this.pass = true; return true; }, set: () => undefined });
     const cols = cascades > 1 ? 2 : 1, rows = cascades > 2 ? 2 : 1;
     self._frameExtents.set(cols, rows);
+    // three would add an unused RGBA colour buffer and 32-bit depth: 8 bytes per texel instead of 3
+    const map = new WebGLRenderTarget(size * cols, size * rows, { format: RedFormat, type: UnsignedByteType, generateMipmaps: false }), d = (map.depthTexture = new DepthTexture(size * cols, size * rows, UnsignedShortType)); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter; d.name = 'sun.shadowMap'; this.map = map;
     self._viewports = [];
     for (let i = 0; i < C; i++) {
       this.cams.push(new OrthographicCamera()); this.mats.push(new Matrix4()); this.frustums.push(new Frustum());

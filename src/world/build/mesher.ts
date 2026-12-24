@@ -9,7 +9,7 @@ import { FIRE, LAMPS, type Lamp } from '../fx/lamps';
 
 /** Order of the texture array; value = metres per repeat. */
 export const MATS = {
-  castle_wall: 6, castle_trim: 2.7, castle_plaster: 4, ashlar: 2.4, fieldstone: 2.5, ruin_stone: 2.2, plaster: 2.5, timber: 0.75, planks: 1.2, shingle: 3, slate: 3, slate_scale: 1.9, thatch: 0.8, elven_stone: 2.2, crypt_stone: 1.8, crypt_floor: 1.8, floor_tiles: 2, iron: 1, cloth: 0.5,
+  castle_wall: 6, castle_trim: 2.7, castle_plaster: 4, ashlar: 2.4, fieldstone: 2.5, ruin_stone: 2.2, plaster: 2.5, timber: 0.75, planks: 1.2, shingle: 3, slate: 3, slate_scale: 1.9, thatch: 0.8, elven_stone: 2.2, crypt_stone: 1.8, crypt_floor: 1.8, floor_tiles: 2, iron: 1, cloth: 0.5, stone_plain: 2.2, sand: 2.4,
 } as const;
 export type Mat = keyof typeof MATS;
 export const MAT_IDS = Object.keys(MATS) as Mat[];
@@ -159,7 +159,13 @@ export class Mesher {
       } else if (o.kind === 'oculus') this.detail('fine', () => { for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4, r = W / 2; this.sweep([[o.x - Math.cos(a) * r, o.y + o.h / 2 - Math.sin(a) * r], [o.x + Math.cos(a) * r, o.y + o.h / 2 + Math.sin(a) * r]], 0.055, zf, zb); } });
       else if (o.kind === 'rect') this.with('timber', 0.8, () => { this.sweep([[o.x, y], [o.x, y + H]], 0.045, zf, zb); this.sweep([[o.x - W / 2, y + H * 0.58], [o.x + W / 2, y + H * 0.58]], 0.045, zf, zb); });
     });
-    this.spill = 0; if (open) return; const r = this.save(); this.use(o.glass ?? 'glass', [this.rand(), this.rand() < (o.lit ?? 0.75) ? 1 : 0, 0.5], 0); this.rnd = this.rand(); this.face(I, [], -d + 0.03); r();
+    this.spill = 0; if (open) return; this.pane(o, I, -d + 0.03, false);
+  }
+  /** Glass of an opening. Stained windows get coordinates of their own, 0..1 across and up, and one of three picture sets. */
+  private motif = 0;
+  private pane(o: Op, I: V2[], z: number, inner: boolean): void {
+    const r = this.save(), art = o.glass === 'stained' && o.w > 1.6, B = this.B, k = B.p.length / 3; this.use(o.glass ?? 'glass', [inner ? 2 : 0.5, inner || this.rand() < (o.lit ?? 0.75) ? 1 : 0, art ? Math.min(1.98, o.h / o.w / 4) : 0.5], 0); this.rnd = art ? 1 + (inner ? this.motif : (this.motif = (this.motif + 1) % 3)) + this.rand() * 0.98 : this.rand() * 0.98;
+    this.face(I, [], z, inner); if (art) for (let i = 0; i < I.length; i++) { B.uv[(k + i) * 2] = (I[i][0] - o.x) / o.w + 0.5; B.uv[(k + i) * 2 + 1] = (I[i][1] - o.y) / o.h; } r();
   }
   /** Wall panel of width w centred on x = 0 with openings; `th` adds the inner face. */
   panel(w: number, y0: number, y1: number, ops: Op[] = [], o: { bulge?: number; th?: number; trim?: V3; inner?: () => void } = {}): void { const h = w / 2; this.wall([[-h, y0], [h, y0], [h, y1], [-h, y1]], ops, { ...o, half: h }); }
@@ -167,7 +173,7 @@ export class Mesher {
     this.face(C, ops.map((q) => Mesher.outline(q)), 0, false, o.bulge ?? 0, o.half ?? 1); for (const q of ops) this.opening(o.th && !q.d ? { ...q, d: q.glass === null ? o.th : o.th * 0.55 } : q, o.trim);
     if (!o.th) return;
     const r = this.save(), sp = (q: Op) => (q.kind === 'gate' || q.kind === 'slit' ? 0 : Math.min(0.16, q.w * 0.12)); o.inner?.(); this.face(C, ops.map((q) => Mesher.outline(q, sp(q))), -o.th, true);
-    for (const q of ops) if (q.glass !== null) { const I = Mesher.outline(q, sp(q)), z = -(q.d ?? o.th * 0.55); for (let i = 0; i < I.length; i++) { const j = (i + 1) % I.length; this.quad([I[i][0], I[i][1], z], [I[j][0], I[j][1], z], [I[j][0], I[j][1], -o.th], [I[i][0], I[i][1], -o.th]); } const s = this.save(); this.use(q.glass ?? 'glass', [0.5, 1, 0.5], 0); this.face(I, [], z - 0.01, true); s(); }
+    for (const q of ops) if (q.glass !== null) { const I = Mesher.outline(q, sp(q)), z = -(q.d ?? o.th * 0.55); for (let i = 0; i < I.length; i++) { const j = (i + 1) % I.length; this.quad([I[i][0], I[i][1], z], [I[j][0], I[j][1], z], [I[j][0], I[j][1], -o.th], [I[i][0], I[i][1], -o.th]); } this.pane(q, I, z - 0.01, true); }
     r();
   }
 

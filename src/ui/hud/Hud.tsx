@@ -100,7 +100,7 @@ function rows<T extends { p: { kind: string }; a: number; d: number }>(list: T[]
 }
 function Compass() {
   const h = heading.value, me = self.value, wrap = (a: number) => ((a + 540) % 360) - 180, x = (a: number) => (wrap(a - h) / SPAN) * 50;
-  const pins = me ? rows(st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'npc' && (p.kind !== 'place' || p.discovered !== false)).map(p => { const dx = p.x - me.x, dz = p.z - me.z; return { p, a: (deg(Math.atan2(dx, -dz)) + 360) % 360, d: Math.hypot(dx, dz) }; }).filter(o => Math.abs(x(o.a)) < 48 && (o.p.kind === 'quest' || o.p.kind === 'ally' || (o.d < (o.p.kind === 'enemy' ? 45 : 420) && o.d > 12))), x).slice(0, 10) : [];
+  const pins = me ? rows(st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'npc' && p.kind !== 'shop' && (p.kind !== 'place' || p.discovered !== false)).map(p => { const dx = p.x - me.x, dz = p.z - me.z; return { p, a: (deg(Math.atan2(dx, -dz)) + 360) % 360, d: Math.hypot(dx, dz) }; }).filter(o => Math.abs(x(o.a)) < 48 && (o.p.kind === 'quest' || o.p.kind === 'ally' || (o.d < (o.p.kind === 'enemy' ? 45 : 420) && o.d > 12))), x).slice(0, 10) : [];
   return (
     <div class="compass">
       <div class="compass-strip" role="img" aria-label={`${Math.round(h)}°`}>
@@ -211,10 +211,11 @@ function useExpire(list: typeof toasts, oneByOne = false) {
     return () => clearTimeout(id);
   }, [oneByOne ? head?.key : items]);
 }
-function Toasts() {
-  useExpire(toasts);
+/** One list for every screen, so that no message waits unseen in a menu and turns up in the middle of a game. */
+export function Toasts() {
+  useExpire(toasts); const game = st.screen.value === 'game', hidden = game && st.panel.value !== 'none';
   return (
-    <ul class="toasts" role="log">{toasts.value.map(({ key, toast }) => toast.kind === 'item'
+    <ul class={cx('toasts', !game && 'in-menu', hidden && 'is-hidden')} role="log">{toasts.value.map(({ key, toast }) => toast.kind === 'item'
       ? <li key={key} class="toast is-item" data-r={toast.item.rarity}><span class="slot is-s"><Icon id={toast.item.icon} size={1.9} tone="silver" /></span><div><b>{t(toast.item.name)}</b><RarityTicks r={toast.item.rarity} /></div>{toast.count > 1 && <em class="num" key={toast.count}>×{toast.count}</em>}</li>
       : toast.kind === 'info' || toast.kind === 'warn' ? <li key={key} class={cx('toast is-text', toast.kind === 'warn' && 'is-warn')}>{toast.kind === 'warn' ? <b class="bang">!</b> : <Drop s={1} />}<span>{t(toast.text)}</span></li> : null)}</ul>
   );
@@ -257,7 +258,7 @@ export function Hud() {
       <Crosshair /><Interact />
       <div class="hud-left"><Chat /><MiniMap /></div>
       <div class="hud-bottom"><Subtitle /><Buffs /><Abilities /><Rim /></div>
-      <Toasts /><Moments />
+      <Moments />
     </div>
   );
 }

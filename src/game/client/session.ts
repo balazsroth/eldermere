@@ -3,7 +3,7 @@
  * interface up to date. Knows the simulation only through its link, so it is the same for hosts and guests.
  */
 import { Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, SphereGeometry, Vector3 } from 'three';
-import type { AnimName, AudioApi, CharacterFactory, CharacterView, LText, PlaceId, RenderApi, WorldApi } from '../../core/contracts';
+import type { AnimName, AudioApi, CharacterFactory, CharacterView, LText, PlaceId, RenderApi, VfxHandle, WorldApi } from '../../core/contracts';
 import type { Panel, UiApi, UiPlayer, UiSettings } from '../../core/ui-contracts';
 import type { ActionSlot, StaffId } from '../../data/defs';
 import { STAFFS, T } from '../../data/defs';
@@ -198,7 +198,7 @@ export class Session {
 
     if (s.arena.active && p.life !== 'alive' && now - p.lifeAt > 1.5 && s.arena.phase !== 'countdown') this.spectate(p, 0); else if (this.watch) { this.watch = null; this.cam.snap(b.yaw); }
     const seen = this.watch ? this.actors.map.get(this.watch) : undefined;
-    const lock = this.aim.hard ? this.fighter.view(this.aim.hard) : null, talk = p.dialogue ? this.actors.npcs.get(p.dialogue.npc) : null;
+    const lock = this.aim.hard ? this.fighter.view(this.aim.hard) : null, talk = p.dialogue ? this.actors.npcs.get(p.dialogue.npc) : null; this.portrait(talk ?? null, s);
     if (seen) this.cam.update(dt, { x: seen.x, y: seen.y, z: seen.z, height: seen.height, vx: seen.vx, vz: seen.vz, yaw: seen.yaw, aiming: false, charge: 0, sprinting: false, combat: true, swimming: false, dead: false, lock: null, boss: false, talk: null });
     else this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: 1.72 } : null });
     a.show(gdt, d.render.camera);
@@ -225,6 +225,13 @@ export class Session {
   }
 
   // ---------------------------------------------------------------- interface
+  private lit: { who: string; h: VfxHandle } | null = null;
+  /** At night and under ground a soft light from beside the camera falls on the face one talks to. */
+  private portrait(n: Actor | null, s: SimState): void {
+    if (this.lit && this.lit.who !== n?.id) { this.lit.h.stop(); this.lit = null; } if (!n || this.lit) return;
+    const dark = this.interior || isNight(s.hours) ? 1 : 0.35, dx = this.body.x - n.x, dz = this.body.z - n.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+    const h = this.d.vfx.ambient?.('glow', new Vector3(n.x + ux * 1.1 - uz * 0.9, n.y + n.height * 1.12, n.z + uz * 1.1 + ux * 0.9), { scale: dark }); if (h) this.lit = { who: n.id, h };
+  }
   private heart: ReturnType<AudioApi['loop']> | null = null; private warmed = new Set<string>();
   /** The heart is heard before the bar is read: from a third of the life downward, louder the closer it gets. */
   private heartbeat(p: PlayerState): void {
@@ -243,7 +250,7 @@ export class Session {
     const sk = p.shop ? `${p.shop}/${p.rev}` : ''; if (sk !== this.shopKey) { const was = this.shopKey; this.shopKey = sk; ui.patch({ shop: H.shop(s, p) }); if (sk && !was) this.d.panel('shop'); else if (!sk && this.d.currentPanel() === 'shop') this.d.panel('none'); }
     if (this.rev !== p.rev || this.lang !== set.lang) { this.rev = p.rev; this.lang = set.lang; ui.patch({ inventory: H.inventory(p), stats: H.statList(p), talents: H.talents(p), skillPoints: p.prog.points, quests: H.quests(p), places: this.d.world.places.map((q) => ({ id: q.id, name: q.name, x: q.x, z: q.z, discovered: p.prog.places.includes(q.id) })) }); this.slowHud = 0; }
     if (this.hudAt <= 0) {
-      this.hudAt = 1 / 14; this.offer = findOffer(s, p, this.d.physics, this.cam.yaw);
+      this.hudAt = 1 / 14; this.offer = findOffer(s, p, this.d.physics, this.cam.yaw); if (this.offer?.kind === 'npc' && this.combat > 0 && now - this.combat < 1.5) this.offer = null;
       const f = this.fighter, ch = CLASS_DEFS[p.classId].crosshair, m = this.aim.target && this.aim.target !== this.boss ? s.monsters[this.aim.target] ?? s.players[this.aim.target] : undefined, combat = p.combatUntil > now;
       const boss = this.boss ? s.monsters[this.boss] : undefined; if (this.boss && (!boss || (boss.mood === 'dead' && now - boss.moodAt > 2))) this.boss = null;
       ui.patch({ hud: {
@@ -319,6 +326,6 @@ export class Session {
     ui(this.d.ui, (this.point.x * 0.5 + 0.5) * innerWidth, (0.5 - this.point.y * 0.5) * innerHeight, text, kind);
   }
   get where(): PlaceId | null { return this.placeId; }
-  dispose(): void { this.ended = true; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
+  dispose(): void { this.ended = true; this.lit?.h.stop(); this.lit = null; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
 }
 const ui = (u: UiApi, x: number, y: number, text: string, kind: Parameters<UiApi['floatText']>[3]): void => u.floatText(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 14, text, kind);

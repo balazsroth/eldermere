@@ -73,7 +73,7 @@ async function shoot(query: string): Promise<object> {
 (window as any).shoot = shoot;
 const t0 = performance.now();
 world.load((f, l) => { label.textContent = `${Math.round(f * 100)} % ${l.en}`; }).then(async () => {
-  label.textContent = ''; (window as any).loadMs = performance.now() - t0;
+  label.textContent = ''; (window as any).loadMs = performance.now() - t0; console.warn('stages ' + JSON.stringify((world as any).stages));
   if (Q.has('manual')) { (window as any).ready = true; return; }
   if (Q.has('human')) { const m = new Mesh(new CapsuleGeometry(0.28, 1.24), new MeshStandardMaterial({ color: 0x884422 })); m.castShadow = true; scene.add(m); (window as any).human = m; }
   const s = await shoot(location.search); (window as any).ready = true; if (Q.has('hud')) label.textContent = JSON.stringify(s);

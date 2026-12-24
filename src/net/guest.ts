@@ -86,7 +86,8 @@ export class GuestRoom implements Room {
   // ---------------------------------------------------------------- what we say
   private post(c: SimCommand): void {
     const chan = this.chan, link = this.link; if (!chan?.open || this.lost || this.state !== 'world' || !link) return;
-    if (c.t === 'move') { chan.fast(writeMove({ t: this.f.clock(), warp: link.warp, seen: link.seen, pose: c })); return; }
+    if (c.t === 'move') { chan.fast(writeMove({ t: Number.isNaN(link.local) ? this.f.clock() : link.local, warp: link.warp, seen: link.seen, pose: c })); return; }
+    if (c.t === 'away') { chan.send({ k: 'scene', on: c.on }); return; }
     const { id: _id, ...rest } = c as SimCommand & { id?: string }; chan.send({ k: 'c', c: rest });
   }
   update(dt: number): void {

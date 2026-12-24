@@ -62,7 +62,7 @@ function castle(): void {
   H('lion_head', -21.7, 0, Math.PI / 2, { y: 5.6, s: 2 });
   // archive: shelves in rows, reading desks between
   const c = Math.cos(ARCHIVE.yaw), n = Math.sin(ARCHIVE.yaw), A = (id: string, lx: number, lz: number, yaw = 0, o: O = {}) => P(id, ARCHIVE.x + lx * c + lz * n, ARCHIVE.z - lx * n + lz * c, ARCHIVE.yaw + yaw, { ...o, y: Y + (o.y ?? 0.06) });
-  for (let i = 0; i < 12; i++) { const x = -17.4 + i * 3.16; A('bookshelf', x, -4.9, 0, { s: 1.75 }); if (i % 3 !== 1 && Math.abs(x) > 3.4) { A('bookshelf', x, -0.6, Math.PI / 2, { s: 1.6 }); A('bookshelf', x + 0.95, -0.6, -Math.PI / 2, { s: 1.6 }); } }
+  for (const x of [-15.4, -7.4, 11.4]) A('stool', x + 1.4, 0.9, x); A('bookshelf', 14.6, 4.9, Math.PI, { s: 1.2 });
   for (const x of [-7, 7, -14.5]) { A('table_trestle', x, 3.1, 0.03); A('candelabrum', x + 0.7, 3.1, 0, { y: 0.86, s: 0.75 }); A('books_row', x - 0.5, 3.2, 0.2, { y: 0.86 }); A('book', x + 0.1, 3, 0.7, { y: 0.86 }); A('chair_high', x, 4.1, Math.PI); A('stool', x + 0.6, 2.2); } A('cabinet', 17.6, 2.6, -Math.PI / 2, { s: 1.3 }); A('bust', -18, 3.4, Math.PI / 2, { y: 0.06, s: 2 });
   // yard
   P('barrel_a', 28.4, -176, 0, { y: Y }); P('barrel_b', 28.6, -174.9, 1, { y: Y }); P('crate_long', 28.2, -178.4, 0.2, { y: Y }); P('cart', 42, -164, 2.5, { y: Y }); P('hay_bale', 45, -166.6, 0.4, { y: Y }); P('hay_bale', 46, -165.4, 1.4, { y: Y }); P('bench_plain', -26, -190.5, 0.6, { y: Y }); P('bench_plain', -8, -178, 2.8, { y: Y }); P('anvil', 47, -174, 1, { y: Y }); P('barrel_a', -42, -162, 0, { y: Y }); P('crate_small', -43.2, -162.4, 0.5, { y: Y });

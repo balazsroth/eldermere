@@ -62,12 +62,13 @@ export class CameraRig {
     this.v.set(sx - this.forward.x * d, hy - this.forward.y * d, sz - this.forward.z * d);
     if (this.v.y > -100) { const g = Math.max(this.ph.ground(this.v.x, this.v.z) + 0.28, s.swimming ? this.ph.waterLevel + 0.25 : -1e9); if (this.v.y < g) this.v.y = g; }
 
-    // ---- conversation: past the player's shoulder to the speaker's face
+    // ---- conversation: past the player's left ear (the staff is in the right hand) to the speaker, whose face stands above the text
     this.talk = clamp(this.talk + (s.talk ? dt : -dt) / 0.7, 0, 1);
     if (s.talk) {
       const dx = s.x - s.talk.x, dz = s.z - s.talk.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
-      this.talkPos.set(s.talk.x + ux * (l + 0.35) + uz * 0.62, s.talk.y + s.talk.height * 0.93, s.talk.z + uz * (l + 0.35) - ux * 0.62);
-      this.talkLook.set(s.talk.x + uz * -0.22, s.talk.y + s.talk.height * 0.86, s.talk.z + ux * 0.22);
+      const near = Math.min(1.95, Math.max(1.5, l - 0.15)), h = s.talk.height;
+      this.talkPos.set(s.talk.x + ux * near - uz * 0.5, s.talk.y + h * 0.95, s.talk.z + uz * near + ux * 0.5);
+      this.talkLook.set(s.talk.x + uz * 0.1, s.talk.y + h * 0.77, s.talk.z - ux * 0.1);
       const g = this.ph.ground(this.talkPos.x, this.talkPos.z) + 0.5; if (this.talkPos.y > -100 && this.talkPos.y < g) this.talkPos.y = g;
     }
     this.e.set(-this.pitch, this.yaw + Math.PI, 0); this.e.x = -this.pitch; this.q.setFromEuler(this.e);

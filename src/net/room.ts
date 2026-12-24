@@ -21,7 +21,7 @@ export interface Frame {
   toast(text: LText, warn?: boolean): void;
 }
 /** Characters below, in seconds. */
-export const TIME = { ping: 1, silence: 9, loading: 75, hold: 30, holdSeat: 12, hello: 12, retry: 32, arenaWait: 60, slow: 15 };
+export const TIME = { ping: 1, silence: 9, loading: 75, hold: 30, holdSeat: 12, hello: 12, retry: 32, arenaWait: 60, slow: 15, scene: 75, sceneGap: 20 };
 export const MAX_ROOM = 4;
 
 export const seatOf = (id: string, p: CharacterProfile, level: number, host: boolean): Seat => ({ id, name: p.name, classId: p.classId, level, host, ready: host, team: 0, ping: 0 });

@@ -1,0 +1,91 @@
+/**
+ * Plays the story in the running game (`?debug`: `__eldermere.guide()`): walks, talks, opens and fights through the same
+ * session, controller and fighter as a person. Long ways are shortened by a jump. Used to prove that the quest line can
+ * be finished in the real world with its real walls; every place it could not walk to is listed in `helped`.
+ */
+import { spot } from '../../data/spots';
+import type { DialogueChoice, ObjectiveDef } from '../../data/defs';
+import { INTERACT, SPAWN, STONE_ORDER } from '../../data/realm';
+import { NPCS, QUEST_LIST, QUESTS } from '../../data/story';
+import { check, openChoices, openObjectives, questState } from '../sim/cond';
+import { resolveSpot } from '../sim/env';
+import { used } from '../sim/story';
+import { yawOf } from '../sim/math';
+import type { PlayerState } from '../sim/types';
+import type { Intent } from './fighter';
+import type { Session } from './session';
+
+export class Guide {
+  readonly log: string[] = []; readonly helped: string[] = []; stuck = ''; wants: string[] = []; paused = false;
+  private wait = 0; private last = ''; private since = 0; private tried = new Set<string>(); private goal: { x: number; z: number } | null = null; private bestD = 1e9; private bestAt = 0; private n = 0;
+  constructor(private readonly s: Session, private readonly physics: Parameters<typeof resolveSpot>[0], readonly order: string[] = QUEST_LIST.filter((q) => q.main).map((q) => q.id)) { s.autopilot = (i) => this.tick(i); this.log.push(`start ${this.order.join(' ')}`); }
+  private get p(): PlayerState { return this.s.p!; }
+  private get now(): number { return this.s.d.link.now; }
+  get quest(): string | undefined { return this.order.find((q) => questState(this.p, q) === 'active'); }
+  get finished(): boolean { return this.order.every((q) => questState(this.p, q) === 'done'); }
+  get objective(): string { return this.last; }
+  stop(): void { this.s.autopilot = null; }
+
+  private tick(i: Intent): void {
+    if (this.paused || this.stuck || !this.s.p) return; const p = this.p, now = this.now; this.n++;
+    if (p.life !== 'alive') { if (p.life === 'dead' && now - p.lifeAt > 4 && this.n % 30 === 0) { this.s.d.link.send({ t: 'respawn', id: p.id }); this.log.push(`${now.toFixed(0)} died`); } return; }
+    if (now >= this.wait) { this.goal = null; this.plan(); }
+    this.fight(i); if (this.goal) this.walk(i, this.goal);
+  }
+  private foe() { const p = this.p; return Object.values(this.s.d.link.state.monsters).filter((m) => m.side === 0 && m.mood !== 'dead' && m.inside === p.inside && Math.abs(m.y - p.y) < 6).map((m) => ({ m, d: Math.hypot(m.x - p.x, m.z - p.z) })).filter((q) => q.d < 28 && (q.m.target || q.d < 14)).sort((a, b) => a.d - b.d)[0]; }
+  private fight(i: Intent): void {
+    const f = this.foe(); if (!f) return; const b = this.s.body, yaw = yawOf(f.m.x - b.x, f.m.z - b.z), melee = ['warrior', 'rogue', 'cleric'].includes(this.p.classId);
+    this.s.aim.hard = f.m.id; this.s.cam.yaw = yaw; i.attack = this.n % 16 < 8; if (this.n % 150 === 40) i.press.push((['a1', 'a2', 'a3', 'a4'] as const)[Math.floor(this.n / 150) % 4]!);
+    if (f.d > (melee ? 2.2 : 11)) { i.mx = Math.sin(yaw); i.mz = Math.cos(yaw); } else if (!melee && f.d < 5) { i.mx = -Math.sin(yaw); i.mz = -Math.cos(yaw); }
+  }
+  private walk(i: Intent, g: { x: number; z: number }): void {
+    const b = this.s.body, dx = g.x - b.x, dz = g.z - b.z, d = Math.hypot(dx, dz); if (d < 0.6) return;
+    if (d < this.bestD - 0.4) { this.bestD = d; this.bestAt = this.now; }
+    // Walls and houses: go round to alternating sides first, then ask for help.
+    const held = this.now - this.bestAt, turn = held > 1.2 ? (Math.floor(held / 1.6) % 2 ? 1.25 : -1.25) : 0, a = Math.atan2(dx, dz) + turn; i.mx = Math.sin(a); i.mz = Math.cos(a); i.sprint = d > 8; if (!this.foe()) this.s.cam.yaw = Math.atan2(dx, dz);
+    if (held > 8) { this.helped.push(`${this.last} ${g.x.toFixed(0)},${g.z.toFixed(0)} from ${b.x.toFixed(1)},${b.y.toFixed(1)},${b.z.toFixed(1)} (${d.toFixed(1)} m)`); this.jump(g.x, g.z); }
+  }
+  private jump(x: number, z: number): void { const p = this.p, y = this.physics.floor(x, z, p.inside ? -297 : 400) ?? 0; this.s.applyPlace(x, y, z, this.s.body.yaw, p.inside); this.wait = this.now + 0.5; this.bestD = 1e9; this.bestAt = this.now; }
+  private near(x: number, z: number, r: number, inside: boolean): boolean {
+    const p = this.p, b = this.s.body, d = Math.hypot(b.x - x, b.z - z);
+    if (inside !== p.inside) { this.touch(inside ? 'crypt_door' : 'crypt_exit'); return false; }
+    if (d < r) { this.bestD = 1e9; this.bestAt = this.now; return true; }
+    if (d > 45 && p.combatUntil < this.now) { const k = 24 / d; this.jump(x + (b.x - x) * k, z + (b.z - z) * k); return false; }
+    if (!this.goal || Math.hypot(this.goal.x - x, this.goal.z - z) > 3) { if (Math.abs(d - this.bestD) > 6) { this.bestD = d; this.bestAt = this.now; } } this.goal = { x, z }; return false;
+  }
+  private touch(id: string): void {
+    const it = INTERACT.get(id)!, at = resolveSpot(this.physics, it.spot);
+    if (!!it.spot.interior !== this.p.inside) { this.near(at.x, at.z, 0, !!it.spot.interior); return; }
+    if (this.near(at.x, at.z, 2, !!it.spot.interior)) { this.s.d.link.send({ t: 'interact', id: this.p.id, target: id }); this.wait = this.now + 1; }
+  }
+  private converse(npc: string): void {
+    const n = NPCS.get(npc)!, at = resolveSpot(this.physics, n.spot), send = this.s.d.link.send.bind(this.s.d.link), id = this.p.id;
+    if (!this.near(at.x, at.z, 2.6, !!n.spot.interior)) return;
+    const d = this.p.dialogue; if (!d) { send({ t: 'talk', id, npc }); this.wait = this.now + 0.4; return; }
+    const list = openChoices(NPCS.get(d.npc)!.nodes[d.node]!, this.p, this.s.d.link.state.hours), key = (c: DialogueChoice) => `${d.npc}/${d.node}/${c.id}`; this.wait = this.now + 0.25;
+    if (!list.length) { send({ t: 'closeTalk', id }); return; }
+    const rank = (c: DialogueChoice) => (this.wants.includes(c.id) ? -9 : 0) + (this.tried.has(key(c)) ? 10 : 0) + (c.kind === 'leave' ? 5 : c.kind === 'shop' ? 6 : c.kind === 'quest' ? 0 : 1), c = list.sort((a, b) => rank(a) - rank(b))[0]!;
+    this.tried.add(key(c)); send({ t: 'choose', id, choice: c.id });
+  }
+  private plan(): void {
+    const p = this.p, q = this.quest; if (!q) { if (this.finished && this.last !== 'finished') { this.last = 'finished'; this.log.push(`${this.now.toFixed(0)} finished`); } return; }
+    const o = openObjectives(p, QUESTS.get(q)!)[0]; if (!o) { this.stuck = `${q}: no open objective`; return; }
+    if (o.id !== this.last) { this.last = o.id; this.since = this.now; this.log.push(`${this.now.toFixed(0)} ${o.id}`); } else if (this.now - this.since > 300) { this.stuck = `${o.id} for ${Math.round(this.now - this.since)} s at ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}`; return; }
+    if (p.shop) this.s.d.link.send({ t: 'closeShop', id: p.id }); if (p.dialogue && o.kind !== 'talk' && o.kind !== 'flag') { this.converse(p.dialogue.npc); return; }
+    if (this.foe()?.m.target === p.id && !p.dialogue) return; this.pursue(o);
+  }
+  private pursue(o: ObjectiveDef): void {
+    const p = this.p, S = this.s.d.link.state;
+    if (o.kind === 'talk') { this.converse(o.target[0]!); return; }
+    if (o.kind === 'interact') { const id = o.target.find((t) => !used(p, t)); if (id) this.touch(id); return; }
+    if (o.kind === 'flag') {
+      if (o.target[0] === 'stones_solved') { this.touch(STONE_ORDER[p.mem.stone ?? 0]!); return; }
+      const id = [...INTERACT.values()].find((i) => i.effects?.some((e) => e.do === 'flag' && e.id === o.target[0]) && check(i.show, p, S.hours) && check(i.if, p, S.hours))?.id; if (id) { this.touch(id); return; }
+      const npc = [...NPCS.values()].find((n) => Object.values(n.nodes).some((w) => w.choices.some((c) => c.effects?.some((e) => e.do === 'flag' && e.id === o.target[0]))) && check(n.show, p, S.hours)); if (npc) this.converse(npc.id); return;
+    }
+    const where = o.at ?? SPAWN.get(o.spawn ?? o.group ?? '')?.spot ?? spot('start'), at = resolveSpot(this.physics, where), inside = !!where.interior;
+    if (o.kind === 'reach') { this.near(at.x, at.z, 2, inside); return; }
+    const m = Object.values(S.monsters).filter((q) => q.mood !== 'dead' && q.side === 0 && o.target.includes(q.def) && q.inside === p.inside).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], a = this.now * 0.3;
+    this.near(m ? m.x : at.x + Math.sin(a) * 6, m ? m.z : at.z + Math.cos(a) * 6, 2, inside);
+  }
+}

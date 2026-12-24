@@ -1,8 +1,9 @@
 /** Loading helpers: base-relative URLs, manifests, bitmap textures, and texture arrays packed on the GPU. */
 import {
-  LinearFilter, LinearMipmapLinearFilter, NoBlending, NoColorSpace, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShaderMaterial, Texture, UnsignedByteType, WebGLArrayRenderTarget, type DataArrayTexture, type WebGLRenderTarget, type WebGLRenderer,
+  LinearFilter, LinearMipmapLinearFilter, NoBlending, NoColorSpace, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShaderMaterial, Texture, UnsignedByteType, WebGLArrayRenderTarget, WebGLRenderTarget, type DataArrayTexture, type WebGLRenderer,
 } from 'three';
 import { FS_VERT, runPass } from './gpu';
+import { LayerArray, canCompress } from './bc';
 
 const base = (): string => ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './');
 export const assetUrl = (p: string): string => `${base()}assets/${p}`;
@@ -26,44 +27,38 @@ const freeBitmap = (t: Texture | null) => { if (t) { (t.image as ImageBitmap | n
 export interface LayerSource { id: string; tile: number; ah?: string; nra?: string; albedo?: string; normal?: string; arm?: string; h?: string }
 export interface LayerSet { ah: DataArrayTexture; nra: DataArrayTexture; index: Record<string, number>; tiles: number[] }
 
-const PACK = /* glsl */ `varying vec2 vUv; uniform sampler2D a, b, c; uniform int mode; uniform vec2 has;
+const PACK = /* glsl */ `varying vec2 vUv; uniform sampler2D a, b; uniform int mode;
 void main() {
 	if ( mode == 0 ) gl_FragColor = texture2D( a, vUv );
-	else if ( mode == 1 ) gl_FragColor = vec4( texture2D( a, vUv ).rgb, has.x > 0.5 ? texture2D( b, vUv ).r : 0.5 );
-	else { vec3 n = texture2D( a, vUv ).rgb, m = texture2D( b, vUv ).rgb; gl_FragColor = vec4( n.rg, m.g, m.r ); }
+	else if ( mode == 1 ) gl_FragColor = texture2D( a, vUv ).bgar; // file: normal.xy, roughness, occlusion
+	else { vec3 n = texture2D( a, vUv ).rgb, m = texture2D( b, vUv ).rgb; gl_FragColor = vec4( m.g, n.g, m.r, n.r ); }
 }`;
 
-/** Packs sets into two arrays: albedo + height, and normal.xy + roughness + AO. */
+/**
+ * Packs sets into two arrays: albedo + height, and surface data as roughness, normal.y, occlusion, normal.x (read it with `.agrb`).
+ * Sizes up to 1024 come from `world/tex`, larger ones from the originals. On capable machines the arrays are compressed.
+ */
 export async function packLayers(r: WebGLRenderer, list: LayerSource[], size: number, aniso: number, onOne?: () => void): Promise<LayerSet> {
-  const mk = (srgb: boolean) => {
-    const t = new WebGLArrayRenderTarget(size, size, list.length, { depthBuffer: false, format: RGBAFormat, type: UnsignedByteType, colorSpace: srgb ? SRGBColorSpace : NoColorSpace, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, anisotropy: aniso });
-    t.texture.mipmapsAutoUpdate = false;
-    return t;
+  const rt = (srgb: boolean, layers: number, size: number) => {
+    const o = { depthBuffer: false, format: RGBAFormat, type: UnsignedByteType, colorSpace: srgb ? SRGBColorSpace : NoColorSpace, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, anisotropy: layers ? aniso : 1 } as const;
+    return layers ? new WebGLArrayRenderTarget(size, size, layers, o) : new WebGLRenderTarget(size, size, o);
   };
-  const A = mk(true), N = mk(false);
-  const m = new ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: PACK, uniforms: { a: { value: null }, b: { value: null }, c: { value: null }, mode: { value: 0 }, has: { value: [0, 0] } }, depthTest: false, depthWrite: false, blending: NoBlending });
+  const bc = canCompress(r), A = rt(true, bc ? 0 : list.length, size), N = rt(false, bc ? 0 : list.length, bc ? size : size / 2), cA = bc ? new LayerArray(r, 'colour', true, size, list.length, aniso) : null, cN = bc ? new LayerArray(r, 'nra', false, size, list.length, aniso) : null;
+  const m = new ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: PACK, uniforms: { a: { value: null }, b: { value: null }, mode: { value: 0 } }, depthTest: false, depthWrite: false, blending: NoBlending });
   const index: Record<string, number> = {};
   let next = 0;
   const one = async (i: number) => {
-    const s = list[i];
-    const get = (p: string | undefined, c: boolean) => (p ? bitmap('textures/' + p, c) : Promise.resolve(null));
-    const [x, y, z, w] = await Promise.all(s.ah ? [get(s.ah, true), get(s.nra, false), null, null] : [get(s.albedo, true), get(s.h, false), get(s.normal, false), get(s.arm, false)]);
-    const last = ++next === list.length;
-    A.texture.mipmapsAutoUpdate = N.texture.mipmapsAutoUpdate = last;
-    if (s.ah) {
-      m.uniforms.mode.value = 0;
-      m.uniforms.a.value = x; runPass(r, m, A as unknown as WebGLRenderTarget, i);
-      m.uniforms.a.value = y; runPass(r, m, N as unknown as WebGLRenderTarget, i);
-    } else {
-      m.uniforms.mode.value = 1; m.uniforms.a.value = x; m.uniforms.b.value = y; m.uniforms.has.value = [y ? 1 : 0, 0]; runPass(r, m, A as unknown as WebGLRenderTarget, i);
-      m.uniforms.mode.value = 2; m.uniforms.a.value = z; m.uniforms.b.value = w; runPass(r, m, N as unknown as WebGLRenderTarget, i);
-    }
-    [x, y, z, w].forEach(freeBitmap); onOne?.();
+    const s = list[i], big = size > 1024 && !!s.ah;
+    const [x, y, z] = await Promise.all(big ? [bitmap('textures/' + s.ah, true), bitmap('textures/' + s.nra, false), null] : [bitmap(`world/tex/${s.id}_c.webp`, true), bitmap(`world/tex/${s.id}_n.webp`, false), bitmap(`world/tex/${s.id}_m.webp`, false)]);
+    const last = ++next === list.length, layer = bc ? 0 : i; if (!bc) A.texture.mipmapsAutoUpdate = N.texture.mipmapsAutoUpdate = last;
+    const pass = (mode: number, a: Texture | null, b: Texture | null, t: WebGLRenderTarget) => { m.uniforms.mode.value = mode; m.uniforms.a.value = a; m.uniforms.b.value = b; runPass(r, m, t, layer); };
+    pass(0, x, null, A as WebGLRenderTarget); cA?.fill(i, A.texture); pass(big ? 1 : 2, y, z, N as WebGLRenderTarget); cN?.fill(i, N.texture);
+    m.uniforms.a.value = m.uniforms.b.value = null; [x, y, z].forEach(freeBitmap); onOne?.();
   };
   list.forEach((s, i) => { index[s.id] = i; });
-  // four at a time keeps memory low
+  // three at a time keeps memory low
   const q = list.map((_, i) => i); const run = async () => { for (let i = q.shift(); i !== undefined; i = q.shift()) await one(i); };
-  await Promise.all([run(), run(), run(), run()]);
-  m.dispose();
-  return { ah: A.texture as unknown as DataArrayTexture, nra: N.texture as unknown as DataArrayTexture, index, tiles: list.map((s) => s.tile) };
+  await Promise.all([run(), run(), run()]);
+  m.dispose(); if (bc) { A.dispose(); N.dispose(); }
+  return { ah: (cA?.texture ?? A.texture) as DataArrayTexture, nra: (cN?.texture ?? N.texture) as DataArrayTexture, index, tiles: list.map((s) => s.tile) };
 }

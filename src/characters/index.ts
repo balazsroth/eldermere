@@ -1,5 +1,6 @@
 import type { Appearance, CharacterFactory, CharacterView, ClassId, MonsterId, RenderApi, WeaponModelId } from '../core/contracts';
 import { type Anims, type Manifest, type NpcLook, type Rig, loadAnims, loadManifest, loadRigs, setTextureOptions } from './data';
+import { Beast, type BeastLook } from './beast';
 import { Human, type HumanSpec, warnOnce } from './human';
 
 /** Names used by the story data that share a look */
@@ -8,6 +9,8 @@ const ALIAS: Record<string, string> = { elf: 'mage_archivist', scholar: 'mage_ar
 const PEOPLE: Partial<Record<MonsterId, Partial<HumanSpec> & { outfit: string; weapon?: WeaponModelId; off?: WeaponModelId }>> = {
   bandit: { outfit: 'rogue', weapon: 'club' }, banditArcher: { outfit: 'ranger', body: 'f', beard: 0, weapon: 'bow_ash' }, drowned: { outfit: 'cleric', skin: 7, hair: 0, beard: 0 }, drownedKnight: { outfit: 'warrior', skin: 7, scale: 1.08, weapon: 'sword_iron', off: 'shield_kite' }, drownedKing: { outfit: 'warrior', skin: 7, scale: 1.75, weapon: 'sword_king' },
 };
+
+const BEASTS: Partial<Record<MonsterId, BeastLook>> = { wolf: { model: 'wolf', scale: 1 }, direwolf: { model: 'wolf', scale: 1.53, tint: [0.42, 0.42, 0.47], fur: 1.15, mane: 0.35, eye: '#ff6a2a' }, spider: { model: 'spider', scale: 1 } };
 
 /** Someone ordinary for a name without a look of its own; the same name always gives the same person */
 function plainFolk(look: string): NpcLook {
@@ -27,7 +30,7 @@ class Factory implements CharacterFactory {
     if (n.weapon) h.setWeapon(n.weapon as never, (n.off ?? 'none') as never); return h;
   }
   async createMonster(id: MonsterId): Promise<CharacterView> {
-    const [m, r, an] = await this.data(), p = PEOPLE[id];
+    const b = BEASTS[id]; if (b) return new Beast().build(b); const [m, r, an] = await this.data(), p = PEOPLE[id];
     if (!p) throw new Error(`no model for ${id} yet`);          // beasts: the game has its own stand-ins for a rejected promise
     warnOnce(`monster ${id}`, `monster ${id} is not finished, using a dressed person`);
     const h = await new Human(m, r, an).build({ race: 'human', body: 'm', face: 1, skin: 1, hair: 1, hairColor: 1, beard: 2, eyes: 1, dye: 1, ...p }); if (p.weapon) h.setWeapon(p.weapon, p.off ?? 'none'); return h;

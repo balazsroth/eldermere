@@ -12,7 +12,7 @@ TILE = dict(Fabric030=.22, Fabric045=.16, Fabric061=.12, Fabric036=.2, Fabric028
             Metal049A=.5, Metal041B=.6, Rope001=.1, Rope002=.1, Bark014=.6, Bark012=.6, Bark007=.6, Moss002=.5, Wood067=.5, Wood066=.5, Wood051=.6, Wood049=.6, Wicker004=.2, Rust007=.6)
 
 
-@functools.lru_cache(None)
+@functools.lru_cache(6)
 def mat(name):
     d = f'{ACG}/{name}'; g = lambda s: (glob.glob(f'{d}/*_{s}.jpg') or [None])[0]
     col = np.asarray(Image.open(g('Color')).convert('RGB'), np.float32) / 255
@@ -22,7 +22,8 @@ def mat(name):
     h = g('Displacement'); h = np.asarray(Image.open(h).convert('L'), np.float32) / 255 if h else np.full_like(r, .5)
     a = g('AmbientOcclusion'); a = np.asarray(Image.open(a).convert('L'), np.float32) / 255 if a else np.ones_like(r)
     nz = np.maximum(n[..., 2], .2)
-    return dict(col=col, sx=n[..., 0] / nz, sy=n[..., 1] / nz, rough=r, metal=m, h=h, ao=a, tile=TILE.get(name, .3))
+    k = lambda x: x.astype(np.float16)          # half precision: several jobs share the memory
+    return dict(col=k(col), sx=k(n[..., 0] / nz), sy=k(n[..., 1] / nz), rough=k(r), metal=k(m), h=k(h), ao=k(a), tile=TILE.get(name, .3))
 
 
 def rng(name): return np.random.default_rng(zlib.crc32(str(name).encode()))
@@ -72,7 +73,7 @@ class Canvas:
         # area filtering: pick a prefiltered level when a texel covers many source pixels
         lod = max(0, int(np.floor(np.log2(max(1, (s.px / t * n)))))); m2 = mip(name, lod); n2 = m2['col'].shape[0]
         c = np.stack([(y / t * n2) % n2, (x / t * n2) % n2])
-        g = lambda a: map_coordinates(a, c, order=1, mode='grid-wrap')
+        g = lambda a: map_coordinates(a.astype(np.float32), c, order=1, mode='grid-wrap')
         sx, sy = g(m2['sx']), g(m2['sy'])
         if rot: c_, k_ = np.cos(rot), np.sin(rot); sx, sy = sx * c_ - sy * k_, sx * k_ + sy * c_
         return dict(col=np.stack([g(m2['col'][..., k]) for k in range(3)], -1), sx=sx, sy=sy, rough=g(m2['rough']), metal=g(m2['metal']), h=g(m2['h']), ao=g(m2['ao']))
@@ -80,7 +81,7 @@ class Canvas:
     def fill(s, name, mask=1., scale=1., rot=0, tint=None, dye=None, bump=1., rough=None, rough_mul=1., metal=None, desat=None, gain=1., contrast=1., off=(0, 0)):
         """Lays a material over the mask. dye 'A'/'B' neutralises the colour so the game can tint it."""
         m = s.sample(name, scale, rot, off); k = np.broadcast_to(np.asarray(mask, np.float32), (s.h, s.w)); col = m['col']
-        mean = mat(name)['col'].mean((0, 1))
+        mean = mat(name)['col'].astype(np.float32).mean((0, 1))
         if dye or desat is not None:
             lum = (col @ np.array([.3, .59, .11], np.float32)); lm = float(mean @ [.3, .59, .11])
             g = np.clip(.5 * (lum / lm - 1) * contrast + .5, 0, 1)[..., None] * np.ones(3, np.float32)
@@ -158,7 +159,7 @@ class Canvas:
         n = np.stack([sx, sy, np.ones_like(sx)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
 
-@functools.lru_cache(None)
+@functools.lru_cache(20)
 def mip(name, lod):
     m = mat(name)
     if lod == 0: return m

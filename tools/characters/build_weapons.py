@@ -230,7 +230,7 @@ def club(o): add(o, 'club', shaft([(0, -.14, 0), (.004, .10, .003), (-.006, .32,
 
 PROC = dict(staff_ember=staff_ember, staff_frost=staff_frost, staff_storm=staff_storm, staff_elder=staff_elder, staff_warlock=staff_warlock, wand_grimoire=wand_grimoire, sword_iron=sword_iron, sword_king=sword_king, daggers_shadow=daggers_shadow, mace_sun=mace_sun, shield_round=shield_round, bow_ash=lambda o: bow(o, False), bow_elven=lambda o: bow(o, True), club=club)
 # Poly Haven models (CC0): file, axis along the weapon, axis towards the knuckles, scale, grip point along the axis, info
-SCANS = dict(daggers_iron=('ornate_medieval_dagger', 'y', 'x', 1.12, -.028, dict(grip='dagger', pair=True), ['Vert.003']), mace_blessed=('ornate_medieval_mace', 'y', 'x', 1.25, .02, dict(grip='mace'), None), shield_kite=('kite_shield', 'y', 'x', 1.0, None, dict(grip='shield'), None), axe=('wooden_axe', 'y', 'z', 1.15, -.10, dict(grip='axe'), None))
+SCANS = dict(daggers_iron=('ornate_medieval_dagger', 'y', 'x', 1.12, -.028, dict(grip='dagger', pair=True), ['Vert.003']), mace_blessed=('ornate_medieval_mace', 'y', 'x', 1.25, .02, dict(grip='mace'), None), shield_kite=('kite_shield', 'y', 'x', .82, None, dict(grip='shield'), None), axe=('wooden_axe', 'y', 'z', 1.15, -.10, dict(grip='axe'), None))
 
 
 def scan(name):

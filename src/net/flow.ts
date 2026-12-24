@@ -49,6 +49,20 @@ export class MoveBuffer {
   clear(): void { this.list = []; this.follow = new Follower(0.22); }
 }
 
+/**
+ * The host's own body between two pictures. The simulation reads it once per tick, a little early or late each time;
+ * sent like that it would tremble on the screens of the others. So it is noted with its time and read back a tick later.
+ */
+export class Trace {
+  private list: { t: number; x: number; y: number; z: number; yaw: number }[] = [];
+  note(t: number, p: { x: number; y: number; z: number; yaw: number }): void { const l = this.list[this.list.length - 1]; if (l && t <= l.t) return; if (l && Math.hypot(p.x - l.x, p.z - l.z) + Math.abs(p.y - l.y) > 3) this.list = []; this.list.push({ t, x: p.x, y: p.y, z: p.z, yaw: p.yaw }); if (this.list.length > 40) this.list.shift(); }
+  at(t: number): { x: number; y: number; z: number; yaw: number } | null {
+    const l = this.list; if (!l.length || t - l[l.length - 1]!.t > 0.3 || t < l[0]!.t) return null; let i = l.length - 1; while (i > 0 && l[i - 1]!.t > t) i--; const b = l[i]!, a = l[Math.max(0, i - 1)]!, k = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 1;
+    return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k), yaw: lerpAngle(a.yaw, b.yaw, k) };
+  }
+  clear(): void { this.list = []; }
+}
+
 /** So much per second, with a reserve for bursts. */
 export class Bucket {
   private left: number; private at = NaN;

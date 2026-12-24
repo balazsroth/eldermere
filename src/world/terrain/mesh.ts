@@ -15,6 +15,7 @@ export const LAYERS = ['grass', 'meadow', 'forest', 'dirt', 'cobble', 'scree', '
 export const SPLAT_PARS = /* glsl */ `
 precision highp sampler2DArray;
 uniform sampler2DArray tAH, tNRA; uniform sampler2D tW0, tW1, tNrm; uniform float uTiles[ ${LAYERS.length} ]; uniform vec3 uTintL[ ${LAYERS.length} ];
+vec4 nraTex( vec3 u, vec2 dx, vec2 dy ) { return textureGrad( tNRA, u, dx, dy ).agrb; }
 struct Tex { vec4 ah; vec4 nra; };
 #if HIFI == 1
 Tex tapLayer( float layer, vec2 uv, vec2 dx, vec2 dy ) {
@@ -24,11 +25,11 @@ Tex tapLayer( float layer, vec2 uv, vec2 dx, vec2 dy ) {
 	vec4 A = textureGrad( tAH, vec3( uv + oa, layer ), dx, dy ), B = textureGrad( tAH, vec3( uv + ob, layer ), dx, dy );
 	float m = smoothstep( 0.2, 0.8, f - 0.12 * dot( A.rgb - B.rgb, vec3( 1.0 ) ) );
 	Tex t; t.ah = mix( A, B, m );
-	t.nra = m < 0.02 ? textureGrad( tNRA, vec3( uv + oa, layer ), dx, dy ) : m > 0.98 ? textureGrad( tNRA, vec3( uv + ob, layer ), dx, dy ) : mix( textureGrad( tNRA, vec3( uv + oa, layer ), dx, dy ), textureGrad( tNRA, vec3( uv + ob, layer ), dx, dy ), m );
+	t.nra = m < 0.02 ? nraTex( vec3( uv + oa, layer ), dx, dy ) : m > 0.98 ? nraTex( vec3( uv + ob, layer ), dx, dy ) : mix( nraTex( vec3( uv + oa, layer ), dx, dy ), nraTex( vec3( uv + ob, layer ), dx, dy ), m );
 	return t;
 }
 #else
-Tex tapLayer( float layer, vec2 uv, vec2 dx, vec2 dy ) { Tex t; t.ah = textureGrad( tAH, vec3( uv, layer ), dx, dy ); t.nra = textureGrad( tNRA, vec3( uv, layer ), dx, dy ); return t; }
+Tex tapLayer( float layer, vec2 uv, vec2 dx, vec2 dy ) { Tex t; t.ah = textureGrad( tAH, vec3( uv, layer ), dx, dy ); t.nra = nraTex( vec3( uv, layer ), dx, dy ); return t; }
 #endif
 `;
 
@@ -95,11 +96,11 @@ const SPLAT_MAIN = /* glsl */ `
 		vec4 ca = vec4( 0.0 ), cn = vec4( 0.0 ); vec3 rn = vec3( 0.0 );
 		float ti = cs / uTiles[ 9 ];
 		vec2 warp = ( vec2( macro, macro3 ) - 0.5 ) * 0.35;
-		#define ROCK( uvw, dX, dY, k, T_, B_ ) { vec2 uv = uvw * ti + warp, dx = dX * ti, dy = dY * ti; vec4 c = textureGrad( tAH, vec3( uv, 9.0 ), dx, dy ), n = textureGrad( tNRA, vec3( uv, 9.0 ), dx, dy ); \
-			vec4 c2 = textureGrad( tAH, vec3( uv.yx * 0.23 + 0.4, 9.0 ), dx.yx * 0.23, dy.yx * 0.23 ); vec4 n2 = textureGrad( tNRA, vec3( uv.yx * 0.23 + 0.4, 9.0 ), dx.yx * 0.23, dy.yx * 0.23 ).yxzw; \
+		#define ROCK( uvw, dX, dY, k, T_, B_ ) { vec2 uv = uvw * ti + warp, dx = dX * ti, dy = dY * ti; vec4 c = textureGrad( tAH, vec3( uv, 9.0 ), dx, dy ), n = nraTex( vec3( uv, 9.0 ), dx, dy ); \
+			vec4 c2 = textureGrad( tAH, vec3( uv.yx * 0.23 + 0.4, 9.0 ), dx.yx * 0.23, dy.yx * 0.23 ); vec4 n2 = nraTex( vec3( uv.yx * 0.23 + 0.4, 9.0 ), dx.yx * 0.23, dy.yx * 0.23 ).yxzw; \
 			c.rgb = c.rgb * ( 0.45 + 1.1 * dot( c2.rgb, vec3( 0.6 ) ) * 1.6 ); n.xy = n.xy + ( n2.xy - 0.5 ) * 1.1; \
-			if ( near > 0.01 ) { vec4 c3 = textureGrad( tAH, vec3( uv.yx * 3.7 + 0.2, 10.0 ), dx.yx * 3.7, dy.yx * 3.7 ), n3 = textureGrad( tNRA, vec3( uv * 5.3 + 0.7, 9.0 ), dx * 5.3, dy * 5.3 ); c.rgb *= mix( 1.0, 0.42 + 1.35 * dot( c3.rgb, vec3( 0.95 ) ), near * 0.75 ); n.xy += ( n3.xy - 0.5 ) * 0.95 * near; n.w *= mix( 1.0, n3.w, near ); } \
-			if ( ml > 0.02 ) { vec4 mc = textureGrad( tAH, vec3( uv * 1.5, 10.0 ), dx * 1.5, dy * 1.5 ), mn = textureGrad( tNRA, vec3( uv * 1.5, 10.0 ), dx * 1.5, dy * 1.5 ); c = mix( c, mc, ml ); n = mix( n, mn, ml ); } \
+			if ( near > 0.01 ) { vec4 c3 = textureGrad( tAH, vec3( uv.yx * 3.7 + 0.2, 10.0 ), dx.yx * 3.7, dy.yx * 3.7 ), n3 = nraTex( vec3( uv * 5.3 + 0.7, 9.0 ), dx * 5.3, dy * 5.3 ); c.rgb *= mix( 1.0, 0.42 + 1.35 * dot( c3.rgb, vec3( 0.95 ) ), near * 0.75 ); n.xy += ( n3.xy - 0.5 ) * 0.95 * near; n.w *= mix( 1.0, n3.w, near ); } \
+			if ( ml > 0.02 ) { vec4 mc = textureGrad( tAH, vec3( uv * 1.5, 10.0 ), dx * 1.5, dy * 1.5 ), mn = nraTex( vec3( uv * 1.5, 10.0 ), dx * 1.5, dy * 1.5 ); c = mix( c, mc, ml ); n = mix( n, mn, ml ); } \
 			ca += c * k; cn += n * k; vec2 t = n.xy * 2.0 - 1.0; rn += ( T_ * t.x + B_ * t.y ) * k; }
 		if ( q.x > 0.02 ) ROCK( vec2( wp.z, wp.y ), wdx.zy, wdy.zy, q.x, vec3( 0.0, 0.0, 1.0 ), vec3( 0.0, 1.0, 0.0 ) )
 		if ( q.y > 0.02 ) ROCK( vec2( wp.x, - wp.z ), vec2( wdx.x, - wdx.z ), vec2( wdy.x, - wdy.z ), q.y, vec3( 1.0, 0.0, 0.0 ), vec3( 0.0, 0.0, - 1.0 ) )

@@ -8,7 +8,7 @@ interface Take { /** Shot of the title camera and the second at which it is ente
 export interface Scene { hour: number; weather: Weather; mood: 'menu' | 'boss'; takes: Take[]; /** Shown large at the end. */ card?: LText; under?: LText }
 
 export const SCENES: Record<string, Scene> = {
-  arrival: { hour: 20.1, weather: 'clear', mood: 'menu', takes: [
+  arrival: { hour: 19.35, weather: 'clear', mood: 'menu', takes: [
     { shot: 0, from: 1, seconds: 14, lines: [
       { at: 1.2, hold: 5.2, text: T('Negyven éve egy éjszaka alatt elsüllyedt egy város. A térképről levették. A tó neve maradt.', 'Forty years ago a city sank in a single night. They took it off the maps. The lake kept its name.') },
       { at: 7.4, hold: 5.6, text: T('Harang is volt benne. Aznap éjjel nem szólalt meg, és azóta senki nem tudja, miért.', 'It had a bell. That night the bell did not ring, and nobody has known why ever since.') }] },

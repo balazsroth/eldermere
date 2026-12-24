@@ -42,7 +42,9 @@ describe('a game together', () => {
     const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; expect(h.me.name).toBe('Anna'); expect(Object.keys(g.link.state.players).length).toBe(2);
     const gx = g.x; for (let i = 0; i < 60; i++) { g.x += 0.15; h.z += 0.1; await run(all, 1 / 30); } await run(all, 0.4); expect(h.sim.s.players[g.link.id]!.x).toBeCloseTo(gx + 9, 1); expect(g.link.state.players[h.link.id]!.z).toBeCloseTo(h.z, 1);
     h.sim.dispatch({ t: 'debug', id: h.link.id, op: 'spawn', a: 'wolf', b: 6, c: 1, n: 2 }); await run(all, 0.5); expect(Object.keys(g.link.state.monsters).length).toBe(2); const xp = g.me.prog.xp; kill(h, Object.keys(h.sim.s.monsters)[0]!); await run(all, 1);
-    expect(g.me.prog.xp).toBeGreaterThan(xp); expect(h.me.prog.xp).toBeGreaterThan(0); expect(g.events.some((e) => e.t === 'death')).toBe(true); g.net.chat(' szia\u202e '); h.net.chat('hello'); await run(all, 0.2); expect(h.chats).toEqual(['Béla: szia', 'Anna: hello']); expect(g.chats).toEqual(h.chats);
+    expect(g.me.prog.xp).toBeGreaterThan(xp); expect(h.me.prog.xp).toBeGreaterThan(0); expect(g.events.some((e) => e.t === 'death')).toBe(true); 
+    // Two people speak at the same moment: the order in which the host hears it counts, and is the same on every screen.
+    g.net.chat(' szia\u202e '); h.net.chat('hello'); await run(all, 0.2); expect(h.chats).toEqual(['Anna: hello', 'Béla: szia']); expect(g.chats).toEqual(h.chats); g.net.chat('megy?'); await run(all, 0.2); h.net.chat('megy'); await run(all, 0.2); expect(h.chats.slice(2)).toEqual(['Béla: megy?', 'Anna: megy']); expect(g.chats).toEqual(h.chats);
     const m = g.net.meta(h.link.id); expect(m.host).toBe(true); expect(h.net.meta(g.link.id).ready).toBe(true); const lvl = g.me.prog.xp; g.net.closed(); await run([h], 0.3); expect(Object.keys(h.sim.s.players).length).toBe(1); expect(lvl).toBeGreaterThan(0);
   });
   it('lets somebody join late, next to the host', async () => {
@@ -57,9 +59,9 @@ describe('a game together', () => {
   });
   it('gives up a lost guest after a while, and a lost host too; progress stays', async () => {
     const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; kill(h, ''); hub.deaf.add('Béla'); await run(all, TIME.silence + TIME.hold + 3); expect(Object.keys(h.sim.s.players).length).toBe(1);
-    await until(() => g.live === null, all, 9000); expect(g.reasons).toEqual([TEXT.hostGone.hu]); expect(g.saved).toBe(1); expect(g.net.active).toBe(false); expect(h.live).not.toBeNull();
+    await until(() => g.live === null, all, 9000); expect(g.room.error).toEqual(TEXT.hostGone); expect(g.saved).toBe(1); expect(g.net.active).toBe(false); expect(h.live).not.toBeNull();
   }, 20_000);
-  it('a host that leaves says so', async () => { const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; h.net.closed(); await until(() => g.live === null, [g]); expect(g.reasons).toEqual([TEXT.closed.hu]); expect(g.room.status).toBe('error'); });
+  it('a host that leaves says so', async () => { const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; h.net.closed(); await until(() => g.live === null && g.screen === 'multiplayer', [g]); expect(g.room.error).toEqual(TEXT.closed); expect(g.room.status).toBe('error'); });
   it('a page that slept does not throw anybody out', async () => { const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; const { clock } = await import('../tools/net/harness'); clock.t += 40; await run(all, 2); expect(Object.keys(h.sim.s.players).length).toBe(2); expect(g.toasts).not.toContain(TEXT.lost.hu); });
 });
 

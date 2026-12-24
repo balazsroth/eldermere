@@ -191,14 +191,14 @@ export class Atmosphere {
 
     const f = WFX.uWfxFogA.value, m = WFX.uWfxFogB.value, dens = k('fog') * 1e-3 * w.fog;
     if (this.crypt) {
-      f.set(0.012, 0.0, -300, 2); m.set(0.006, 0.35, -319, 0.8);
+      f.set(0.0075, 0.0, -300, 2); m.set(0.005, 0.35, -319, 0.8);
       WFX.uWfxFogSky.value.set(0, 0, 0, 0); WFX.uWfxFogAdd.value.setRGB(0.010, 0.026, 0.030); WFX.uWfxFogSun.value.setRGB(0, 0, 0);
-      WFX.uWfxAmbient.value.set(0.052, 0.088, 0.098, 1);
+      WFX.uWfxAmbient.value.set(0.225, 0.320, 0.340, 1);
     } else {
       f.set(dens, k('fall') * (1 - 0.55 * smooth(1, 14, w.fog)), 0, 18);
-      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); const nu = this.night * lerp(0.55, 1, w.dark); WFX.uWfxAmbient.value.set(0.30 * du + 0.040 * nu, 0.44 * du + 0.068 * nu, 0.74 * du + 0.118 * nu, 1);
+      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); const nu = this.night * lerp(0.55, 1, w.dark); WFX.uWfxAmbient.value.set(0.30 * du + 0.078 * nu, 0.44 * du + 0.125 * nu, 0.74 * du + 0.205 * nu, 1);
       m.set(k('mist') * 1e-3 * w.mist, k('mistFall'), 0.4, 0.75);
-      WFX.uWfxFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uWfxFogAdd.value.setRGB(0, 0, 0);
+      WFX.uWfxFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uWfxFogAdd.value.setRGB(0.0040 * nu, 0.0080 * nu, 0.0150 * nu);
       WFX.uWfxFogSun.value.copy(L).multiplyScalar(k('fogSun') * 0.55);
     }
     WFX.uWfxSunDir.value.copy(this.lightDir);

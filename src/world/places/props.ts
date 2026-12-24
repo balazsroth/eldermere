@@ -39,7 +39,7 @@ export class Props {
     }
     // the drowned bell
     { const y = cryptFloor(-112), g = this.built((m) => { m.with('copper', 1, () => m.lathe([[1.15, -2.6], [1.2, -2.5], [1.02, -2.15], [0.82, -1.5], [0.74, -0.8], [0.66, -0.35], [0.42, -0.08], [0.01, 0]], 24, { round: true })); m.with('copper', 0.6, () => m.lathe([[0.01, -0.2], [0.6, -0.5], [0.76, -1.5], [1.12, -2.58]], 24, { round: true, inside: false })); m.with('gold', 1, () => { m.lathe([[0.86, -1.72], [0.9, -1.66], [0.83, -1.6]], 24, { round: true }); m.lathe([[1.06, -2.24], [1.1, -2.17], [1.02, -2.1]], 24, { round: true }); }); m.with('iron', 0.8, () => { m.beam([0, 0, 0], [0, 0.5, 0], 0.1); m.beam([0, -0.2, 0], [0, -2.5, 0], 0.05); m.at(0, -2.6, 0, 0, () => m.lathe([[0.02, -0.22], [0.19, -0.08], [0.19, 0.08], [0.02, 0.2]], 10, { round: true })); }); }); g.position.set(CRYPT.x, CRYPT.y + y + 5.9, CRYPT.z - 112); this.add('bell', g, g.position.clone(), 0.35, (k, t) => { g.rotation.z = Math.sin(t * 2.1) * 0.42 * k; }, 120); }
-    this.runes(placed, await glb('env/ruins/stones.glb')); this.webs(); this.pool();
+    this.runes(placed, await glb('env/ruins/stones.glb')); this.webs(); this.pool(); this.inlay();
     if (this.lamps) this.lamps.tag('standing_stones', 0.25);
   }
   private glowMat(id: string): MeshBasicMaterial { const mat = new MeshBasicMaterial({ color: TEAL.clone().multiplyScalar(0.25) }); this.glowing.push({ mat, id, k: 0 }); return mat; }
@@ -55,6 +55,23 @@ export class Props {
     const geo = new PlaneGeometry(2, 2); this.webMat = mat; for (const w of WEBS) { const m = new Mesh(geo, mat); m.position.set(w.x, w.y, w.z); m.rotation.set(0.12, w.yaw, 0); m.scale.setScalar(w.s); m.renderOrder = 108; m.name = 'web'; this.scene.add(m); this.extra.push({ o: m, inside: false }); }
   }
   private webMat!: ShaderMaterial;
+  /** Carved floor before the throne: grooves cut into the slabs, cold light in the deepest cuts. */
+  private inlay(): void {
+    const mat = new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uWfxTime: WFX.uWfxTime, uWfxNoise: WFX.uWfxNoise }, vertexShader: 'varying vec2 vU; void main() { vU = ( uv * 2.0 - 1.0 ) * 8.6; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+      fragmentShader: `varying vec2 vU; uniform float uWfxTime; uniform sampler2D uWfxNoise;
+float ln( float d, float w ) { float f = fwidth( d ) + 1e-4; return 1.0 - smoothstep( w - f, w + f, abs( d ) ); }
+float seg( vec2 p, vec2 a, vec2 b ) { vec2 q = p - a, d = b - a; return length( q - d * clamp( dot( q, d ) / dot( d, d ), 0.0, 1.0 ) ); }
+void main() { float r = length( vU ), a = atan( vU.y, vU.x ); if ( r > 8.5 ) discard; float n = texture2D( uWfxNoise, vU * 0.07 ).r, n2 = texture2D( uWfxNoise, vU * 0.31 + 0.4 ).g; float g = 0.0, c = 0.0;
+	for ( int i = 0; i < 5; i ++ ) { float R = i == 0 ? 8.2 : i == 1 ? 6.9 : i == 2 ? 6.6 : i == 3 ? 3.1 : 2.0; g = max( g, ln( r - R, i == 0 || i == 3 ? 0.13 : 0.055 ) ); c = max( c, ln( r - R, i == 0 || i == 3 ? 0.045 : 0.015 ) ); }
+	// two interlocked four-pointed stars between the inner rings
+	for ( int k = 0; k < 2; k ++ ) { float s = 6.6, o = float( k ) * 0.7854; float q = mod( a + o + 0.7854, 1.5708 ) - 0.7854; vec2 p = vec2( cos( q ), abs( sin( q ) ) ) * r; float d = seg( p, vec2( s, 0.0 ), vec2( 2.35, 2.35 ) * ( k == 0 ? 1.0 : 0.82 ) ); g = max( g, ln( d, 0.075 ) ); c = max( c, ln( d, 0.022 ) ); }
+	// runes in the outer band, one per sector
+	if ( r > 6.95 && r < 8.05 ) { float N = 32.0, t = a / 6.28318 * N, id = floor( t ); vec2 p = vec2( ( fract( t ) - 0.5 ) * 6.28318 / N * r, r - 7.55 ); float h = fract( sin( id * 91.7 ) * 437.5 ), h2 = fract( h * 17.3 ), h3 = fract( h * 71.9 ); float d = seg( p, vec2( - 0.12, - 0.36 ), vec2( - 0.12 + 0.05 * h, 0.36 ) ); d = min( d, seg( p, vec2( - 0.12, 0.34 - 0.5 * h2 ), vec2( 0.26, 0.30 - 0.7 * h3 ) ) ); d = min( d, h > 0.4 ? seg( p, vec2( 0.26, 0.30 - 0.7 * h3 ), vec2( - 0.10, - 0.30 + 0.3 * h ) ) : seg( p, vec2( 0.24, - 0.34 ), vec2( 0.24, 0.34 ) ) ); g = max( g, ln( d, 0.055 ) ); c = max( c, ln( d, 0.016 ) ); }
+	// bell in the middle
+	{ vec2 p = vU / 1.55; float t = clamp( ( 0.62 - p.y ) / 1.15, 0.0, 1.0 ), w = 0.12 + 0.36 * sqrt( t ) + 0.24 * smoothstep( 0.7, 1.0, t ), d = max( abs( p.x ) - w, max( - 0.53 - p.y, p.y - 0.62 ) ); g = max( g, ln( d, 0.055 ) ); c = max( c, ln( d, 0.018 ) ); float q = length( p - vec2( 0.0, - 0.74 ) ) - 0.13; g = max( g, ln( q, 0.045 ) ); }
+	float wear = smoothstep( 0.20, 0.42, n * 0.6 + n2 * 0.4 ), run = 0.55 + 0.45 * sin( a * 3.0 - uWfxTime * 0.8 + r * 0.7 ); g *= 0.35 + 0.65 * wear; vec3 L = vec3( 0.10, 0.95, 0.75 ) * c * wear * ( 0.65 + 0.9 * run ) + vec3( 0.02, 0.22, 0.17 ) * g * run * 0.5; float al = max( g * 0.86, c ); if ( al < 0.01 ) discard; gl_FragColor = vec4( mix( vec3( 0.004, 0.008, 0.009 ), L, 1.0 ), al ); }` });
+    const m = new Mesh(new PlaneGeometry(17.2, 17.2), mat); m.rotation.x = -PI2; m.position.set(CRYPT.x, CRYPT.y + cryptFloor(-96) + 0.012, CRYPT.z - 96); m.renderOrder = 62; m.name = 'inlay'; this.scene.add(m); this.extra.push({ o: m, inside: true });
+  }
   /** Black water between the pillars. */
   private pool(): void {
     const mat = new MeshStandardMaterial({ color: 0x0b2a2a, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.86 }); mat.name = 'crypt_water';
@@ -67,7 +84,7 @@ export class Props {
   }
   update(dt: number, cam: PerspectiveCamera, interior: boolean, light: Color): void {
     this.t += dt; const f = this.q.level === 'low' ? 0.6 : 1; for (const p of this.map.values()) { if (p.k !== p.to || (p.k > 0 && p.root === this.map.get('bell')?.root)) { const d = p.speed * dt; p.k = p.to > p.k ? Math.min(p.to, p.k + d) : Math.max(p.to, p.k - d); p.apply(p.k, this.t); } p.root.visible = p.inside === interior && cam.position.distanceTo(p.at) < p.far * f; }
-    for (const e of this.extra) e.o.visible = e.inside === interior && cam.position.distanceTo(e.o.position) < 160 * f; const b = 0.9 + 0.1 * Math.sin(this.t * 2.3); for (const g of this.glowing) { const w = g.k ? 2.6 * b : 0.22, c = g.mat.color; c.lerp(new Color(TEAL.r * w, TEAL.g * w, TEAL.b * w), Math.min(1, dt * 2.5)); } (this.webMat.uniforms.uL.value as Color).copy(light).multiplyScalar(1.3).addScalar(0.01);
+    for (const e of this.extra) e.o.visible = e.inside === interior && cam.position.distanceTo(e.o.position) < 160 * f; const b = 0.9 + 0.1 * Math.sin(this.t * 2.3); for (const g of this.glowing) { const w = g.k ? 2.6 * b : 0.55, c = g.mat.color; c.lerp(new Color(TEAL.r * w, TEAL.g * w, TEAL.b * w), Math.min(1, dt * 2.5)); } (this.webMat.uniforms.uL.value as Color).copy(light).multiplyScalar(1.3).addScalar(0.01);
   }
 }
 const PI2 = Math.PI / 2;

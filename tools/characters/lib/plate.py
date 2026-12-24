@@ -18,7 +18,7 @@ def lame(k, side, t0, t1, o0, o1, nu=48, nv=10, leg=False, out=None, inner=.35):
     else: P = G.sleeve(k.b, 'l', t0, t1, nu, nv, 0., None); path = G.arm_path(k.b, 'l', t0, t1, nv)[:, None]
     d = P - path; r = np.linalg.norm(d, axis=-1, keepdims=True); d /= r; o = np.linspace(o0, o1, nv)[:, None, None]; k_ = 1.
     if out is not None: k_ = (inner + (1 - inner) * ss(-.5, .5, d @ unit(out)))[..., None]
-    r = (r + r.mean(1, keepdims=True)) / 2; r = r[..., 0].mean(0, keepdims=True)[..., None] * .5 + r * .5; P = path + d * (r + o * k_); return P * ([1, 1, 1] if side == 'l' else [-1, 1, 1])
+    r0 = r; r = (r + r.mean(1, keepdims=True)) / 2; r = r[..., 0].mean(0, keepdims=True)[..., None] * .5 + r * .5; P = path + d * np.maximum(r + o * k_, r0 + .0115); return P * ([1, 1, 1] if side == 'l' else [-1, 1, 1])
 
 
 def cuirass(k, front, offset=.020, top=.03, y1=None, nu=64, nv=40, keel=.012, wide=None, waist=None):
@@ -75,3 +75,21 @@ def cape(k, o, over, half=.23, half2=.30, y0=None, y1=.20, out=.022, flare=.20, 
     amt = lambda p: ss(0, 1, np.clip((np.arange(p.P.shape[0])[:, None] - row * .9) / (nv * .16), 0, 1)) * np.ones(p.P.shape[1]); seg = lambda p: np.clip((np.arange(p.P.shape[0])[:, None] - row) / (nv - 1 - row), 0, 1) * segs * np.ones(p.P.shape[1])
     if ragged: rn = np.random.default_rng(5); u = np.linspace(0, 1, nu); q = sum(np.abs(((u * m + rn.uniform()) % 1) - .5) * a for m, a in ((9, 1.), (17, .7), (31, .4))); L = P[-1] - P[-8]; e = np.linspace(0, 1, nv)[:, None] ** 6; P = P + (e * ragged * (q - q.mean()))[..., None] * unit(L.mean(0))
     o.add(Part(name, P, False, low, paint, weights=dict(spine_03=1.) if top is None else top, chain=weave(ch, amt, seg), hem=('bottom', 'left', 'right', 'top'), thick=.004, dens=.85)); return P
+
+
+def hood(k, roomy=.026, forward=.012, nu=70, nv=90):
+    """Raised hood: open grid, rows run from the left collarbone over the crown to the right one, columns from the rim to the back"""
+    b = k.b; e = S.eye_y(b); top = S.skull_top(b); J = k.J; hc = np.array([0, e + .015, J['head'][2] - .008]); zf = hc[2] + .098 + forward; zb = hc[2] - .110 - roomy; yb = J['neck_01'][1] - .012; a = np.linspace(-1, 1, nv); P = np.zeros((nv, nu, 3)); W = .082 + roomy; T = top - hc[1] + roomy * .9
+    for j, t in enumerate(np.linspace(0, 1, nu)):
+        q = max(1 - max(0, (t - .40) / .60) ** 2.2, 0.) ** .5; zc = zf + (zb - zf) * t; w = W * q * np.interp(t, [0, .35, 1], [.90, 1., .98]); h = T * np.interp(t, [0, .15, .40, .75, 1], [.90, .97, 1., .90, .42]); L_ = hc[1] - yb
+        # profile: arch above the ears, straight sides that draw in at the neck and open over the shoulders
+        s = np.abs(a); th = np.clip(s / .52, 0, 1) * np.pi / 2; x = np.sin(th) * w; y = hc[1] + np.cos(th) * h; d = np.clip((s - .52) / .48, 0, 1); y = np.where(s > .52, hc[1] - d * L_, y); neck = np.exp(-((d - .70) / .30) ** 2); x = np.where(s > .52, w * (1 - .24 * neck * (1 - .35 * t)) + .014 * ss(.70, 1, d) * q, x)
+        z = zc - .030 * ss(.0, .62, d) * (1 - t) + .036 * ss(.5, 1., d) * (1 - t) * 1.2 + .046 * neck * t - .010 * ss(.7, 1, d) * t; peak = np.exp(-(s / .22) ** 2) * ss(.55, 1., t); y = y + .012 * peak; z = z - .030 * peak; z = z + .016 * np.exp(-((s - .15) / .30) ** 2) * (1 - t) ** 3
+        P[:, j] = np.stack([-np.sign(a) * x, y, z], 1)
+    P = G.smooth_grid(P, 1.6, 1.6, False); rn = np.random.default_rng(4); n = G.grid_normals(P, False); n = n * np.sign((n * (P - hc)).sum()); u = np.linspace(0, 1, nu)[None]; f = np.zeros((nv, nu))
+    for c0, w, g in ((-.72, .05, 1.), (.72, .05, 1.), (-.62, .04, .7), (.60, .04, .7), (-.30, .06, .5), (.33, .07, .5)): f += g * np.exp(-((a[:, None] - c0 - .10 * np.sin(u * 5 + c0 * 9)) / w) ** 2) * ss(.05, .4, u)
+    return G.push_out(P + n * (f * .0065)[..., None], k.full, .010)
+
+
+def hood_weights(k, P):
+    J = k.J; names = list(__import__('races').BONES); W = np.zeros(P.shape[:2] + (len(names),)); h = ss(J['neck_01'][1] - .005, J['head'][1] + .01, P[..., 1]); W[..., names.index('head')] = h; W[..., names.index('neck_01')] = (1 - h) * .45; W[..., names.index('spine_03')] = (1 - h) * .55; return W

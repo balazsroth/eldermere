@@ -8,20 +8,20 @@ const PAD: [number, Act, Act | null][] = [[0, 'jump', 'ability1'], [1, 'dodge', 
 
 export class Input {
   /** Mouse movement since the last frame in radians, stick movement included. */ dx = 0; dy = 0; mx = 0; my = 0; pad = false; locked = false;
-  private held = new Set<string>(); private hit = new Set<Act>(); private padHeld = new Set<Act>(); private padWas = new Set<Act>(); private wheel = 0; private byKey = new Map<string, Act[]>(); private off: (() => void)[] = []; private wantLock = false; private lockFail = 0;
+  private held = new Set<string>(); private hit = new Set<Act>(); private padHeld = new Set<Act>(); private padWas = new Set<Act>(); private wheel = 0; private byKey = new Map<string, Act[]>(); private off: (() => void)[] = []; private wantLock = false; private lockFail = 0; private refused = 0;
   /** Called when the browser released the mouse by itself (Esc). */ onRelease: (() => void) | null = null;
 
   constructor(private el: HTMLElement, private blocked: () => boolean) {
     const on = <K extends keyof WindowEventMap>(t: EventTarget, k: K, f: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => { t.addEventListener(k, f as EventListener, o); this.off.push(() => t.removeEventListener(k, f as EventListener, o)); };
     on(window, 'keydown', (e) => { if (this.blocked()) return; if (this.byKey.has(e.code)) e.preventDefault(); if (!e.repeat) this.down(e.code); });
     on(window, 'keyup', (e) => this.held.delete(e.code));
-    on(el, 'mousedown', (e) => { if (this.blocked()) return; if (this.wantLock && !this.locked) { this.capture(); return; } e.preventDefault(); this.down(`Mouse${e.button}`); });
+    on(el, 'mousedown', (e) => { if (this.blocked()) return; if (this.wantLock && !this.locked) { this.capture(); if (!this.loose) return; } e.preventDefault(); this.down(`Mouse${e.button}`); });
     on(window, 'mouseup', (e) => this.held.delete(`Mouse${e.button}`));
-    on(window, 'mousemove', (e) => { if (!this.locked) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX * 0.0021; this.dy += e.movementY * 0.0021; this.pad = false; });
+    on(window, 'mousemove', (e) => { if (!this.locked && !(this.loose && this.wantLock && !this.blocked())) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX * 0.0021; this.dy += e.movementY * 0.0021; this.pad = false; });
     on(el, 'wheel', (e) => { if (!this.blocked()) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(window, 'blur', () => this.held.clear());
-    const change = () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (was && !this.locked) { this.held.clear(); if (this.wantLock) this.onRelease?.(); } };
+    const change = () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.refused = 0; if (was && !this.locked) { this.held.clear(); if (this.wantLock) this.onRelease?.(); } };
     document.addEventListener('pointerlockchange', change); this.off.push(() => document.removeEventListener('pointerlockchange', change));
   }
   setKeys(keys: Record<string, string>): void {
@@ -30,7 +30,9 @@ export class Input {
     for (const [code, act] of Object.entries(EXTRA)) if (!taken.has(code)) this.byKey.set(code, [...(this.byKey.get(code) ?? []), act]);
   }
   /** Asks for the mouse. Browsers only allow it after a click, so it may have to wait for the next one. */
-  capture(): void { this.wantLock = true; if (this.locked || performance.now() < this.lockFail) return; try { const r = this.el.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { this.lockFail = performance.now() + 300; }); } catch { /* the next click tries again */ } }
+  capture(): void { this.wantLock = true; if (this.locked || performance.now() < this.lockFail) return; try { const r = this.el.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { this.lockFail = performance.now() + 300; this.refused++; }); } catch { /* the next click tries again */ } }
+  /** Some browsers and embedded windows never hand over the mouse. The game is then played with the free cursor. */
+  private get loose(): boolean { return this.refused >= 3; }
   release(): void { this.wantLock = false; this.held.clear(); if (document.pointerLockElement === this.el) document.exitPointerLock(); }
   private down(code: string): void { this.held.add(code); this.pad = false; for (const a of this.byKey.get(code) ?? []) this.hit.add(a); }
 
