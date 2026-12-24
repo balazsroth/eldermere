@@ -1,0 +1,52 @@
+import { Vector3, type PerspectiveCamera } from 'three';
+import type { ColliderDesc, LText, Place, QualityConfig, RenderApi, SurfaceKind, Weather, WorldApi, WorldMarker } from '../core/contracts';
+import { Atmosphere } from './atmo/atmosphere';
+import { WFX } from './atmo/hooks';
+import { PLACES, SIZE, WATER } from './layout/layout';
+import { GRID, heightAt, terrain } from './terrain/height';
+import { Terrain } from './terrain/mesh';
+import { REFLECT_LAYER, Water } from './water/water';
+
+const L = (hu: string, en: string): LText => ({ hu, en });
+
+export class World implements WorldApi {
+  readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
+  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water;
+  private time = 0; private loaded = false;
+
+  constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
+
+  async load(onProgress: (f: number, label: LText) => void): Promise<void> {
+    const r = this.render.renderer, scene = this.render.scene, T = terrain();
+    onProgress(0.02, L('A tó medre mélyül', 'The lake bed deepens'));
+    this.atmosphere = new Atmosphere(r, scene, this.quality, T.heights, GRID);
+    this.terrain = new Terrain(this.quality, this.atmosphere.heightTex);
+    onProgress(0.1, L('A hegyek felállnak', 'The mountains rise'));
+    await this.terrain.load(r);
+    scene.add(this.terrain.mesh, this.terrain.makeBackdrop());
+    this.water = new Water(r, scene, this.quality, this.atmosphere);
+    if (this.water.reflectionsOn) { const m = this.terrain.makeReflection(); m.layers.set(REFLECT_LAYER); scene.add(m); this.atmosphere.sky.dome.layers.enable(REFLECT_LAYER); this.terrain.backdrop!.layers.enable(REFLECT_LAYER); this.water.onReflect = (c) => this.terrain.updateReflection(c); }
+    onProgress(1, L('Kész', 'Ready'));
+    this.loaded = true;
+  }
+  heightAt(x: number, z: number): number { return heightAt(x, z); }
+  normalAt(x: number, z: number, out: Vector3): Vector3 { const e = 0.6; return out.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); }
+  surfaceAt(_x: number, _z: number): SurfaceKind { return 'grass'; }
+  marker(id: string): WorldMarker { throw new Error(`Unknown marker ${id}`); }
+  markers(_prefix: string): WorldMarker[] { return []; }
+  colliders(): readonly ColliderDesc[] { return []; }
+  heightfield(): { n: number; size: number; heights: Float32Array } { return { n: GRID, size: SIZE, heights: terrain().heights }; }
+  setTime(h: number): void { this.atmosphere?.setTime(h); }
+  setWeather(w: Weather, s?: number): void { this.atmosphere?.setWeather(w, s); }
+  setInterior(k: 'none' | 'crypt'): void { this.atmosphere?.setInterior(k); }
+  setProp(_id: string, _state: 'open' | 'closed' | 'active' | 'idle'): void { /* */ }
+  update(dt: number, camera: PerspectiveCamera, _focus: Vector3): void {
+    if (!this.loaded) return;
+    this.time += dt; WFX.uTime.value = this.time;
+    camera.updateMatrixWorld();
+    this.atmosphere.update(dt, camera);
+    this.terrain.update(camera);
+    this.water.update(camera);
+  }
+}
+export function createWorld(render: RenderApi, quality: QualityConfig): World { return new World(render, quality); }

@@ -1,0 +1,4 @@
+[
+  { "name": "Explosion01, Explosion02HD, FireBall01, FireBall04, Flame02, SmallFlame01, WispySmoke01, WispySmoke03, WispySmoke03b (flipbooks)", "author": "Unity Labs Paris", "source": "https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks", "license": "CC0-1.0", "usedFor": "Fire, explosion and smoke simulations in public/assets/ui/vfx/flip_*.webp, repacked as heat, shade and opacity" },
+  { "name": "Sprites, magic circles, cracks and noise", "author": "Eldermere project", "source": "tools/render/build_vfx_textures.py", "license": "Original work", "usedFor": "public/assets/ui/vfx/sprites.webp, ground.webp, noise.webp" }
+]

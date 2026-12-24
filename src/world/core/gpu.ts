@@ -1,0 +1,23 @@
+/** Full-screen passes that leave the renderer state exactly as they found it. */
+import { Mesh, OrthographicCamera, PlaneGeometry, Scene, type Camera, type ShaderMaterial, type WebGLRenderer, type WebGLRenderTarget, type Object3D } from 'three';
+
+const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+let quad: Mesh | null = null; let scene: Scene | null = null;
+
+export function runPass(r: WebGLRenderer, mat: ShaderMaterial, target: WebGLRenderTarget | null, layer = 0, level = 0): void {
+  if (!quad) { quad = new Mesh(new PlaneGeometry(2, 2)); quad.frustumCulled = false; scene = new Scene(); scene.add(quad); }
+  quad.material = mat;
+  renderTo(r, scene!, cam, target, layer, level, false);
+}
+
+export function renderTo(r: WebGLRenderer, s: Object3D, c: Camera, target: WebGLRenderTarget | null, layer = 0, level = 0, clear = true): void {
+  const rt = r.getRenderTarget(), face = r.getActiveCubeFace(), mip = r.getActiveMipmapLevel();
+  const ac = r.autoClear, sh = r.shadowMap.autoUpdate, xr = r.xr.enabled;
+  r.autoClear = clear; r.shadowMap.autoUpdate = false; r.xr.enabled = false;
+  r.setRenderTarget(target, layer, level);
+  r.render(s, c);
+  r.setRenderTarget(rt, face, mip);
+  r.autoClear = ac; r.shadowMap.autoUpdate = sh; r.xr.enabled = xr;
+}
+
+export const FS_VERT = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;

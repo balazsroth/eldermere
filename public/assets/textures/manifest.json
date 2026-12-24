@@ -1,0 +1,341 @@
+{
+ "version": 1,
+ "packing": {
+  "ah": "RGB = albedo (sRGB), A = height 0..1 (linear)",
+  "nra": "R,G = tangent-space normal x,y (OpenGL, +Y up; z = sqrt(1-x2-y2)), B = roughness, A = ambient occlusion; linear data",
+  "albedo": "sRGB",
+  "normal": "tangent normal, OpenGL",
+  "arm": "R = AO, G = roughness, B = metalness; linear",
+  "h": "height 0..1, linear, 512 px"
+ },
+ "terrain": {
+  "grass": {
+   "ah": "terrain/grass_ah.webp",
+   "nra": "terrain/grass_nra.webp",
+   "size": 1024,
+   "tile": 1.6,
+   "surface": "grass",
+   "bytes": 1169876,
+   "ready": true
+  },
+  "meadow": {
+   "ah": "terrain/meadow_ah.webp",
+   "nra": "terrain/meadow_nra.webp",
+   "size": 1024,
+   "tile": 2.6,
+   "surface": "grass",
+   "bytes": 989800,
+   "ready": true
+  },
+  "forest": {
+   "ah": "terrain/forest_ah.webp",
+   "nra": "terrain/forest_nra.webp",
+   "size": 2048,
+   "tile": 3.0,
+   "surface": "dirt",
+   "bytes": 3349416,
+   "ready": true
+  },
+  "dirt": {
+   "ah": "terrain/dirt_ah.webp",
+   "nra": "terrain/dirt_nra.webp",
+   "size": 2048,
+   "tile": 2.4,
+   "surface": "dirt",
+   "bytes": 2893558,
+   "ready": true
+  },
+  "mud": {
+   "ah": "terrain/mud_ah.webp",
+   "nra": "terrain/mud_nra.webp",
+   "size": 1024,
+   "tile": 1.8,
+   "surface": "dirt",
+   "bytes": 902498,
+   "ready": true
+  },
+  "cobble": {
+   "ah": "terrain/cobble_ah.webp",
+   "nra": "terrain/cobble_nra.webp",
+   "size": 2048,
+   "tile": 2.4,
+   "surface": "stone",
+   "bytes": 2294342,
+   "ready": true
+  },
+  "cliff": {
+   "ah": "terrain/cliff_ah.webp",
+   "nra": "terrain/cliff_nra.webp",
+   "size": 2048,
+   "tile": 6.0,
+   "surface": "stone",
+   "bytes": 2149534,
+   "ready": true
+  },
+  "mossy_rock": {
+   "ah": "terrain/mossy_rock_ah.webp",
+   "nra": "terrain/mossy_rock_nra.webp",
+   "size": 1024,
+   "tile": 4.0,
+   "surface": "stone",
+   "bytes": 470220,
+   "ready": true
+  },
+  "scree": {
+   "ah": "terrain/scree_ah.webp",
+   "nra": "terrain/scree_nra.webp",
+   "size": 2048,
+   "tile": 2.4,
+   "surface": "stone",
+   "bytes": 2519788,
+   "ready": true
+  },
+  "shore": {
+   "ah": "terrain/shore_ah.webp",
+   "nra": "terrain/shore_nra.webp",
+   "size": 1024,
+   "tile": 2.9,
+   "surface": "sand",
+   "bytes": 817902,
+   "ready": true
+  },
+  "sand": {
+   "ah": "terrain/sand_ah.webp",
+   "nra": "terrain/sand_nra.webp",
+   "size": 1024,
+   "tile": 2.0,
+   "surface": "sand",
+   "bytes": 384890,
+   "ready": true
+  },
+  "moss": {
+   "ah": "terrain/moss_ah.webp",
+   "nra": "terrain/moss_nra.webp",
+   "size": 1024,
+   "tile": 2.4,
+   "surface": "grass",
+   "bytes": 985738,
+   "ready": true
+  },
+  "snow": {
+   "ah": "terrain/snow_ah.webp",
+   "nra": "terrain/snow_nra.webp",
+   "size": 1024,
+   "tile": 3.0,
+   "surface": "snow",
+   "bytes": 362820,
+   "ready": true
+  }
+ },
+ "materials": {
+  "castle_wall": {
+   "albedo": "materials/castle_wall_albedo.webp",
+   "normal": "materials/castle_wall_normal.webp",
+   "arm": "materials/castle_wall_arm.webp",
+   "h": "materials/castle_wall_h.webp",
+   "size": 2048,
+   "tile": 4.0,
+   "metal": 0,
+   "bytes": 2472992,
+   "ready": true
+  },
+  "castle_trim": {
+   "albedo": "materials/castle_trim_albedo.webp",
+   "normal": "materials/castle_trim_normal.webp",
+   "arm": "materials/castle_trim_arm.webp",
+   "h": "materials/castle_trim_h.webp",
+   "size": 2048,
+   "tile": 4.0,
+   "metal": 0,
+   "bytes": 2068568,
+   "ready": true
+  },
+  "castle_plaster": {
+   "albedo": "materials/castle_plaster_albedo.webp",
+   "normal": "materials/castle_plaster_normal.webp",
+   "arm": "materials/castle_plaster_arm.webp",
+   "h": "materials/castle_plaster_h.webp",
+   "size": 1024,
+   "tile": 4.0,
+   "metal": 0,
+   "bytes": 928032,
+   "ready": true
+  },
+  "ashlar": {
+   "albedo": "materials/ashlar_albedo.webp",
+   "normal": "materials/ashlar_normal.webp",
+   "arm": "materials/ashlar_arm.webp",
+   "h": "materials/ashlar_h.webp",
+   "size": 1024,
+   "tile": 2.0,
+   "metal": 0,
+   "bytes": 701480,
+   "ready": true
+  },
+  "fieldstone": {
+   "albedo": "materials/fieldstone_albedo.webp",
+   "normal": "materials/fieldstone_normal.webp",
+   "arm": "materials/fieldstone_arm.webp",
+   "h": "materials/fieldstone_h.webp",
+   "size": 1024,
+   "tile": 2.5,
+   "metal": 0,
+   "bytes": 850708,
+   "ready": true
+  },
+  "ruin_stone": {
+   "albedo": "materials/ruin_stone_albedo.webp",
+   "normal": "materials/ruin_stone_normal.webp",
+   "arm": "materials/ruin_stone_arm.webp",
+   "h": "materials/ruin_stone_h.webp",
+   "size": 1024,
+   "tile": 2.0,
+   "metal": 0,
+   "bytes": 750700,
+   "ready": true
+  },
+  "plaster": {
+   "albedo": "materials/plaster_albedo.webp",
+   "normal": "materials/plaster_normal.webp",
+   "arm": "materials/plaster_arm.webp",
+   "h": "materials/plaster_h.webp",
+   "size": 1024,
+   "tile": 2.5,
+   "metal": 0,
+   "bytes": 450240,
+   "ready": true
+  },
+  "timber": {
+   "albedo": "materials/timber_albedo.webp",
+   "normal": "materials/timber_normal.webp",
+   "arm": "materials/timber_arm.webp",
+   "h": "materials/timber_h.webp",
+   "size": 1024,
+   "tile": 0.75,
+   "metal": 0,
+   "bytes": 358480,
+   "ready": true
+  },
+  "planks": {
+   "albedo": "materials/planks_albedo.webp",
+   "normal": "materials/planks_normal.webp",
+   "arm": "materials/planks_arm.webp",
+   "h": "materials/planks_h.webp",
+   "size": 1024,
+   "tile": 1.2,
+   "metal": 0,
+   "bytes": 288386,
+   "ready": true
+  },
+  "shingle": {
+   "albedo": "materials/shingle_albedo.webp",
+   "normal": "materials/shingle_normal.webp",
+   "arm": "materials/shingle_arm.webp",
+   "h": "materials/shingle_h.webp",
+   "size": 1024,
+   "tile": 3.0,
+   "metal": 0,
+   "bytes": 507524,
+   "ready": true
+  },
+  "slate": {
+   "albedo": "materials/slate_albedo.webp",
+   "normal": "materials/slate_normal.webp",
+   "arm": "materials/slate_arm.webp",
+   "h": "materials/slate_h.webp",
+   "size": 1024,
+   "tile": 3.0,
+   "metal": 0,
+   "bytes": 284592,
+   "ready": true
+  },
+  "slate_scale": {
+   "albedo": "materials/slate_scale_albedo.webp",
+   "normal": "materials/slate_scale_normal.webp",
+   "arm": "materials/slate_scale_arm.webp",
+   "h": "materials/slate_scale_h.webp",
+   "size": 1024,
+   "tile": 1.6,
+   "metal": 0,
+   "bytes": 560022,
+   "ready": true
+  },
+  "thatch": {
+   "albedo": "materials/thatch_albedo.webp",
+   "normal": "materials/thatch_normal.webp",
+   "arm": "materials/thatch_arm.webp",
+   "h": "materials/thatch_h.webp",
+   "size": 1024,
+   "tile": 0.8,
+   "metal": 0,
+   "bytes": 757726,
+   "ready": true
+  },
+  "elven_stone": {
+   "albedo": "materials/elven_stone_albedo.webp",
+   "normal": "materials/elven_stone_normal.webp",
+   "arm": "materials/elven_stone_arm.webp",
+   "h": "materials/elven_stone_h.webp",
+   "size": 1024,
+   "tile": 2.0,
+   "metal": 0,
+   "bytes": 428304,
+   "ready": true
+  },
+  "crypt_stone": {
+   "albedo": "materials/crypt_stone_albedo.webp",
+   "normal": "materials/crypt_stone_normal.webp",
+   "arm": "materials/crypt_stone_arm.webp",
+   "h": "materials/crypt_stone_h.webp",
+   "size": 1024,
+   "tile": 1.8,
+   "metal": 0,
+   "bytes": 613868,
+   "ready": true
+  },
+  "crypt_floor": {
+   "albedo": "materials/crypt_floor_albedo.webp",
+   "normal": "materials/crypt_floor_normal.webp",
+   "arm": "materials/crypt_floor_arm.webp",
+   "h": "materials/crypt_floor_h.webp",
+   "size": 1024,
+   "tile": 1.8,
+   "metal": 0,
+   "bytes": 434294,
+   "ready": true
+  },
+  "floor_tiles": {
+   "albedo": "materials/floor_tiles_albedo.webp",
+   "normal": "materials/floor_tiles_normal.webp",
+   "arm": "materials/floor_tiles_arm.webp",
+   "h": "materials/floor_tiles_h.webp",
+   "size": 1024,
+   "tile": 2.0,
+   "metal": 0,
+   "bytes": 620978,
+   "ready": true
+  },
+  "iron": {
+   "albedo": "materials/iron_albedo.webp",
+   "normal": "materials/iron_normal.webp",
+   "arm": "materials/iron_arm.webp",
+   "h": "materials/iron_h.webp",
+   "size": 512,
+   "tile": 1.0,
+   "metal": 0.85,
+   "bytes": 61648,
+   "ready": true
+  },
+  "cloth": {
+   "albedo": "materials/cloth_albedo.webp",
+   "normal": "materials/cloth_normal.webp",
+   "arm": "materials/cloth_arm.webp",
+   "h": "materials/cloth_h.webp",
+   "size": 512,
+   "tile": 0.27,
+   "metal": 0,
+   "bytes": 184958,
+   "ready": true
+  }
+ }
+}

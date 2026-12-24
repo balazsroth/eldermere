@@ -1,0 +1,71 @@
+import type { ClassDef } from '../defs';
+import { T } from '../defs';
+import { act, eachHit, effect, fx, melee, nova, shot, st, zone } from './util';
+
+export const warrior: ClassDef = {
+  id: 'warrior', icon: 'class-warrior',
+  name: T('Harcos', 'Warrior'),
+  desc: T(
+    'Kard és pajzs, meg az a makacsság, amelyik a másodiknál is megmarad. A harcos dühe minden csapással nő, és pontosan tudja, mikor kell egyszerűen állva maradni.',
+    'Sword and shield, and the kind of stubbornness that outlasts both. The warrior’s rage grows with every blow, along with a fine sense of when to simply keep standing.',
+  ),
+  resource: { id: 'rage', name: T('Düh', 'Rage'), max: 100, start: 20, regen: 0, regenIdle: -4, color: 0xe5533d },
+  hp: 132, hpPerLevel: 20, armor: 16, stamina: 120, speed: 0.98, crit: 0.06, armorKind: 'plate', crosshair: 'dot',
+  weapon: { main: 'sword_iron', off: 'shield_kite' },
+  light: ['k_l1', 'k_l2', 'k_l3'], heavy: 'k_heavy', defense: 'k_block', abilities: ['k_bash', 'k_slam', 'k_cry', 'k_charge'], ult: 'k_ult',
+  actions: [
+    act({ id: 'k_l1', slot: 'light', icon: 'slash', name: T('Vágás', 'Slash'), desc: T('Széles kardvágás, dühöt termel.', 'A broad slash that builds rage.'),
+      anim: 'slash1', dur: 0.52, next: 0.37, dodgeAt: 0.18, move: 0.3, lunge: { dist: 1.3, from: 0.05, to: 0.2 },
+      hits: [melee(0.2, 0.66, 2.8, 120, { poise: 12, gain: 7 })], fx: [fx('slashTrail', 0.12, 'hand')], sfx: [{ id: 'sword_swing', at: 0.1 }], shake: 0.14, stop: 0.05 }),
+    act({ id: 'k_l2', slot: 'light', icon: 'slash', name: T('Visszavágás', 'Backslash'), desc: T('A lánc második tagja.', 'Second in the chain.'),
+      anim: 'slash2', dur: 0.52, next: 0.37, dodgeAt: 0.18, move: 0.3, lunge: { dist: 1.3, from: 0.05, to: 0.2 },
+      hits: [melee(0.2, 0.66, 2.8, 120, { poise: 12, gain: 7 })], fx: [fx('slashTrail', 0.12, 'hand')], sfx: [{ id: 'sword_swing', at: 0.1 }], shake: 0.14, stop: 0.05 }),
+    act({ id: 'k_l3', slot: 'light', icon: 'slash', name: T('Lesújtás', 'Downstroke'), desc: T('A lánc vége súlyos csapás.', 'The chain ends in a heavy stroke.'),
+      anim: 'slash3', dur: 0.72, next: 0.54, dodgeAt: 0.3, move: 0.2, lunge: { dist: 1.6, from: 0.08, to: 0.28 },
+      hits: [melee(0.29, 1.08, 3, 100, { poise: 24, gain: 11, knock: 1 })], fx: [fx('slashTrail', 0.2, 'hand', { scale: 1.2 })], sfx: [{ id: 'sword_swing_heavy', at: 0.18 }], shake: 0.26, stop: 0.08 }),
+    act({ id: 'k_heavy', slot: 'heavy', icon: 'overhead', name: T('Pallos', 'Overhead'), desc: T('Feltöltve szétveri a védekezést, és megtántorítja a páncélosokat is.', 'Fully charged it breaks through any guard and staggers even the armoured.'),
+      stamina: 16, anim: 'heavy', dur: 0.86, next: 0.66, dodgeAt: 0.4, move: 0.15, charge: { full: 0.8, min: 1, max: 1.9, hold: 'blockIdle', move: 0.4 }, lunge: { dist: 2.2, from: 0.06, to: 0.28 },
+      hits: [melee(0.3, 1.45, 3.2, 90, { poise: 46, gain: 14, knock: 2.5 })], fx: [fx('slashTrail', 0.2, 'hand', { scale: 1.5 }), fx('dust', 0.32, 'front')], sfx: [{ id: 'sword_swing_heavy', at: 0.2 }], shake: 0.45, stop: 0.11, tags: ['guardbreak'], pvp: 0.8 }),
+    act({ id: 'k_block', slot: 'defense', icon: 'shield', name: T('Pajzs', 'Shield'), desc: T('Tartsd nyomva a védekezéshez. Ha az ütés pillanatában emeled fel, a támadó megtántorodik, és sok dühöt kapsz.', 'Hold to block. Raise it at the moment of impact and the attacker staggers while your rage surges.'),
+      anim: 'blockIdle', layer: 'upper', dur: 0.3, next: 0.1, dodgeAt: 0, move: 0.5, guard: { parry: 0.24, reduce: 0.92, arc: 2.6, drain: 0.62, drainKind: 'stamina' }, sfx: [{ id: 'armor_move', at: 0 }] }),
+    act({ id: 'k_bash', slot: 'a1', icon: 'shield-bash', name: T('Pajzslökés', 'Shield Bash'), desc: T('Beugrasz, és az arcába tolod a pajzsot. Kábít, és megszakítja a támadását.', 'You surge in and put the shield in its face. Stuns and interrupts.'),
+      cost: 10, cooldown: 7, anim: 'shieldBash', dur: 0.56, next: 0.4, dodgeAt: 0.3, move: 0, lunge: { dist: 4.2, from: 0, to: 0.18 },
+      hits: [melee(0.18, 0.85, 2.8, 90, { max: 3, poise: 50, knock: 2.5, status: [st('stun', 1.4)], gain: 6 })], fx: [fx('shieldWave', 0.16, 'front', { scale: 0.7 })], sfx: [{ id: 'shield_bash', at: 0.14 }], shake: 0.4, stop: 0.1 }),
+    act({ id: 'k_slam', slot: 'a2', icon: 'ground-slam', name: T('Földrengető', 'Earthshaker'), desc: T('Lecsapsz a földre. Aki a közelben áll, az már nem áll.', 'You strike the ground. Those standing nearby no longer are.'),
+      cost: 28, cooldown: 12, unlock: 2, anim: 'heavy', dur: 0.95, next: 0.75, dodgeAt: 0.6, move: 0, motion: { kind: 'leap', dist: 3.5, from: 0.08, to: 0.4, dir: 'aim' },
+      hits: [nova(0.42, 1.7, 5.4, { poise: 60, knock: 4, status: [st('slow', 3)] })], fx: [fx('groundSlam', 0.41, 'self', { scale: 1.2 })], sfx: [{ id: 'ground_slam', at: 0.4 }], shake: 0.7, stop: 0.1, pvp: 0.75 }),
+    act({ id: 'k_cry', slot: 'a3', icon: 'war-cry', name: T('Csatakiáltás', 'War Cry'), desc: T('Tíz másodpercig te és a társaid 20%-kal nagyobbat üttök. Az ellenfelek téged néznek, nem őket.', 'For ten seconds you and your allies hit 20% harder. The enemies look at you, not at them.'),
+      cost: 0, cooldown: 22, unlock: 3, anim: 'roar', layer: 'upper', dur: 0.75, move: 0.5, hits: [effect(0.25, 'warcry')], fx: [fx('warCry', 0.22, 'self')], sfx: [{ id: 'war_cry', at: 0.18 }], shake: 0.3 }),
+    act({ id: 'k_charge', slot: 'a4', icon: 'charge', name: T('Faltörő', 'Battering Ram'), desc: T('Tizenkét méter roham pajzzsal előre. Aki útban van, azt viszed magaddal.', 'Twelve metres behind your shield. Whoever is in the way comes along.'),
+      cost: 20, cooldown: 13, unlock: 5, anim: 'shieldBash', dur: 0.75, next: 0.6, dodgeAt: 0.6, move: 0, motion: { kind: 'dash', dist: 12, from: 0.08, to: 0.55, dir: 'aim' },
+      hits: [melee(0.2, 0.5, 2.8, 120, { max: 5, poise: 25, knock: 4 }), melee(0.36, 0.5, 2.8, 120, { max: 5, poise: 25, knock: 4 }), melee(0.56, 1.1, 3.4, 140, { max: 5, poise: 45, knock: 5, gain: 8 })],
+      fx: [fx('dust', 0.1, 'self'), fx('shieldWave', 0.55, 'front')], sfx: [{ id: 'shield_bash', at: 0.5 }], shake: 0.5, stop: 0.08, pvp: 0.7 }),
+    act({ id: 'k_ult', slot: 'ult', icon: 'oath', name: T('A fal esküje', 'Oath of the Wall'), desc: T('Tizenkét másodpercig semmi sem mozdít ki. Minden csapásod hullámot indít, és minden találat gyógyít.', 'For twelve seconds nothing moves you. Every swing sends a wave forward and every hit heals.'),
+      cost: 40, cooldown: 85, unlock: 6, anim: 'roar', dur: 0.9, next: 0.7, dodgeAt: 0.6, move: 0, hits: [effect(0.35, 'banner')], fx: [fx('warCry', 0.32, 'self', { scale: 1.6 }), fx('shieldWave', 0.34, 'self')], sfx: [{ id: 'war_cry', at: 0.25 }], shake: 0.6, pvp: 0.65 }),
+    act({ id: 'k_wave', slot: 'light', icon: 'oath', name: T('Esküpenge', 'Oathblade'), desc: T('Az eskü alatt minden csapás hullámot indít.', 'Under the oath every swing sends out a wave.'), anim: 'slash1', dur: 0.1,
+      hits: [shot(0, 0.45, 'shieldWave', 22, { element: 'holy', radius: 0.9, life: 0.55, pierce: 5, poise: 12, scale: 0.8 })] }),
+  ],
+  talents: [
+    { id: 'k_riposte', col: 0, row: 0, maxRank: 1, requires: [], icon: 'talent-riposte', name: T('Válaszvágás', 'Riposte'), desc: T('Tökéletes hárítás után a következő nehéz csapásod azonnal teljes erejű, és dupla sebzést okoz.', 'After a perfect block your next heavy strikes at full charge instantly, for double damage.') },
+    { id: 'k_thorns', col: 1, row: 0, maxRank: 1, requires: [], icon: 'talent-thorns', name: T('Tüskés pajzs', 'Spiked Shield'), desc: T('A hárított ütések ereje visszaszáll a támadóra. Ő kezdte.', 'Blocked blows are returned to sender. They started it.') },
+    { id: 'k_wide', col: 2, row: 0, maxRank: 1, requires: [], icon: 'talent-wide', name: T('Nagy ív', 'Wide Arc'), desc: T('A lánc harmadik csapása teljesen körbefordul, és tovább tántorít.', 'The third strike of your chain turns full circle and staggers more.'),
+      mod: (a) => { if (a.id === 'k_l3') eachHit(a, (h) => { if (h.kind === 'melee') { h.arc = Math.PI * 2; h.max = 8; h.range = 3.4; h.poise = 34; } }); } },
+    { id: 'k_wall', col: 0, row: 1, maxRank: 1, requires: ['k_riposte'], icon: 'talent-wall', name: T('Élő fal', 'Living Wall'), desc: T('A pajzsod oldalról is véd, és a mögötted álló társaid fele akkora sebzést kapnak, amíg tartod.', 'Your shield covers your sides, and allies behind you take half damage while it is up.'),
+      mod: (a) => { if (a.guard) a.guard.arc = 4.2; } },
+    { id: 'k_throw', col: 1, row: 1, maxRank: 1, requires: ['k_thorns'], icon: 'talent-throw', name: T('Vándorló pajzs', 'Wandering Shield'), desc: T('A Pajzslökés eldobja a pajzsot: három ellenfélen pattan végig, mindet elkábítja, aztán visszajön. Többnyire.', 'Shield Bash throws the shield: it bounces between three enemies, stuns them all and comes back. Mostly.'),
+      mod: (a) => {
+        if (a.id !== 'k_bash') return;
+        a.lunge = undefined; a.anim = 'shieldBash'; a.move = 0.3;
+        a.hits = [shot(0.18, 0.8, 'shieldWave', 26, { element: 'physical', radius: 0.6, life: 1, bounce: 3, homing: 3, poise: 45, scale: 0.6, status: [st('stun', 1.2)], gain: 6, impact: 'blockSpark' })];
+      } },
+    { id: 'k_blood', col: 2, row: 1, maxRank: 1, requires: ['k_wide'], icon: 'talent-blood', name: T('Vörös köd', 'Red Mist'), desc: T('70 düh felett a csapásaid 8%-ot gyógyítanak vissza a sebzésből.', 'Above 70 rage your blows return 8% of their damage as health.') },
+    { id: 'k_fissure', col: 0, row: 2, maxRank: 1, requires: ['k_wall'], icon: 'talent-fissure', name: T('Utórengés', 'Aftershock'), desc: T('A Földrengető helyén a föld még kétszer megmozdul.', 'Where the Earthshaker lands the ground moves twice more.'),
+      mod: (a) => { if (a.id === 'k_slam') a.hits.push(zone(0.5, 'aftershock', 'self')); } },
+    { id: 'k_anvil', col: 1, row: 2, maxRank: 1, requires: ['k_throw'], icon: 'talent-anvil', name: T('Üllő', 'Anvil'), desc: T('A megtántorodott ellenfelek 45%-kal több sebzést kapnak tőled és a társaidtól, a szokásos 20% helyett.', 'Staggered enemies take 45% more damage from you and your allies instead of the usual 20%.') },
+    { id: 'k_voice', col: 2, row: 2, maxRank: 1, requires: ['k_blood'], icon: 'talent-voice', name: T('Öreg katona hangja', 'Old Soldier’s Voice'), desc: T('A Csatakiáltás lemossa a káros hatásokat, megtántorítja a közeli ellenfeleket, és 25 dühöt ad.', 'War Cry washes away harmful effects, staggers nearby enemies and grants 25 rage.') },
+    { id: 'k_stubborn', col: 0, row: 3, maxRank: 1, requires: ['k_fissure'], icon: 'talent-stubborn', name: T('Még nem', 'Not Yet'), desc: T('Ha legalább 50 dühöd van, a halálos ütés csak a dühödet viszi el. Két percenként egyszer.', 'With at least 50 rage a killing blow only takes your rage. Once every two minutes.') },
+    { id: 'k_ram', col: 1, row: 3, maxRank: 1, requires: ['k_anvil'], icon: 'talent-ram', name: T('Áttörés', 'Breakthrough'), desc: T('A Faltörő alatt sebezhetetlen vagy, és ha valaki belehal, azonnal újra használhatod.', 'You cannot be hurt during Battering Ram, and if it kills, it is ready again at once.'),
+      mod: (a) => { if (a.id === 'k_charge' && a.motion) a.motion.iframes = [0, 0.62]; } },
+    { id: 'k_banner', col: 2, row: 3, maxRank: 1, requires: ['k_voice'], icon: 'talent-banner', name: T('Közös eskü', 'Shared Oath'), desc: T('A fal esküje a tizenöt méteren belüli társaidra is érvényes. Egyedül harcolva négy másodperccel tovább tart.', 'Oath of the Wall also binds allies within fifteen metres. Fighting alone, it lasts four seconds longer.') },
+  ],
+};

@@ -1,0 +1,102 @@
+/** Icon id -> game-icons.net file (author/name). Source set is CC BY 3.0. Add a line, then run build-icons.mjs. */
+export const MAP = {
+  // wizard
+  'ability/wizard/basic': 'lorc/beam-wake', 'ability/wizard/fireball': 'lorc/fireball', 'ability/wizard/frostLance': 'lorc/ice-spear',
+  'ability/wizard/frostNova': 'lorc/snowflake-2', 'ability/wizard/chainLightning': 'lorc/lightning-branches',
+  'ability/wizard/meteor': 'lorc/burning-meteor', 'ability/wizard/arcaneShield': 'lorc/magic-shield', 'ability/wizard/blink': 'lorc/teleport',
+  'ability/wizard/focus': 'lorc/enlightenment',
+  // rogue
+  'ability/rogue/basic': 'lorc/daggers', 'ability/rogue/backstab': 'lorc/backstab', 'ability/rogue/smokeBomb': 'darkzaitzev/smoke-bomb',
+  'ability/rogue/poison': 'lorc/dripping-blade', 'ability/rogue/shadowStep': 'lorc/two-shadows', 'ability/rogue/daggerDance': 'lorc/spinning-blades',
+  'ability/rogue/throwingKnives': 'lorc/thrown-daggers', 'ability/rogue/stealth': 'lorc/hidden', 'ability/rogue/evade': 'lorc/dodging',
+  // warrior
+  'ability/warrior/basic': 'lorc/broadsword', 'ability/warrior/shieldBash': 'delapouite/shield-bash', 'ability/warrior/shieldWave': 'lorc/shield-echoes',
+  'ability/warrior/groundSlam': 'lorc/quake-stomp', 'ability/warrior/warCry': 'lorc/shouting', 'ability/warrior/whirlwind': 'lorc/sword-spin',
+  'ability/warrior/charge': 'lorc/ram', 'ability/warrior/lastStand': 'lorc/heart-tower', 'ability/warrior/heavyStrike': 'lorc/sword-wound',
+  // ranger
+  'ability/ranger/basic': 'lorc/pocket-bow', 'ability/ranger/aimedShot': 'lorc/on-target', 'ability/ranger/fireArrow': 'lorc/flaming-arrow',
+  'ability/ranger/arrowRain': 'lorc/striking-arrows', 'ability/ranger/rootTrap': 'lorc/mantrap', 'ability/ranger/multiShot': 'delapouite/split-arrows',
+  'ability/ranger/frostArrow': 'lorc/frozen-arrow', 'ability/ranger/wolfCall': 'lorc/wolf-howl', 'ability/ranger/roll': 'lorc/strafe',
+  // cleric
+  'ability/cleric/basic': 'lorc/spiked-mace', 'ability/cleric/holyLight': 'lorc/sunbeams', 'ability/cleric/heal': 'lorc/shining-heart',
+  'ability/cleric/sanctuary': 'lorc/fire-ring', 'ability/cleric/smite': 'lorc/sun-radiations', 'ability/cleric/blessing': 'lorc/glowing-hands',
+  'ability/cleric/ward': 'lorc/templar-eye', 'ability/cleric/turnUndead': 'caro-asercion/heraldic-sun', 'ability/cleric/wrath': 'lorc/winged-sword',
+  // warlock
+  'ability/warlock/basic': 'lorc/burning-dot', 'ability/warlock/shadowBolt': 'lorc/skull-bolt', 'ability/warlock/soulDrain': 'delapouite/soul',
+  'ability/warlock/curse': 'lorc/cursed-star', 'ability/warlock/voidRift': 'lorc/magic-portal', 'ability/warlock/summon': 'lorc/evil-minion',
+  'ability/warlock/darkPact': 'lorc/sacrificial-dagger', 'ability/warlock/fear': 'lorc/dread-skull', 'ability/warlock/shroud': 'lorc/shadow-grasp',
+  // shared
+  'ability/shared/dodge': 'lorc/dodging', 'ability/shared/potion': 'delapouite/health-potion', 'ability/shared/sprint': 'lorc/wingfoot',
+  'ability/shared/block': 'lorc/bordered-shield', 'ability/shared/jump': 'lorc/fluffy-wing',
+  // talents: passive bonuses
+  'talent/vitality': 'lorc/heart-organ', 'talent/power': 'lorc/mailed-fist', 'talent/mind': 'lorc/third-eye', 'talent/haste': 'lorc/feathered-wing',
+  'talent/critical': 'skoll/bullseye', 'talent/armor': 'lorc/layered-armor', 'talent/endurance': 'lorc/walking-boot',
+  'talent/lifesteal': 'lorc/heart-drop', 'talent/fire': 'lorc/burning-embers', 'talent/frost': 'lorc/frozen-orb', 'talent/storm': 'lorc/lightning-storm',
+  'talent/holy': 'lorc/angel-wings', 'talent/shadow': 'lorc/eclipse', 'talent/poison': 'lorc/poison-bottle', 'talent/nature': 'lorc/linden-leaf',
+  'talent/precision': 'lorc/archery-target', 'talent/mastery': 'lorc/laurel-crown', 'talent/cooldown': 'lorc/hourglass', 'talent/resource': 'lorc/droplets',
+  'talent/bell': 'lorc/ringing-bell',
+  // statuses
+  'status/burning': 'lorc/small-fire', 'status/frozen': 'lorc/frozen-block', 'status/slowed': 'lorc/snail', 'status/poisoned': 'lorc/poison-bottle',
+  'status/bleeding': 'lorc/bleeding-wound', 'status/stunned': 'delapouite/knocked-out-stars', 'status/rooted': 'lorc/curling-vines',
+  'status/cursed': 'lorc/cursed-star', 'status/weakened': 'lorc/broken-shield', 'status/feared': 'lorc/dread-skull', 'status/shocked': 'lorc/focused-lightning',
+  'status/shielded': 'lorc/magic-shield', 'status/regeneration': 'lorc/lotus', 'status/strengthened': 'lorc/mailed-fist', 'status/haste': 'lorc/wingfoot',
+  'status/blessed': 'lorc/glowing-hands', 'status/stealth': 'lorc/hidden', 'status/wet': 'lorc/droplets', 'status/drowning': 'lorc/big-wave',
+  'status/rested': 'lorc/campfire', 'status/wellFed': 'lorc/meat', 'status/bellCall': 'lorc/ringing-bell', 'status/marked': 'lorc/targeting',
+  // items
+  'item/staff': 'lorc/wizard-staff', 'item/wand': 'lorc/crystal-wand', 'item/grimoire': 'lorc/evil-book', 'item/warlockStaff': 'delapouite/skull-staff',
+  'item/daggers': 'lorc/daggers', 'item/dagger': 'lorc/stiletto', 'item/sword': 'lorc/broadsword', 'item/greatsword': 'delapouite/two-handed-sword',
+  'item/mace': 'lorc/spiked-mace', 'item/axe': 'lorc/battle-axe', 'item/bow': 'lorc/pocket-bow', 'item/elvenBow': 'lorc/lightning-bow', 'item/club': 'delapouite/wood-club|delapouite/bone-mace',
+  'item/shield': 'lorc/bordered-shield', 'item/shieldRound': 'willdabeast/round-shield', 'item/quiver': 'lorc/arrow-cluster', 'item/orb': 'lorc/crystal-ball', 'item/holySymbol': 'caro-asercion/heraldic-sun',
+  'item/helmet': 'lorc/visored-helm', 'item/hood': 'lorc/hood', 'item/hat': 'lorc/pointy-hat', 'item/circlet': 'lorc/queen-crown',
+  'item/chest': 'lorc/breastplate', 'item/robe': 'lorc/robe', 'item/leather': 'lorc/leather-vest', 'item/mail': 'lorc/mail-shirt',
+  'item/gloves': 'delapouite/gauntlet', 'item/gloves_cloth': 'delapouite/gloves', 'item/boots': 'lorc/boots', 'item/boots_plate': 'delapouite/metal-boot', 'item/ring': 'delapouite/ring', 'item/amulet': 'lorc/gem-pendant',
+  'item/potion_health': 'lorc/standing-potion', 'item/potion_resource': 'lorc/fizzing-flask', 'item/potion_strength': 'lorc/bubbling-flask', 'item/elixir': 'lorc/round-bottom-flask', 'item/food': 'lorc/meat', 'item/bread': 'lorc/sliced-bread', 'item/fish': 'lorc/fish-corpse', 'item/bandage': 'lorc/bandage-roll',
+  'item/herb': 'lorc/three-leaves', 'item/pelt': 'delapouite/animal-hide', 'item/fang': 'lorc/pretty-fangs', 'item/silk': 'lorc/cobweb', 'item/ore': 'lorc/mineral-heart', 'item/gem': 'lorc/gems', 'item/bone': 'lorc/crossed-bones', 'item/essence': 'lorc/spark-spirit', 'item/cloth': 'delapouite/rolled-cloth', 'item/coin': 'lorc/cash',
+  'item/letter': 'lorc/envelope', 'item/scroll': 'lorc/tied-scroll', 'item/book': 'lorc/book-cover', 'item/key': 'lorc/key', 'item/seal_forest': 'lorc/oak', 'item/seal_ruins': 'lorc/rune-stone', 'item/seal_camp': 'lorc/crossed-axes', 'item/seal': 'lorc/wax-seal', 'item/bellClapper': 'lorc/ringing-bell', 'item/lantern': 'lorc/lantern-flame', 'item/crown': 'lorc/crown', 'item/bag': 'lorc/swap-bag',
+  // classes, races
+  'class/wizard': 'lorc/wizard-staff', 'class/rogue': 'lorc/cloak-dagger', 'class/warrior': 'lorc/crested-helmet', 'class/ranger': 'lorc/bowman', 'class/cleric': 'caro-asercion/heraldic-sun', 'class/warlock': 'lorc/burning-book',
+  'race/human': 'lorc/white-tower', 'race/elf': 'lorc/stag-head', 'race/dwarf': 'lorc/anvil', 'race/halfling': 'delapouite/hobbit-door', 'race/orc': 'lorc/boar-tusks',
+  // places
+  'place/mereford': 'delapouite/village', 'place/castle': 'lorc/castle', 'place/whisperwood': 'lorc/pine-tree', 'place/caerVael': 'delapouite/ancient-ruins', 'place/banditCamp': 'delapouite/barracks-tent', 'place/crypt': 'delapouite/cave-entrance', 'place/arena': 'lorc/crossed-swords', 'place/lake': 'lorc/at-sea',
+  // monsters (boss frames, journal)
+  'monster/wolf': 'lorc/wolf-head', 'monster/direwolf': 'lorc/direwolf', 'monster/bandit': 'lorc/cowled', 'monster/banditArcher': 'lorc/hood', 'monster/drowned': 'lorc/death-zone', 'monster/drownedKnight': 'lorc/barbute', 'monster/golem': 'delapouite/rock-golem', 'monster/wraith': 'lorc/haunting', 'monster/spider': 'lorc/masked-spider', 'monster/drownedKing': 'lorc/crowned-skull',
+  // npc portraits (fallback marks)
+  'portrait/elder': 'delapouite/wizard-face', 'portrait/smith': 'lorc/anvil-impact', 'portrait/innkeeper': 'lorc/beer-stein', 'portrait/merchant': 'lorc/swap-bag', 'portrait/fisher': 'lorc/fishing-hook', 'portrait/guard': 'lorc/spears', 'portrait/priest': 'lorc/holy-grail', 'portrait/scholar': 'lorc/quill-ink', 'portrait/ghost': 'lorc/haunting', 'portrait/child': 'lorc/butterfly', 'portrait/king': 'cathelineau/old-king',
+  'portrait/captain': 'lorc/crested-helmet', 'portrait/bandit': 'lorc/cowled', 'portrait/elf': 'delapouite/woman-elf-face', 'portrait/dwarf': 'delapouite/dwarf-face', 'portrait/bellringer': 'lorc/carillon',
+  // ids used by the game data (src/data)
+  'aim': 'lorc/on-target', 'arc': 'lorc/focused-lightning', 'arrow-rain': 'lorc/striking-arrows', 'backstab': 'lorc/backstab', 'blink': 'lorc/teleport',
+  'blood-roar': 'lorc/shouting', 'chain-lightning': 'lorc/lightning-branches', 'charge': 'lorc/bell-shield', 'class-cleric': 'caro-asercion/heraldic-sun', 'class-ranger': 'lorc/bowman',
+  'class-rogue': 'lorc/cloak-dagger', 'class-warlock': 'lorc/burning-book', 'class-warrior': 'lorc/crested-helmet', 'class-wizard': 'lorc/wizard-staff', 'race-human': 'lorc/white-tower',
+  'race-elf': 'lorc/stag-head', 'race-dwarf': 'lorc/anvil', 'race-halfling': 'delapouite/hobbit-door', 'race-orc': 'lorc/boar-tusks', 'curse': 'lorc/cursed-star',
+  'dagger-cut': 'lorc/daggers', 'dagger-spin': 'lorc/spinning-blades', 'daybreak': 'lorc/sunrise', 'disengage': 'lorc/feathered-wing', 'dodge': 'lorc/dodging',
+  'elder-word': 'lorc/rune-stone', 'everwinter': 'lorc/snowflake-2', 'fan-knives': 'lorc/thrown-daggers', 'feint': 'lorc/two-shadows', 'fire-arrow': 'lorc/flaming-arrow',
+  'fire-bolt': 'lorc/burning-dot', 'fireball': 'lorc/fireball', 'flame-tongue': 'lorc/fire-wave', 'fourth-word': 'lorc/book-aura', 'frost-nova': 'lorc/icicles-aura',
+  'full-draw': 'lorc/pocket-bow', 'gravity': 'lorc/black-hole-bolas', 'ground-slam': 'lorc/quake-stomp', 'hail': 'lorc/heavy-rain', 'heal': 'lorc/shining-heart',
+  'holy-hammer': 'lorc/hammer-drop', 'hunters-mark': 'lorc/targeting', 'ice-lance': 'lorc/ice-spear', 'ice-shard': 'lorc/ice-bolt', 'lucky-coin': 'delapouite/two-coins',
+  'mace': 'lorc/spiked-mace', 'meteor': 'lorc/burning-meteor', 'missile': 'lorc/spiral-arrow', 'moonsight': 'lorc/moon', 'night-pact': 'lorc/evil-moon',
+  'oath': 'lorc/tattered-banner', 'overhead': 'lorc/sword-wound', 'poison-blade': 'lorc/dripping-blade', 'purge': 'lorc/fire-ring', 'quick-shot': 'lorc/arrow-flights',
+  'ring-embers': 'lorc/burning-embers', 'root-trap': 'lorc/mantrap', 'sanctuary': 'lorc/angel-wings', 'second-wind': 'lorc/heart-tower', 'shadow-bolt': 'lorc/skull-bolt',
+  'shadow-step': 'lorc/shadow-follower', 'shield': 'lorc/bordered-shield', 'shield-bash': 'delapouite/shield-bash', 'shield-faith': 'lorc/surrounded-shield', 'slash': 'lorc/broadsword',
+  'slow-time': 'lorc/hourglass', 'smite': 'lorc/sun-radiations', 'smoke': 'darkzaitzev/smoke-bomb', 'soul-drain': 'delapouite/soul', 'soul-ward': 'lorc/haunting',
+  'static-field': 'lorc/lightning-storm', 'stoneskin': 'lorc/stone-tower', 'summon-shade': 'lorc/evil-minion', 'tempest': 'lorc/half-tornado', 'thousand-cuts': 'lorc/crossed-slashes',
+  'thunderstep': 'lorc/lightning-shadow', 'uplift': 'lorc/lift', 'void-lance': 'lorc/barbed-spear', 'void-rift': 'lorc/magic-portal', 'volley': 'lorc/arrow-cluster',
+  'war-cry': 'lorc/hunting-horn', 'ward': 'lorc/magic-shield', 'talent-alchemy': 'lorc/fizzing-flask', 'talent-anvil': 'lorc/anvil-impact', 'talent-banner': 'lorc/rally-the-troops',
+  'talent-bell': 'lorc/ringing-bell', 'talent-bleed': 'lorc/bleeding-wound', 'talent-blood': 'lorc/bloody-sword', 'talent-bloodpact': 'lorc/quill-ink', 'talent-chain': 'lorc/crossed-chains',
+  'talent-collapse': 'lorc/implosion', 'talent-conduit': 'lorc/lightning-tree', 'talent-dance': 'lorc/sabers-choc', 'talent-dark': 'lorc/cowled', 'talent-decoy': 'lorc/wing-cloak',
+  'talent-docket': 'lorc/gavel', 'talent-doom': 'lorc/time-trap', 'talent-echo': 'lorc/echo-ripples', 'talent-emberrain': 'lorc/striking-splinter', 'talent-embers': 'lorc/small-fire',
+  'talent-falcon': 'lorc/hawk-emblem', 'talent-farewell': 'lorc/poison-gas', 'talent-feast': 'lorc/meat', 'talent-fissure': 'lorc/earth-crack', 'talent-flash': 'lorc/shield-reflect',
+  'talent-fog': 'lorc/dust-cloud', 'talent-fork': 'lorc/lizard-tongue', 'talent-four': 'lorc/open-book', 'talent-glass': 'lorc/glass-heart', 'talent-hop': 'lorc/divert',
+  'talent-host': 'lorc/minions', 'talent-lastword': 'lorc/tied-scroll', 'talent-link': 'lorc/linked-rings', 'talent-longday': 'lorc/sundial', 'talent-martyr': 'lorc/chained-heart',
+  'talent-mirror': 'lorc/mirror-mirror', 'talent-notoday': 'lorc/heart-organ', 'talent-overflow': 'lorc/pouring-chalice', 'talent-parting': 'lorc/unlit-bomb', 'talent-pierce': 'lorc/broadhead-arrow',
+  'talent-pockets': 'lorc/shiny-purse', 'talent-polyglot': 'lorc/scroll-unfurled', 'talent-ram': 'lorc/ram', 'talent-return': 'lorc/return-arrow', 'talent-riposte': 'lorc/sword-clash',
+  'talent-scatter': 'lorc/pentarrows-tornado', 'talent-shatter': 'lorc/frozen-block', 'talent-shock': 'lorc/punch-blast', 'talent-siphon': 'lorc/transfuse', 'talent-spread': 'lorc/infested-mass',
+  'talent-steady': 'lorc/archery-target', 'talent-stride': 'lorc/wingfoot', 'talent-stubborn': 'lorc/mailed-fist', 'talent-tempo': 'lorc/cycle', 'talent-thirst': 'lorc/droplets',
+  'talent-thorns': 'lorc/spiked-shell', 'talent-thousand': 'lorc/quick-slash', 'talent-throw': 'lorc/shield-bounces', 'talent-touch': 'lorc/feather', 'talent-traps': 'lorc/wolf-trap',
+  'talent-twin': 'lorc/arrowed', 'talent-twins': 'lorc/duality', 'talent-vanish': 'lorc/hidden', 'talent-venom': 'lorc/snake', 'talent-verdict': 'lorc/scales',
+  'talent-vigil': 'lorc/candle-light', 'talent-voice': 'lorc/sonic-shout', 'talent-walk': 'lorc/walking-boot', 'talent-wall': 'lorc/locked-fortress', 'talent-wardburst': 'lorc/spectre',
+  'talent-weak': 'lorc/bolt-eye', 'talent-whisper': 'lorc/evil-hand', 'talent-wide': 'lorc/saber-slash', 'talent-wild': 'lorc/hound',
+  // interface
+  'ui/anchor': 'lorc/anchor', 'ui/banner': 'lorc/tattered-banner',
+  'ui/inventory': 'lorc/knapsack', 'ui/talents': 'lorc/star-swirl', 'ui/journal': 'lorc/open-book', 'ui/map': 'lorc/treasure-map', 'ui/gold': 'delapouite/two-coins', 'ui/quest': 'lorc/scroll-unfurled',
+  'ui/coop': 'lorc/crossed-swords', 'ui/arena': 'lorc/sword-clash', 'ui/death': 'lorc/ringing-bell', 'ui/lock': 'lorc/padlock', 'ui/unknown': 'lorc/rune-stone', 'ui/sound': 'lorc/hunting-horn', 'ui/time_day': 'lorc/sun', 'ui/time_night': 'lorc/moon', 'ui/shop': 'lorc/scales', 'ui/skull': 'lorc/crowned-skull', 'ui/chest': 'lorc/locked-chest', 'ui/bell': 'lorc/carillon', 'ui/laurel': 'lorc/laurels', 'ui/compass': 'lorc/compass',
+};

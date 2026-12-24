@@ -1,0 +1,58 @@
+{
+ "planes": [
+  "heat",
+  "shade",
+  "opacity"
+ ],
+ "sheets": {
+  "flip_explosion": {
+   "size": 2048,
+   "frames": [
+    5,
+    5
+   ],
+   "cell": 409
+  },
+  "flip_fire": {
+   "size": 2048,
+   "quads": [
+    "fireball 8x8",
+    "wisp fire 8x8",
+    "torch flame 8x4",
+    "small flame 8x4"
+   ]
+  },
+  "flip_smoke": {
+   "size": 2048,
+   "quads": [
+    "smoke 8x8",
+    "wispy 8x8",
+    "thin 8x8",
+    "burst 5x5"
+   ]
+  },
+  "sprites": {
+   "size": 2048,
+   "grid": [
+    8,
+    8
+   ]
+  },
+  "ground": {
+   "size": 2048,
+   "planes": [
+    "magic circles 2x2: holy, arcane, shadow, nature",
+    "cracks 2x2",
+    "crack glow"
+   ]
+  },
+  "noise": {
+   "size": 512,
+   "planes": [
+    "fbm",
+    "ridged",
+    "cells"
+   ]
+  }
+ }
+}
