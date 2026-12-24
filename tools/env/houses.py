@@ -5,7 +5,8 @@ S = sys.argv[1] + '/'; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path
 from arch import *
 OAK = np.array([1., .97, .93]); DARK = OAK * .72
 class House(Builder):
-    def __init__(s, seed, lod, plaster=(1, 1, 1), trim=(.62, .74, .72), timber=1.): super().__init__(seed, lod); s.cols = []; s.pl = np.array(plaster, float); s.tr = np.array(trim, float); s.tb = timber; s.door = None; s.thick = .24
+    # LOD2 plaster is darker: it stands in for the timber frame that this level drops
+    def __init__(s, seed, lod, plaster=(1, 1, 1), trim=(.62, .74, .72), timber=1.): super().__init__(seed, lod); s.cols = []; s.pl = np.array(plaster, float) * (.76 if lod == 2 else 1); s.tr = np.array(trim, float); s.tb = timber; s.door = None; s.thick = .24
     def tv(s, k=.12): return s.var(k) * OAK * s.tb
     def col(s, c, h, yaw=0.):
         p = s.M @ np.array(c, float) + s.T; f = s.M @ V(0, 0, 1); y = math.degrees(math.atan2(f[0], f[2])) + yaw; s.cols.append([*(round(float(v), 3) for v in p), *(round(float(v), 3) for v in h), round(y, 1)])

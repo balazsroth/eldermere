@@ -1,0 +1,758 @@
+[
+ {
+  "name": "Chandelier 01",
+  "author": "Kirill Sannikov",
+  "source": "https://polyhaven.com/a/Chandelier_01",
+  "license": "CC0-1.0",
+  "usedFor": "chandelier"
+ },
+ {
+  "name": "Gothic Bed 01",
+  "author": "Kirill Sannikov",
+  "source": "https://polyhaven.com/a/GothicBed_01",
+  "license": "CC0-1.0",
+  "usedFor": "bed"
+ },
+ {
+  "name": "Gothic Cabinet 01",
+  "author": "Kirill Sannikov",
+  "source": "https://polyhaven.com/a/GothicCabinet_01",
+  "license": "CC0-1.0",
+  "usedFor": "cabinet"
+ },
+ {
+  "name": "Wooden Chair 01",
+  "author": "Jake Mobley",
+  "source": "https://polyhaven.com/a/WoodenChair_01",
+  "license": "CC0-1.0",
+  "usedFor": "chair_high"
+ },
+ {
+  "name": "Book Encyclopedia Set 01",
+  "author": "John Malcolm",
+  "source": "https://polyhaven.com/a/book_encyclopedia_set_01",
+  "license": "CC0-1.0",
+  "usedFor": "books_row, book"
+ },
+ {
+  "name": "Boulder 01",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/boulder_01",
+  "license": "CC0-1.0",
+  "usedFor": "boulder_a"
+ },
+ {
+  "name": "Brass Candleholders",
+  "author": "Tina",
+  "source": "https://polyhaven.com/a/brass_candleholders",
+  "license": "CC0-1.0",
+  "usedFor": "candelabrum, candlestick"
+ },
+ {
+  "name": "Brass Goblets",
+  "author": "Tina",
+  "source": "https://polyhaven.com/a/brass_goblets",
+  "license": "CC0-1.0",
+  "usedFor": "goblet"
+ },
+ {
+  "name": "Brass Pot 01",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/brass_pot_01",
+  "license": "CC0-1.0",
+  "usedFor": "pot_brass"
+ },
+ {
+  "name": "Ceramic Vase 01",
+  "author": "James Ray Cock",
+  "source": "https://polyhaven.com/a/ceramic_vase_01",
+  "license": "CC0-1.0",
+  "usedFor": "vase"
+ },
+ {
+  "name": "Coastal Cliff 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/coastal_cliff_01",
+  "license": "CC0-1.0",
+  "usedFor": "cliff_d"
+ },
+ {
+  "name": "Cross Pein Hammer",
+  "author": "Tics",
+  "source": "https://polyhaven.com/a/cross_pein_hammer",
+  "license": "CC0-1.0",
+  "usedFor": "hammer"
+ },
+ {
+  "name": "Dead Tree Trunk",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/dead_tree_trunk",
+  "license": "CC0-1.0",
+  "usedFor": "log_a"
+ },
+ {
+  "name": "Dead Tree Trunk 02",
+  "author": "Jenelle van Heerden, Rico Cilliers",
+  "source": "https://polyhaven.com/a/dead_tree_trunk_02",
+  "license": "CC0-1.0",
+  "usedFor": "log_b"
+ },
+ {
+  "name": "Dry Branches Medium 01",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/dry_branches_medium_01",
+  "license": "CC0-1.0",
+  "usedFor": "branch_a, branch_b, branch_c"
+ },
+ {
+  "name": "Fern 02",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/fern_02",
+  "license": "CC0-1.0",
+  "usedFor": "fern_a, fern_b, fern_c, fern_d"
+ },
+ {
+  "name": "Fir Sapling",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/fir_sapling",
+  "license": "CC0-1.0",
+  "usedFor": "trees and ground cover atlases"
+ },
+ {
+  "name": "Gothic Statue",
+  "author": "Benny Weimer",
+  "source": "https://polyhaven.com/a/gothic_statue",
+  "license": "CC0-1.0",
+  "usedFor": "statue_gothic"
+ },
+ {
+  "name": "Hatchet",
+  "author": "James Ray Cock, Ulan Cabanilla",
+  "source": "https://polyhaven.com/a/hatchet",
+  "license": "CC0-1.0",
+  "usedFor": "hatchet"
+ },
+ {
+  "name": "Island Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/island_tree_01",
+  "license": "CC0-1.0",
+  "usedFor": "trees and ground cover atlases"
+ },
+ {
+  "name": "Island Tree 02",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/island_tree_02",
+  "license": "CC0-1.0",
+  "usedFor": "trees and ground cover atlases"
+ },
+ {
+  "name": "Island Tree 03",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/island_tree_03",
+  "license": "CC0-1.0",
+  "usedFor": "trees and ground cover atlases"
+ },
+ {
+  "name": "Jacaranda Tree",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/jacaranda_tree",
+  "license": "CC0-1.0",
+  "usedFor": "trees and ground cover atlases"
+ },
+ {
+  "name": "Jug 01",
+  "author": "Kuutti Siitonen",
+  "source": "https://polyhaven.com/a/jug_01",
+  "license": "CC0-1.0",
+  "usedFor": "jug"
+ },
+ {
+  "name": "Kite Shield",
+  "author": "Ulan Cabanilla",
+  "source": "https://polyhaven.com/a/kite_shield",
+  "license": "CC0-1.0",
+  "usedFor": "shield_kite"
+ },
+ {
+  "name": "Lantern Chandelier 01",
+  "author": "Kirill Sannikov",
+  "source": "https://polyhaven.com/a/lantern_chandelier_01",
+  "license": "CC0-1.0",
+  "usedFor": "lantern_hanging"
+ },
+ {
+  "name": "Large Castle Door",
+  "author": "Tina",
+  "source": "https://polyhaven.com/a/large_castle_door",
+  "license": "CC0-1.0",
+  "usedFor": "castle_door_frame, castle_door_leaf_l, castle_door_leaf_r"
+ },
+ {
+  "name": "Large Iron Gate",
+  "author": "Josh Dean",
+  "source": "https://polyhaven.com/a/large_iron_gate",
+  "license": "CC0-1.0",
+  "usedFor": "iron_gate"
+ },
+ {
+  "name": "Lion Head",
+  "author": "Tina",
+  "source": "https://polyhaven.com/a/lion_head",
+  "license": "CC0-1.0",
+  "usedFor": "lion_head"
+ },
+ {
+  "name": "Marble Bust 01",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/marble_bust_01",
+  "license": "CC0-1.0",
+  "usedFor": "bust"
+ },
+ {
+  "name": "Modular Fort 01",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/modular_fort_01",
+  "license": "CC0-1.0",
+  "usedFor": "castle_wall and castle_trim textures"
+ },
+ {
+  "name": "Modular Wooden Pier",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/modular_wooden_pier",
+  "license": "CC0-1.0",
+  "usedFor": "pier_section, pier_post_section"
+ },
+ {
+  "name": "Mountainside",
+  "author": "Dario Barresi, Rico Cilliers",
+  "source": "https://polyhaven.com/a/mountainside",
+  "license": "CC0-1.0",
+  "usedFor": "cliff_a"
+ },
+ {
+  "name": "Namaqualand Boulder 02",
+  "author": "Greg Zaal, Rico Cilliers",
+  "source": "https://polyhaven.com/a/namaqualand_boulder_02",
+  "license": "CC0-1.0",
+  "usedFor": "boulder_d"
+ },
+ {
+  "name": "Namaqualand Boulder 03",
+  "author": "Jenelle van Heerden, Dario Barresi",
+  "source": "https://polyhaven.com/a/namaqualand_boulder_03",
+  "license": "CC0-1.0",
+  "usedFor": "boulder_b"
+ },
+ {
+  "name": "Namaqualand Boulder 04",
+  "author": "Jenelle van Heerden",
+  "source": "https://polyhaven.com/a/namaqualand_boulder_04",
+  "license": "CC0-1.0",
+  "usedFor": "boulder_c"
+ },
+ {
+  "name": "Namaqualand Cliff 01",
+  "author": "Jenelle van Heerden, Rico Cilliers",
+  "source": "https://polyhaven.com/a/namaqualand_cliff_01",
+  "license": "CC0-1.0",
+  "usedFor": "cliff_c"
+ },
+ {
+  "name": "Namaqualand Cliff 02",
+  "author": "Dario Barresi, Rico Cilliers",
+  "source": "https://polyhaven.com/a/namaqualand_cliff_02",
+  "license": "CC0-1.0",
+  "usedFor": "cliff_b"
+ },
+ {
+  "name": "Painted Wooden Bench",
+  "author": "Kirill Sannikov",
+  "source": "https://polyhaven.com/a/painted_wooden_bench",
+  "license": "CC0-1.0",
+  "usedFor": "bench"
+ },
+ {
+  "name": "Rock 07",
+  "author": "Jenelle van Heerden",
+  "source": "https://polyhaven.com/a/rock_07",
+  "license": "CC0-1.0",
+  "usedFor": "stone_a"
+ },
+ {
+  "name": "Rock 09",
+  "author": "Jenelle van Heerden",
+  "source": "https://polyhaven.com/a/rock_09",
+  "license": "CC0-1.0",
+  "usedFor": "stone_b"
+ },
+ {
+  "name": "Rock Face 01",
+  "author": "Dario Barresi",
+  "source": "https://polyhaven.com/a/rock_face_01",
+  "license": "CC0-1.0",
+  "usedFor": "crag_a"
+ },
+ {
+  "name": "Rock Face 02",
+  "author": "Dario Barresi, Rico Cilliers",
+  "source": "https://polyhaven.com/a/rock_face_02",
+  "license": "CC0-1.0",
+  "usedFor": "crag_b"
+ },
+ {
+  "name": "Rock Moss Set 01",
+  "author": "Kless Gyzen",
+  "source": "https://polyhaven.com/a/rock_moss_set_01",
+  "license": "CC0-1.0",
+  "usedFor": "rock_moss_a, rock_moss_b, rock_moss_c, rock_moss_d, rock_moss_e, rock_moss_f"
+ },
+ {
+  "name": "Rock Moss Set 02",
+  "author": "Kless Gyzen",
+  "source": "https://polyhaven.com/a/rock_moss_set_02",
+  "license": "CC0-1.0",
+  "usedFor": "rock_moss_g, rock_moss_h, rock_moss_i, rock_moss_j, rock_moss_k, rock_moss_l, rock_moss_m"
+ },
+ {
+  "name": "Root Cluster 01",
+  "author": "Jenelle van Heerden, Rico Cilliers",
+  "source": "https://polyhaven.com/a/root_cluster_01",
+  "license": "CC0-1.0",
+  "usedFor": "roots_a"
+ },
+ {
+  "name": "Spinning Wheel 01",
+  "author": "Sofia Pahaoja",
+  "source": "https://polyhaven.com/a/spinning_wheel_01",
+  "license": "CC0-1.0",
+  "usedFor": "spinning_wheel"
+ },
+ {
+  "name": "Stone 01",
+  "author": "Dario Barresi, Rico Cilliers",
+  "source": "https://polyhaven.com/a/stone_01",
+  "license": "CC0-1.0",
+  "usedFor": "stone_c"
+ },
+ {
+  "name": "Stone Fire Pit",
+  "author": "Sebastian Platen",
+  "source": "https://polyhaven.com/a/stone_fire_pit",
+  "license": "CC0-1.0",
+  "usedFor": "fire_pit"
+ },
+ {
+  "name": "Treasure Chest",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/treasure_chest",
+  "license": "CC0-1.0",
+  "usedFor": "chest"
+ },
+ {
+  "name": "Tree Small 02",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/tree_small_02",
+  "license": "CC0-1.0",
+  "usedFor": "trees and ground cover atlases"
+ },
+ {
+  "name": "Tree Stump 01",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/tree_stump_01",
+  "license": "CC0-1.0",
+  "usedFor": "stump_a"
+ },
+ {
+  "name": "Tree Stump 02",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/tree_stump_02",
+  "license": "CC0-1.0",
+  "usedFor": "stump_b"
+ },
+ {
+  "name": "Weed Plant 02",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/weed_plant_02",
+  "license": "CC0-1.0",
+  "usedFor": "plantain_a, plantain_b, plantain_c"
+ },
+ {
+  "name": "Wicker Basket 02",
+  "author": "Kuutti Siitonen",
+  "source": "https://polyhaven.com/a/wicker_basket_02",
+  "license": "CC0-1.0",
+  "usedFor": "basket_lidded"
+ },
+ {
+  "name": "Wine Barrel 01",
+  "author": "James Ray Cock",
+  "source": "https://polyhaven.com/a/wine_barrel_01",
+  "license": "CC0-1.0",
+  "usedFor": "cask"
+ },
+ {
+  "name": "Wooden Barrels 01",
+  "author": "James Ray Cock",
+  "source": "https://polyhaven.com/a/wooden_barrels_01",
+  "license": "CC0-1.0",
+  "usedFor": "barrel_a, barrel_b"
+ },
+ {
+  "name": "Wooden Bookshelf Worn",
+  "author": "Ulan Cabanilla",
+  "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+  "license": "CC0-1.0",
+  "usedFor": "bookshelf"
+ },
+ {
+  "name": "Wooden Bowl 01",
+  "author": "Oliver Harries",
+  "source": "https://polyhaven.com/a/wooden_bowl_01",
+  "license": "CC0-1.0",
+  "usedFor": "bowl"
+ },
+ {
+  "name": "Wooden Bucket 01",
+  "author": "James Ray Cock",
+  "source": "https://polyhaven.com/a/wooden_bucket_01",
+  "license": "CC0-1.0",
+  "usedFor": "bucket"
+ },
+ {
+  "name": "Wooden Crate 01",
+  "author": "James Ray Cock",
+  "source": "https://polyhaven.com/a/wooden_crate_01",
+  "license": "CC0-1.0",
+  "usedFor": "crate_small"
+ },
+ {
+  "name": "Wooden Crate 02",
+  "author": "James Ray Cock, Jurita Burger",
+  "source": "https://polyhaven.com/a/wooden_crate_02",
+  "license": "CC0-1.0",
+  "usedFor": "crate_long"
+ },
+ {
+  "name": "Wooden Lantern 01",
+  "author": "James Ray Cock",
+  "source": "https://polyhaven.com/a/wooden_lantern_01",
+  "license": "CC0-1.0",
+  "usedFor": "lantern_wood"
+ },
+ {
+  "name": "Wooden Stool 01",
+  "author": "Kuutti Siitonen",
+  "source": "https://polyhaven.com/a/wooden_stool_01",
+  "license": "CC0-1.0",
+  "usedFor": "stool"
+ },
+ {
+  "name": "Wooden Table 02",
+  "author": "Serhii Khromov",
+  "source": "https://polyhaven.com/a/wooden_table_02",
+  "license": "CC0-1.0",
+  "usedFor": "table_small"
+ },
+ {
+  "name": "Grass004",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/Grass004",
+  "license": "CC0-1.0",
+  "usedFor": "textures grass"
+ },
+ {
+  "name": "Forest Ground 01",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/forrest_ground_01",
+  "license": "CC0-1.0",
+  "usedFor": "textures meadow"
+ },
+ {
+  "name": "Forest Leaves 02",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/forest_leaves_02",
+  "license": "CC0-1.0",
+  "usedFor": "textures forest"
+ },
+ {
+  "name": "Rocky Trail 02",
+  "author": "Amal Kumar",
+  "source": "https://polyhaven.com/a/rocky_trail_02",
+  "license": "CC0-1.0",
+  "usedFor": "textures dirt"
+ },
+ {
+  "name": "Brown Mud Rocks 01",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+  "license": "CC0-1.0",
+  "usedFor": "textures mud"
+ },
+ {
+  "name": "Mossy Cobblestone",
+  "author": "Sơn Nguyễn",
+  "source": "https://polyhaven.com/a/mossy_cobblestone",
+  "license": "CC0-1.0",
+  "usedFor": "textures cobble"
+ },
+ {
+  "name": "Rock051",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/Rock051",
+  "license": "CC0-1.0",
+  "usedFor": "textures cliff"
+ },
+ {
+  "name": "Rock063",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/Rock063",
+  "license": "CC0-1.0",
+  "usedFor": "textures mossy_rock"
+ },
+ {
+  "name": "Gray Rocks",
+  "author": "Dimitrios Savva",
+  "source": "https://polyhaven.com/a/gray_rocks",
+  "license": "CC0-1.0",
+  "usedFor": "textures scree"
+ },
+ {
+  "name": "River Small Rocks",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/river_small_rocks",
+  "license": "CC0-1.0",
+  "usedFor": "textures shore"
+ },
+ {
+  "name": "Damp Beach Sand",
+  "author": "Dimitrios Savva",
+  "source": "https://polyhaven.com/a/damp_beach_sand",
+  "license": "CC0-1.0",
+  "usedFor": "textures sand"
+ },
+ {
+  "name": "Ground037",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/Ground037",
+  "license": "CC0-1.0",
+  "usedFor": "textures moss"
+ },
+ {
+  "name": "Snow 02",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/snow_02",
+  "license": "CC0-1.0",
+  "usedFor": "textures snow"
+ },
+ {
+  "name": "Medieval Blocks 03",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/medieval_blocks_03",
+  "license": "CC0-1.0",
+  "usedFor": "textures ashlar"
+ },
+ {
+  "name": "Castle Wall Slates",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/castle_wall_slates",
+  "license": "CC0-1.0",
+  "usedFor": "textures fieldstone"
+ },
+ {
+  "name": "Mossy Stone Wall",
+  "author": "Amal Kumar",
+  "source": "https://polyhaven.com/a/mossy_stone_wall",
+  "license": "CC0-1.0",
+  "usedFor": "textures ruin_stone"
+ },
+ {
+  "name": "Plaster007",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/Plaster007",
+  "license": "CC0-1.0",
+  "usedFor": "textures plaster"
+ },
+ {
+  "name": "Rough Wood",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/rough_wood",
+  "license": "CC0-1.0",
+  "usedFor": "textures timber"
+ },
+ {
+  "name": "Brown Planks 03",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/brown_planks_03",
+  "license": "CC0-1.0",
+  "usedFor": "textures planks"
+ },
+ {
+  "name": "Roof Slates 02",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/roof_slates_02",
+  "license": "CC0-1.0",
+  "usedFor": "textures shingle"
+ },
+ {
+  "name": "Roof Slates 03",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/roof_slates_03",
+  "license": "CC0-1.0",
+  "usedFor": "textures slate"
+ },
+ {
+  "name": "RoofingTiles001",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/RoofingTiles001",
+  "license": "CC0-1.0",
+  "usedFor": "textures slate_scale"
+ },
+ {
+  "name": "Thatch Roof Angled",
+  "author": "Rob Tuytel, Dimitrios Savva",
+  "source": "https://polyhaven.com/a/thatch_roof_angled",
+  "license": "CC0-1.0",
+  "usedFor": "textures thatch"
+ },
+ {
+  "name": "White Sandstone Blocks 02",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/white_sandstone_blocks_02",
+  "license": "CC0-1.0",
+  "usedFor": "textures elven_stone"
+ },
+ {
+  "name": "Rock Wall 08",
+  "author": "Amal Kumar",
+  "source": "https://polyhaven.com/a/rock_wall_08",
+  "license": "CC0-1.0",
+  "usedFor": "textures crypt_stone"
+ },
+ {
+  "name": "Monastery Stone Floor",
+  "author": "Amal Kumar",
+  "source": "https://polyhaven.com/a/monastery_stone_floor",
+  "license": "CC0-1.0",
+  "usedFor": "textures crypt_floor"
+ },
+ {
+  "name": "Rock Tile Floor",
+  "author": "Charlotte Baglioni",
+  "source": "https://polyhaven.com/a/rock_tile_floor",
+  "license": "CC0-1.0",
+  "usedFor": "textures floor_tiles"
+ },
+ {
+  "name": "Rock030",
+  "author": "ambientCG (Lennart Demes)",
+  "source": "https://ambientcg.com/a/Rock030",
+  "license": "CC0-1.0",
+  "usedFor": "textures stone_plain"
+ },
+ {
+  "name": "Metal Plate 02",
+  "author": "Rob Tuytel",
+  "source": "https://polyhaven.com/a/metal_plate_02",
+  "license": "CC0-1.0",
+  "usedFor": "textures iron"
+ },
+ {
+  "name": "Rough Linen",
+  "author": "colormass, Rico Cilliers",
+  "source": "https://polyhaven.com/a/rough_linen",
+  "license": "CC0-1.0",
+  "usedFor": "textures cloth"
+ },
+ {
+  "name": "Celandine 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/celandine_01",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Dandelion 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/dandelion_01",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Dirt",
+  "author": "Charlotte Baglioni",
+  "source": "https://polyhaven.com/a/dirt",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Fir Sapling Medium",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/fir_sapling_medium",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Fir Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/fir_tree_01",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Flower Heliophila",
+  "author": "Jenelle van Heerden",
+  "source": "https://polyhaven.com/a/flower_heliophila",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Grass Medium 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/grass_medium_01",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Grass Medium 02",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/grass_medium_02",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Nettle Plant",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/nettle_plant",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Periwinkle Plant",
+  "author": "Amal Kumar",
+  "source": "https://polyhaven.com/a/periwinkle_plant",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Pine Bark",
+  "author": "Dimitrios Savva",
+  "source": "https://polyhaven.com/a/pine_bark",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Pine Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "source": "https://polyhaven.com/a/pine_tree_01",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ },
+ {
+  "name": "Shrub 03",
+  "author": "Rico Cilliers",
+  "source": "https://polyhaven.com/a/shrub_03",
+  "license": "CC0-1.0",
+  "usedFor": "trees, bark and ground cover atlases"
+ }
+]

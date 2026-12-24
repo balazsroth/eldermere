@@ -166,12 +166,27 @@ def banner_f(w, h, pole=False):
         if not pole: [s.beam((sg * w * .42, .03, 0), (sg * w * .42, .03, z0 + .02), .03, .03, mat='iron', out=(0, 1, 0), seg=1, bevel=.004) for sg in (-1, 1)]
         else: s.logs((0, -.5, -.07), (0, y + .35, -.07), .06, .045, tint=DARK); s.lathe('iron', [(0, 0), (.06, .02), (.07, .08), (.03, .14), (.015, .4), (0, .42)], 8, (0, y + .33, -.07), tint=GOLD)
     return f
+def sack(kind):
+    def f(s):
+        n, C = s.seg(30, 14, 7), np.array([.56, .44, .29]); th = np.linspace(0, 2 * np.pi, n + 1); pr = [(.02, 0), (.20, .01), (.27, .10), (.30, .20), (.29, .30), (.25, .40), (.19, .48), (.13, .55), (.075, .60), (.07, .63), (.13, .72), (.10, .73)] if s.lod < 2 else [(.2, 0), (.29, .22), (.07, .6), (.12, .72)]
+        g = np.array([[(r * math.sin(a), y, r * .82 * math.cos(a)) for r, y in pr] for a in th]); w = np.stack([np.sin(th), 0 * th, np.cos(th)], -1); g = g + w[:, None] * (((fbm(np.concatenate([g[:-1], g[:1]]), 4., 3) - .5) * .17)[..., None] + ((.020 * np.sin(th * 7 + 1) + .012 * np.sin(th * 11))[:, None] * np.exp(-((np.array([y for _, y in pr]) - .50) / .13) ** 2)[None] + .010 * np.sin(th * 5)[:, None] * np.sin(np.array([y for _, y in pr]) * 17)[None])[..., None]); T = (.20, 0, .5) if kind else (0, 0, 0)
+        with s.push(T, rotm((1, 0, 0), -1.35) if kind else None): s.grid('cloth', g, tint=C, closed=True); s.lathe('cloth', [(.078, .60), (.092, .615), (.078, .635)], n, tint=(.4, .3, .18))
+    return f
+def shrooms(cap, n, big):
+    def f(s):
+        for i in range(n):
+            a = i * 2.4; r = .035 + .05 * math.sqrt(i) * big; h = s.rng.uniform(.07, .17) * big * (1 - .06 * i); R = h * s.rng.uniform(.38, .55); q = np.linspace(0, np.pi / 2, s.seg(6, 4, 3)); x, z = r * math.sin(a), r * math.cos(a)
+            with s.push((x, 0, z), rotm((math.cos(a), 0, -math.sin(a)), s.rng.uniform(.0, .28))): s.lathe('plaster', [(R * .22, -.03), (R * .17, h * .5), (R * .16, h)], s.seg(8, 6, 4), tint=(1.0, .94, .82), smooth=True); s.lathe('plaster', np.r_[[(R * .15, h * .97), (R * .97, h * .93)], np.stack([R * np.cos(q), h * .94 + R * .62 * np.sin(q)], -1)], s.seg(13, 9, 6), tint=np.array(cap) * s.var(.12), smooth=True)
+    return f
+@group
+def shroom(): return make('mushroom_brown', shrooms((.42, .26, .15), 7, 1.), 71, dist=.3, moss=0, dirt=.2) + make('mushroom_red', shrooms((.60, .085, .05), 4, 1.35), 72, dist=.3, moss=0, dirt=.1) + make('mushroom_pale', shrooms((.80, .76, .62), 11, .8), 73, dist=.3, moss=0, dirt=.2)
 @group
 def street():
     o = make('market_stall_red', stall(RED), 1, colliders=[[0, .5, .1, 1.5, .5, .8, 0]]) + make('market_stall_teal', stall(TEAL), 2, colliders=[[0, .5, .1, 1.5, .5, .8, 0]]) + make('cart', cart, 3, colliders=[[0, .7, -.15, .85, .7, 1.2, 0]]) + make('well', well, 4, colliders=[[0, .5, 0, 1.0, .5, 1.0, 0]])
     o += make('lantern_post', lantern_post, 5, colliders=[[0, 1.5, 0, .15, 1.5, .15, 0]], light=[.66, 2.45, 0], note='window_lit glass glows') + make('lantern_wall', lantern_wall, 6, ground=False, dirt=0, light=[0, .07, .36], note='wall mounted, back on z = 0, y = 0 bottom') + make('signpost', signpost, 7, colliders=[[0, 1.3, 0, .1, 1.3, .1, 0]])
     o += make('fence_3m', fence, 8, tile=3., colliders=[[0, .5, .04, 1.5, .55, .1, 0]]) + make('hay_bale', bale, 9, colliders=[[0, .25, 0, .55, .25, .36, 0]]) + make('anvil', anvil, 10, moss=0, colliders=[[0, .45, 0, .36, .47, .25, 0]]) + make('brazier', brazier, 11, moss=0, light=[0, 1.15, 0], colliders=[[0, .5, 0, .3, .5, .3, 0]]) + make('torch_wall', torch, 12, ground=False, dirt=0, moss=0, light=[0, .9, .25], note='wall mounted, back on z = 0; flame starts at y = 0.79, z = 0.223')
     o += make('table_trestle', trestle(), 15, moss=0, colliders=[[0, .39, 0, 1.1, .39, .41, 0]]) + make('bench_plain', trestle(2., .30, .46, True), 16, moss=0, colliders=[[0, .23, 0, 1., .23, .15, 0]])
+    o += make('sack', sack(0), 17, moss=0, colliders=[[0, .3, 0, .26, .32, .22, 0]]) + make('sack_lying', sack(1), 18, moss=0)
     o += make('banner_wall', banner_f(1.2, 2.6), 13, ground=False, dirt=0, moss=0, note='hangs down from y = 0, wall at z = 0') + make('banner_pole', banner_f(1.1, 2.4, True), 14, moss=0, colliders=[[0, 2.3, -.07, .08, 2.3, .08, 0]])
     return o
 # ---------------------------------------------------------------- camp, water, arena
@@ -230,7 +245,7 @@ def boat(s):
         if s.lod < 2:
             for x in np.linspace(-.78, .62, 7): q = pt(np.full(5, x), np.linspace(.05, .98, 5)); q[:, 0] = q[:, 0] * sg - sg * .035; [s.beam(a, b, .045, .03, out=(sg, 1, 0), seg=1, bevel=.006, tint=DARK * 1.2) for a, b in zip(q[:-1], q[1:])]
     T = pt(np.full(7, -1.), np.linspace(0, 1, 7)); s.fan('planks', np.vstack([T, T[::-1] * [-1, 1, 1]]), (0, 0, -1), DARK * 1.3); s.fan('planks', np.vstack([T, T[::-1] * [-1, 1, 1]]) + [0, 0, .03], (0, 0, 1), DARK)
-    s.beam((0, .0, -L / 2), (0, .03, L / 2 * .72), .07, .09, out=(0, 1, 0)); s.beam((0, .06, L / 2 * .72), (0, .55, L / 2 - .02), .07, .09, seg=2); s.beam((0, .5, L / 2 - .04), (0, .92, L / 2 + .02), .07, .10, seg=1)
+    s.beam((0, .0, -L / 2), (0, .03, L / 2 * .72), .07, .09, out=(0, 1, 0)); q = np.array([.62, .75, .86, .94, 1.]); K = [V(0, float(keel(x)) - .03, x * L / 2 + .02) for x in q] + [V(0, .70, L / 2 + .035), V(0, .98, L / 2 + .06)]; [s.beam(a - (b - a) * .06, b, .075, .11, out=(0, .4, 1), seg=1, warp=0) for a, b in zip(K[:-1], K[1:])]
     for z, w in ((-1.45, .62), (-.35, .70), (.75, .62)): s.box('planks', (0, .40, z), (w, .02, .14), bevel=.008, grain=0, tint=1.1)
     for sg in (-1, 1): s.logs((sg * .30, .455, -1.75), (sg * .24, .455, .75), .024, .024, n=7); s.box('planks', (sg * .235, .455, 1.02), (.07, .012, .29), bevel=.006, grain=2)
 def stakes(s):
