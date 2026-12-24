@@ -3,7 +3,7 @@ import numpy as np
 from kit import *
 import recipes as R, paints as pt
 
-META = dict(show=['hands', 'fore'], headgear='hat', dyes=[['#2a3247', '#7d7360', 'Éjkék', 'Midnight blue'], ['#4d2526', '#8c7a55', 'Borvörös', 'Wine red'], ['#2c3d33', '#7f7b60', 'Fenyőzöld', 'Pine green'], ['#3a2f47', '#87808c', 'Padlizsán', 'Aubergine'], ['#2a2a2b', '#6b332b', 'Koromfekete', 'Soot black']], emissive='#59b4ff', hat=.046)
+META = dict(show=['hands', 'fore'], headgear='hat', dyes=[['#2a3247', '#7d7360', 'Mélytó kék', 'Deepwater blue'], ['#4d2526', '#8c7a55', 'Aszúvörös', 'Old wine red'], ['#2c3d33', '#7f7b60', 'Fenyőzöld', 'Pine green'], ['#3a2f47', '#87808c', 'Padlizsán', 'Aubergine'], ['#2a2a2b', '#6b332b', 'Koromfekete', 'Soot black']], emissive='#59b4ff', hat=.046)
 
 
 def hat(k, o):
@@ -64,6 +64,7 @@ def coat_paint(row):
     return f
 
 
+def hose_paint(c): pt.cloth(c, 'Fabric045', dye='B', contrast=.5, gain=.8); c.shade(.75 + .25 * ss(.9, .3, c.v)); pt.finish(c, .5)
 def inner_paint(c):
     pt.cloth(c, 'Fabric045', dye='B', contrast=.5, gain=.95); mid = np.abs(c.u - .5) * c.W; c.seam(mid, .040); c.stitch(mid, .034, c.y); c.stitch(mid, .046, c.y)
     r = interlace(3)((c.y / .085) % 1, np.clip((mid - .0) / .030 * .5 + .5, 0, 1)); R.trim(c, 'bottom', .012, .050, interlace(3), .10, base='A', base_gain=.8)
@@ -84,7 +85,7 @@ def collar_paint(c):
     c.cavity(.5)
 
 
-def piping_paint(c): pt.cloth(c, gain=.7)
+def piping_paint(c): pt.cloth(c, gain=.62)
 
 
 def build(o, k):
@@ -101,7 +102,7 @@ def build(o, k):
         m = [1, 1, 1] if s == 'l' else [-1, 1, 1]; c = k.cuff_chain(o, s, 1.15, T1, 'cuff_')
         bind = (lambda s, c: lambda p, W, idx: cuff_bind(c, s, 1.12, 1.40, T0, T1)(p, arm_weights(s, T0, T1, k.b)(p, W, idx), idx))(s, c)
         o.add(Part('sleeve_' + s, Q * m, True, (24, 24), sleeve_paint, share=None if s == 'l' else 'sleeve_l', hem=('bottom',), thick=.005, chain=bind))
-        ring = Q[2] * m; pr = gaussian_filter1d(ring, 2, axis=0, mode='wrap'); o.add(Part('piping_' + s, S.tube(np.concatenate([pr, pr[:1]]), .0028, 8, ref=unit(J['lowerarm_l'] - J['upperarm_l']) * np.array(m), closed_path=True), True, (36, 5), piping_paint, share=None if s == 'l' else 'piping_l', hem=(), lowsmooth=0, folds=0, weights={'upperarm_' + s: .28, 'clavicle_' + s: .72}, dens=.8))
+        ring = Q[2] * m; pr = gaussian_filter1d(ring, 2, axis=0, mode='wrap'); o.add(Part('piping_' + s, S.tube(np.concatenate([pr, pr[:1]]), .0016, 8, ref=unit(J['lowerarm_l'] - J['upperarm_l']) * np.array(m), closed_path=True), True, (36, 5), piping_paint, share=None if s == 'l' else 'piping_l', hem=(), lowsmooth=0, folds=0, weights={'upperarm_' + s: .28, 'clavicle_' + s: .72}, dens=.8))
         P = k.arm_band('l', 1.10, 1.95, .008, 40, 24) * m; o.add(Part('bracer_' + s, P, True, (6, 14), bracer_paint, share=None if s == 'l' else 'bracer_l', hem=('bottom',), folds=0, chain=arm_weights(s, 1.10, 1.95, k.b)))
     cl = k.collar(.066, .012, .090, 72, 14, y=-.024, out=.013); o.add(Part('collar', cl, False, (5, 20), collar_paint, hem=('top', 'left', 'right'), thick=.005, blur=(1, 2), allow=('neck', 'spine_03', 'clavicle')))
     # belt over the coat
@@ -116,7 +117,7 @@ def build(o, k):
     for i, d_ in enumerate((-.034, .034)): p, n = k.surf(bv, .735, by, .0); t = unit(np.cross(UP, n)); o.add(Part(f'strap{i}', S.tube(spline([p + t * d_ + n * .004 + UP * .026, p + t * d_ + n * .012, p + t * d_ + n * .050 - UP * .050, p + t * d_ + n * .049 - UP * .125, p + t * d_ + n * .026 - UP * .186, p + t * d_ + n * .004 - UP * .125, p + t * d_ + n * .003 - UP * .03], 30), .009, 8, ref=n, flat=.25), True, (14, 6), R.leather((.12, .07, .04), edge=()), share=None if i == 0 else 'strap0', **att))
     hat(k, o)
     k.boots(o, R.boot((.13, .085, .055)), R.sole, top=1.35)
-    for s in 'lr': P = k.trousers(s, .10, 1.62, 28, 30, .008); o.add(Part('trouser_' + s, P, True, (10, 12), R.cloth('Fabric061', None, tint=(.10, .085, .07)), share=None if s == 'l' else 'trouser_l', dens=.45, hem=(), allow=('thigh', 'calf', 'pelvis'), lod2=False))
+    for s in 'lr': P = k.trousers(s, .10, 1.62, 28, 30, .008); o.add(Part('trouser_' + s, P, True, (10, 12), hose_paint, share=None if s == 'l' else 'trouser_l', dens=.45, hem=(), allow=('thigh', 'calf', 'pelvis'), lod2=False))
 
 
 def bracer_paint(c):

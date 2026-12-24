@@ -40,13 +40,13 @@ export class Animator {
   /** Yaw between the travel direction the legs follow and the body front; the solver turns the pelvis by it and the spine back. */
   legYaw = 0;
   /** 0 idle .. 1 moving */ moving = 0; actionWeight = 0; lowerWeight = 0;
-  private time = Math.random() * 10; private phase = Math.random(); private speed = 0; private air = 0; private swim = 0; private crouch = 0; private combat = 0; private back = 0; private yaw = 0;
+  private time = Math.random() * 10; phase = Math.random(); speed = 0; private air = 0; private swim = 0; private crouch = 0; private combat = 0; private back = 0; private yaw = 0;
   private stack: Playing[] = [];
 
   constructor(private readonly anims: Anims, readonly leg: number, readonly defs: Partial<Record<AnimName, Def>> = {}) { const c = anims.clip('idle'); sample(anims, c, this.time, this.pose); }
 
   play(name: AnimName, o: PlayOpts = {}): Promise<void> {
-    const def = this.defs[name] ?? ACTIONS[name]; const segs = def.seg.filter((s) => this.anims.has(s.clip)).map((s) => { const c = this.anims.clip(s.clip), a = (s.from ?? 0) * c.dur, b = (s.to ?? 1) * c.dur; return { clip: s.clip, a, b, len: (b - a) / (s.speed ?? 1) }; });
+    const def = this.defs[name] ?? ACTIONS[name]; if (!def) return Promise.resolve(); const segs = def.seg.filter((s) => this.anims.has(s.clip)).map((s) => { const c = this.anims.clip(s.clip), a = (s.from ?? 0) * c.dur, b = (s.to ?? 1) * c.dur; return { clip: s.clip, a, b, len: (b - a) / (s.speed ?? 1) }; }); if (!segs.length) return Promise.resolve();
     const total = segs.reduce((t, s) => t + s.len, 0), loop = o.loop ?? def.loop ?? false, fade = o.fade ?? def.fade ?? 0.14;
     const same = this.stack.find((p) => p.name === name && p.loop && loop && !p.ending); if (same) return new Promise((r) => { const d = same.done; same.done = () => { d(); r(); }; });
     for (const p of this.stack) this.end(p, fade);
@@ -76,7 +76,7 @@ export class Animator {
     sample(a, a.clip(idle), this.time, P); if (this.combat > 0.01 && i1 !== idle) P.blend(sample(a, a.clip(i1), this.time, tmp), this.combat);
     if (this.moving > 0.001) {
       // gait ladder by speed in leg lengths per second
-      const zombie = this.stance === 'zombie', walk = zombie ? 'zombieWalkB' : this.stance === 'large' ? 'walkLarge' : this.female ? 'walkF' : 'walk', run = zombie ? 'zombieRun' : this.stance === 'staff' && this.combat < 0.5 ? 'runStaff' : 'run';
+      const zombie = this.stance === 'zombie', walk = zombie ? 'zombieWalkB' : this.stance === 'large' ? 'walkLarge' : this.female ? 'walkF' : 'walk', run = zombie ? 'zombieRun' : 'run';
       const vw = a.clip(walk).speed!, vr = a.clip(run).speed!, vs = a.clip('sprint').speed!, k1 = smooth(1.5, 3.4, s), k2 = zombie ? 0 : smooth(5.4, 7.2, s);
       const cyc = (n: string) => a.clip(n).dur / (a.clip(n).cycles ?? 1), stride = (vw * cyc(walk) * (1 - k1) + vr * cyc(run) * k1) * (1 - k2) + vs * cyc('sprint') * k2, dirSign = this.back > 0.5 ? -1 : 1;
       this.phase += (dt * s / Math.max(stride, 0.2)) * dirSign; this.phase -= Math.floor(this.phase / 12) * 12;

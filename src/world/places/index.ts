@@ -1,6 +1,7 @@
 /** Everything built by hand or by rule: ground stamps first, then geometry. Order matters: stamps, terrain, plants, stone. */
 import { CURTAIN, BRIDGE } from '../layout/layout';
-import { keepOut, paintCobble, stamp } from '../layout/biome';
+import { allMarkers } from '../layout/markers';
+import { clearing, keepOut, paintCobble, stamp } from '../layout/biome';
 import { Euler, Quaternion, Vector3 } from 'three';
 import { Mesher } from '../build/mesher';
 import { curtainDistance } from '../terrain/height';
@@ -12,12 +13,18 @@ import type { ColliderDesc } from '../../core/contracts';
 import { HOUSES } from '../layout/village';
 import { buildVillage, villageGround } from './village';
 import { modelColliders, type Placed } from './models';
+import { dress } from './dress';
+import { buildSites, sitesGround } from './sites';
+import { buildCrypt } from './crypt';
+import { CASTLE_Y, FALL } from '../layout/layout';
+import { PUFFS } from '../fx/puffs';
 import { ARCHIVE, GATE, HALL, KEEP, buildCastle } from './castle';
 
 let done = false;
 export function prepareGround(): void {
   if (done) return; done = true;
-  castleGround(); villageGround();
+  castleGround(); villageGround(); sitesGround();
+  for (const m of allMarkers().values()) if (m.y > -100) stamp(clearing, m.x, m.z, 1.6, 1.6, 0, 3, 255, true);
 }
 function castleGround(): void {
   // courtyard: cobbled ways, grass between them
@@ -50,11 +57,23 @@ export function onSlope(id: string, x: number, z: number, s: number, turn = 0): 
   HERO_ROCKS.push({ id, x: x - c.x + n.x, y: heightAt(x, z) - c.y + n.y, z: z - c.z + n.z, s, yaw, tilt: [tilt, turn], solid: false });
 }
 const heightClear = (x: number, y: number, z: number) => Math.max(0, y - heightAt(x, z));
+function springs(): void {
+  PUFFS.push({ x: FALL.x, y: FALL.bottom, z: FALL.z + 6, kind: 'spray' }, { x: FALL.x - 2, y: FALL.bottom + 14, z: FALL.z + 2, kind: 'spray', k: 0.7 });
+  for (const [x, z] of [[-120, 80], [-60, 160], [40, 200], [130, 120], [-150, 10], [-40, -20], [80, -20], [20, 90], [-90, -40]]) PUFFS.push({ x, y: 0.7, z, kind: 'mist' });
+}
 let solid: Mesher | null = null;
 /** Outdoor architecture, also the source of its colliders. */
-export function outdoor(): Mesher { if (!solid) { prepareGround(); solid = new Mesher(); buildCastle(solid); buildVillage(solid); } return solid; }
-/** Limewash of the houses, one after the other. */
-const LIME: [number, number, number][] = [[1.05, 1.0, 0.92], [1.08, 0.94, 0.76], [1.0, 1.02, 1.0], [1.08, 0.86, 0.76], [0.96, 0.98, 0.9], [1.1, 1.02, 0.86]];
-/** Finished models standing outdoors. */
-export function placed(): Placed[] { prepareGround(); return HOUSES.map((h, i) => ({ id: h.id, x: h.x, y: heightAt(h.x, h.z), z: h.z, yaw: h.yaw, tint: LIME[(i * 5 + 1) % LIME.length] })); }
-export function placeColliders(): ColliderDesc[] { return [...outdoor().colliders, ...modelColliders(placed())]; }
+export function outdoor(): Mesher { if (!solid) { prepareGround(); solid = new Mesher(); buildCastle(solid); buildVillage(solid); buildSites(solid); springs(); } return solid; }
+/** The crypt far below. */
+let under: Mesher | null = null;
+export function interior(): Mesher { if (!under) { under = new Mesher(); buildCrypt(under); } return under; }
+/** Finished models, outdoors and below. Needs the manifest. */
+export function placed(): readonly Placed[] { prepareGround(); return dress(); }
+export function placeColliders(): ColliderDesc[] { return [...outdoor().colliders, ...interior().colliders, ...modelColliders(placed())]; }
+export interface Room { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; c: [number, number, number]; soft: number }
+/** Rooms with their own light instead of the sky's: centre, half size, yaw, colour. */
+export function rooms(): Room[] {
+  const Y = CASTLE_Y, R: Room[] = [{ x: HALL.x, y: Y + 13, z: HALL.z, hx: HALL.len / 2 - 0.7, hy: 14.5, hz: HALL.w / 2 - 0.7, yaw: 0, c: [0.1, 0.085, 0.07], soft: 1.2 }, { x: ARCHIVE.x, y: Y + 11, z: ARCHIVE.z, hx: ARCHIVE.len / 2 - 0.6, hy: 12.5, hz: ARCHIVE.w / 2 - 0.6, yaw: ARCHIVE.yaw, c: [0.095, 0.08, 0.065], soft: 1.2 }];
+  for (const i of [0, 1, 2]) { const h = HOUSES[i]; R.push({ x: h.x, y: heightAt(h.x, h.z) + (i === 2 ? 4 : 1.9), z: h.z, hx: h.hx - 0.55, hy: i === 2 ? 5 : 1.9, hz: h.hz - 0.7, yaw: h.yaw, c: [0.08, 0.068, 0.055], soft: 0.6 }); }
+  return R;
+}

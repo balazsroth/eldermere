@@ -11,6 +11,9 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { AnimName, CharacterView, ClassId, MonsterId, WeaponModelId } from '../../src/core/contracts';
 import { createCharacters } from '../../src/characters';
+import { Weapon } from '../../src/characters/weapons';
+import { loadManifest } from '../../src/characters/data';
+import { makeFx } from '../../src/characters/materials';
 
 const q = new URLSearchParams(location.search), s = (k: string, d = '') => q.get(k) ?? d, n = (k: string, d: number) => (q.has(k) ? +q.get(k)! : d), list = (k: string, d = '') => s(k, d).split(',');
 declare global { interface Window { ready?: boolean; error?: string; views: CharacterView[]; info?: unknown } }
@@ -25,6 +28,11 @@ async function main() {
   const sun = new DirectionalLight(light === 'crypt' ? 0x9fc4d8 : 0xfff0dc, light === 'crypt' ? 1.6 : n('sun', 2.6)); sun.position.set(2.4, 4.2, 3.6).multiplyScalar(2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.012; sun.shadow.bias = -0.0002; scene.add(sun, sun.target);
   const rim = new DirectionalLight(0xbfd4ff, 0.7); rim.position.set(-3, 3.5, -4); scene.add(rim);
   const ground = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ color: light === 'crypt' ? 0x2a2e30 : 0x6d6a63, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  if (q.has('weapons')) {          // weapons on their own, side by side
+    const m = await loadManifest(), ids = s('weapons') === 'all' ? Object.keys(m.weapons) : list('weapons'), gap = n('gap', 0.42), cam = new PerspectiveCamera(20, innerWidth / innerHeight, 0.02, 100), W = (ids.length - 1) * gap;
+    for (const [i, id] of ids.entries()) { const w = await Weapon.create(id as WeaponModelId, m, makeFx()); if (!w) continue; w.group.position.set(i * gap - W / 2, n('y', 1.05), 0); w.group.rotation.y = n('yaw', 25) * Math.PI / 180; w.setLod(n('lod', 0)); scene.add(w.group); }
+    const vh = n('vh', Math.max(2.2, (W + 0.6) / cam.aspect)), d = vh / 2 / Math.tan(Math.PI / 18), ty = n('ty', 1.05), tx = n('tx', 0); cam.position.set(tx, ty + n('up', 0.3), d); cam.lookAt(tx, ty, 0); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 30 }); r.render(scene, cam); window.ready = true; return;
+  }
   const f = createCharacters(null), views: CharacterView[] = []; window.views = views;
   const npc = q.has('npc') ? list('npc') : [], mon = q.has('mon') ? list('mon') : [], keys = ['race', 'body', 'cls', 'face', 'skin', 'hair', 'hairColor', 'beard', 'eyes', 'dye', 'weapon', 'off'] as const, def: Record<string, string> = { race: 'human', body: 'm', cls: 'wizard', face: '0', skin: '0', hair: '1', hairColor: '2', beard: '0', eyes: '0', dye: '0', weapon: '', off: '' };
   const L = Object.fromEntries(keys.map((k) => [k, list(k, def[k])])) as Record<(typeof keys)[number], string[]>, times = q.has('times') ? list('times').map(Number) : [], clips = q.has('clip') ? list('clip') : [];

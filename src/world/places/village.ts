@@ -61,7 +61,7 @@ function pier(m: Mesher): void {
     m.with('planks', 0.55, () => m.box(L / 2, y - 0.12, 0, L / 2, 0.045, w - 0.05, 0, true)); m.with('timber', 0.6, () => { for (const s of [-1, 1]) m.box(L / 2, y - 0.25, s * (w - 0.25), L / 2, 0.1, 0.09, 0.02, true); });
     for (let x = 1; x < L; x += 3.6) for (const s of [-1, 1]) post(x, s * (w + 0.12), y + (Math.round(x * 10) % 3 ? 0.35 : 0.95));
     m.with('planks', [0.8, 0.78, 0.74], () => m.box(L - 1.2, y - 0.06, 0, 1.8, 0.06, 4.6, 0.01, true)); for (const s of [-1, 1]) { post(L + 0.4, s * 4.4, y + 0.7); post(L - 2.8, s * 4.4, y + 0.7); }
-    for (const [x, s] of [[2, 1], [L * 0.45, -1], [L - 2.8, 1]] as const) m.at(x, y, s * (w + 0.12), s > 0 ? PI : 0, () => {
+    for (const [x, s] of [[2, 1], [L * 0.24, -1], [L * 0.47, 1], [L * 0.71, -1], [L - 2.8, 1]] as const) m.at(x, y, s * (w + 0.12), s > 0 ? PI : 0, () => {
       m.with('timber', 0.7, () => { m.box(0, 1.1, 0, 0.07, 1.4, 0.07, 0.02); m.beam([0, 2.35, 0], [0, 2.4, 0.5], 0.04, 0.04); }); m.at(0, 0, 0.46, 0, () => lantern(m, 1.4, 0.8)); m.lamp(0, 1.75, 0.46, 13, 13, { c: CANDLE, halo: 1.1 });
     });
     m.solid(L / 2 - 0.5, y - 0.35, 0, L / 2 + 0.5, 0.35, w); m.solid(L - 1.2, y - 0.35, 0, 1.8, 0.35, 4.6);

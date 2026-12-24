@@ -3,7 +3,7 @@ import { DataTexture, LinearFilter, MeshStandardMaterial, Quaternion, RGBAFormat
 import type { QualityConfig } from '../../core/contracts';
 import { fbm2, hash2, noise2, rand2, sat, smooth } from '../core/noise';
 import { glb, lodsOf, type Part } from '../core/models';
-import { biomeAt, keepOut, rasterAt } from '../layout/biome';
+import { biomeAt, clearing, keepOut, rasterAt } from '../layout/biome';
 import { HALF } from '../layout/layout';
 import { GRID, heightAt, roadDistAt, slopeAt, terrain } from '../terrain/height';
 import { REFLECT_LAYER } from '../water/water';
@@ -33,7 +33,7 @@ export function placeTrees(): Tree[] {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const r1 = rand2(i, j, 901), r2 = rand2(i, j, 903), r3 = rand2(i, j, 905), r4 = rand2(i, j, 907), x = -508 + (i + r1) * step, z = -508 + (j + r2) * step;
     const y = heightAt(x, z); if (y < 0.9 || y > 175) continue;
-    if (rasterAt(keepOut, x, z) > 10 || roadDistAt(x, z) < 1.7) continue;
+    if (rasterAt(clearing, x, z) > 150 || rasterAt(keepOut, x, z) > 10 || roadDistAt(x, z) < 1.7) continue;
     const sl = slopeAt(x, z, 1.5); if (sl > 1.35) continue;
     const b = biomeAt(x, z, y, sl); const den = b.old * 0.40 + b.pine * 0.52 + b.grove * 0.16; if (r3 > den) continue;
     let k: number, s: number, gap: number; const u = r3 / den;

@@ -1,7 +1,7 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { ColliderDesc, LText, Place, QualityConfig, RenderApi, SurfaceKind, Weather, WorldApi, WorldMarker } from '../core/contracts';
 import { Atmosphere } from './atmo/atmosphere';
-import { WFX } from './atmo/hooks';
+import { MAX_ROOMS, WFX } from './atmo/hooks';
 import { PLACES, SIZE, WATER } from './layout/layout';
 import { GRID, heightAt, terrain } from './terrain/height';
 import { Terrain } from './terrain/mesh';
@@ -11,7 +11,10 @@ import { BENDERS, Grass } from './veg/grass';
 import { Scatter, scatter } from './veg/scatter';
 import { STONE, Statics, loadStone } from './build/stone';
 import { Lamps } from './fx/lamps';
-import { outdoor, placeColliders, placed, prepareGround } from './places';
+import { Puffs } from './fx/puffs';
+import { Air } from './fx/air';
+import { interior, outdoor, placeColliders, placed, prepareGround, rooms } from './places';
+import { Props } from './places/props';
 import { Models, loadManifest } from './places/models';
 import { allMarkers } from './layout/markers';
 import { keepOut, paintCobble, rasterAt } from './layout/biome';
@@ -22,7 +25,7 @@ const L = (hu: string, en: string): LText => ({ hu, en });
 
 export class World implements WorldApi {
   readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
-  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass; statics!: Statics; lamps!: Lamps; models!: Models;
+  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass; statics!: Statics; lamps!: Lamps; models!: Models; puffs!: Puffs; air!: Air; props!: Props;
   private time = 0; private loaded = false;
 
   constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
@@ -44,7 +47,9 @@ export class World implements WorldApi {
     onProgress(0.6, L('Fű és virág nő a réteken', 'Grass and flowers cover the meadows'));
     const t = this.terrain; this.grass = new Grass(scene, this.quality, { height: this.atmosphere.heightTex, grass: t.grassTex, normal: t.normalTex, w0: t.weight0, w1: t.weight1 }); await this.grass.load();
     onProgress(0.75, L('A vár falai kiemelkednek a ködből', 'Castle walls rise from the mist'));
-    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); this.statics.add(outdoor()); scene.add(this.statics.group); this.models = new Models(scene, this.quality, this.statics, this.water.reflectionsOn ? REFLECT_LAYER : -1); await man; await this.models.load(placed()); this.lamps = new Lamps(scene, this.quality.level === 'low' ? 2 : 4);
+    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); this.statics.add(outdoor()); outdoor().release(); this.statics.add(interior(), 40, true); interior().release(); rooms().slice(0, MAX_ROOMS).forEach((q, i) => { WFX.uWfxRoomA.value[i].set(q.x, q.y, q.z, Math.cos(q.yaw)); WFX.uWfxRoomB.value[i].set(q.hx, q.hy, q.hz, Math.sin(q.yaw)); WFX.uWfxRoomC.value[i].set(...q.c, q.soft); }); scene.add(this.statics.group); this.models = new Models(scene, this.quality, this.statics, this.water.reflectionsOn ? REFLECT_LAYER : -1); await man; await this.models.load(placed()); this.lamps = new Lamps(scene, this.quality.level === 'low' ? 2 : 4);
+    this.props = new Props(scene, this.quality, this.statics, this.lamps); await this.props.load(placed()); for (const [id, st] of this.early) this.props.set(id, st, true);
+    this.puffs = new Puffs(scene, this.quality.level === 'low' ? 0.4 : this.quality.level === 'medium' ? 0.7 : 1); this.air = new Air(scene, this.quality, r, this.atmosphere.heightTex, t.weight0);
     onProgress(1, L('Kész', 'Ready'));
     this.loaded = true;
   }
@@ -71,7 +76,8 @@ export class World implements WorldApi {
   setInterior(k: 'none' | 'crypt'): void { this.atmosphere?.setInterior(k); }
   /** Characters that push the grass aside: up to 8, position and radius. */
   setBenders(list: readonly { x: number; z: number; r?: number }[]): void { for (let i = 0; i < 8; i++) { const b = list[i]; if (b) BENDERS[i].set(b.x, b.z, b.r ?? 0.9, 1); else BENDERS[i].set(0, -9999, 0.5, 0); } }
-  setProp(_id: string, _state: 'open' | 'closed' | 'active' | 'idle'): void { /* */ }
+  private early = new Map<string, 'open' | 'closed' | 'active' | 'idle'>();
+  setProp(id: string, state: 'open' | 'closed' | 'active' | 'idle'): void { if (this.props) this.props.set(id, state); else this.early.set(id, state); }
   update(dt: number, camera: PerspectiveCamera, _focus: Vector3): void {
     if (!this.loaded) return;
     this.time += dt; WFX.uWfxTime.value = this.time;
@@ -83,6 +89,7 @@ export class World implements WorldApi {
     STONE.uLamp.value = a.lampOn; WFX.uWfxLampCfg.value.set(1, 0, 0, Math.max(a.lampOn, 0.0001)); this.statics.update(camera, a.info.interior); this.models.update(camera, a.info.interior);
     this.scatter.field.update(camera, a.sun, !a.info.interior, dt); this.grass.update(camera, !a.info.interior);
     this.water.update(camera);
+    const f = a.info; this.props.update(dt, camera, f.interior, f.ambient); this.puffs.update(f.ambient, f.sunColor, f.sunVisible, f.fogDensity, !f.interior); this.air.update(camera, { amb: f.ambient, sun: f.sunColor, sunVis: f.sunVisible, night: f.night, hour: f.hour, rain: f.rain, interior: f.interior });
   }
 }
 export function createWorld(render: RenderApi, quality: QualityConfig): World { return new World(render, quality); }

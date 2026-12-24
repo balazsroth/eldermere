@@ -73,11 +73,11 @@ export function allMarkers(): Map<string, WorldMarker> {
   for (let i = 0; i < 4; i++) { const p = [[18, -16], [-18, -16], [-14, 14], [18, 14]][i]; at([`stone_${i + 1}`, `standing_stone_${i + 1}`], [V.x + p[0] * 0.74, V.z + p[1] * 0.74], v); }
   at(['boss_golem', 'golem_ring', 'spawn_golem', 'enemy_golem_1'], v, [V.x, V.z + 9]); at(['seal_ruins', 'altar_ruins'], [V.x, V.z - 6.6], v); near(['shrine_ruins', 'shrine_caerVael', 'travel_caerVael'], V.x - 6, V.z + 27, v);
   near('chest_04', V.x + 34, V.z - 28, v); near('chest_12', V.x - 34, V.z - 36, v); near('rubbing_1', V.x + 38, V.z + 14, v); near(['lore_5', 'lore_05'], V.x - 24, V.z + 18, v);
-  for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.5; near(`enemy_wraith_${i + 1}`, V.x + Math.cos(a) * 31, V.z + Math.sin(a) * 27, v); }
+  for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.5; near(`enemy_wraith_${i + 1}`, V.x + Math.cos(a) * (i === 3 ? 21 : 31), V.z + Math.sin(a) * 27, v); }
 
   // ---------------------------------------------------------------- bandit camp
   const C = place('banditCamp'), c: P2 = [C.x, C.z];
-  near(['camp_gate', 'banditCamp_gate'], C.x - 40, C.z, [C.x - 60, C.z]); at(['camp_center', 'spawn_camp'], [C.x - 4.5, C.z + 3], c); at('campfire_4', c, c); at(['boss_bandit', 'camp_tent', 'spawn_captain', 'enemy_banditBoss_1'], [C.x + 11, C.z - 3], c); at('npc_maren', [C.x + 13, C.z - 7], c);
+  near(['camp_gate', 'banditCamp_gate'], C.x - 40, C.z, [C.x - 60, C.z]); at(['camp_center', 'spawn_camp'], [C.x - 4.5, C.z + 3], c); at('campfire_4', c, c); at(['boss_bandit', 'camp_tent', 'spawn_captain', 'enemy_banditBoss_1'], [C.x + 11, C.z - 3], c); at('npc_maren', [C.x + 11.2, C.z - 5.6], c);
   at('chest_05', [C.x + 14, C.z + 6], c); at('seal_camp', [C.x + 9, C.z + 4], c); near(['shrine_camp', 'shrine_banditCamp', 'travel_banditCamp'], C.x - 56, C.z + 6, c); at(['lore_6', 'lore_06'], [C.x + 12, C.z + 2.4], c); near('chest_13', C.x + 6, C.z + 40, c);
   for (let i = 0; i < 10; i++) { const a = i * 0.628 + 0.3, r = i < 6 ? 12 : 26; near(`enemy_bandit_${i + 1}`, C.x + Math.cos(a) * r, C.z + Math.sin(a) * r, i % 2 ? c : [C.x - 40, C.z]); }
   for (let i = 0; i < 4; i++) near(`enemy_banditArcher_${i + 1}`, C.x + [-32, -32, 8, 12][i], C.z + [-10, 10, -24, 24][i], [C.x - 60, C.z]);
@@ -85,7 +85,7 @@ export function allMarkers(): Map<string, WorldMarker> {
   // ---------------------------------------------------------------- castle
   const Y = CASTLE_Y;
   at(['castle_gate', 'gate_castle'], [-75, -167.2], [-90, -162], 46.6); at(['castle_court', 'courtyard', 'spawn_castle'], [-20, -186], [-60, -172], Y); at(['npc_osric', 'npc_ghost', 'archive', 'npc_archivist'], [-7, -223.5], [-12, -214], Y); at(['confession', 'archive_desk', 'castle_archive', 'archive_book'], [-20, -224.5], [-16, -216], Y);
-  at('chest_06', [23, -146], [10, -146], Y); at('chest_07', [44, -222], [36, -214], Y); near(['shrine_castle', 'travel_castle'], -136, -143, [-100, -158]); at(['lore_7', 'lore_07'], [14, -206], [4, -200], Y); at(['lore_8', 'lore_08'], [-34, -172], [-20, -180], Y); near('rubbing_3', 118, -184, [90, -186]); at('npc_guard_4', [-55, -166.5], [-62, -170], Y); at('chest_14', [-46, -214], [-36, -206], Y);
+  at('chest_06', [23, -146], [10, -146], Y); at('chest_07', [44, -222], [36, -214], Y); near(['shrine_castle', 'travel_castle'], -136, -143, [-100, -158]); at(['lore_7', 'lore_07'], [14, -206], [4, -200], Y); at(['lore_8', 'lore_08'], [-34, -172], [-20, -180], Y); near('rubbing_3', 118, -184, [90, -186]); at('npc_guard_4', [-51.5, -164.5], [-60, -168], Y); at('chest_14', [-46, -214], [-36, -206], Y);
 
   // ---------------------------------------------------------------- crypt: entrance above, halls below
   const K = CRYPT, k = (ids: string | string[], ox: number, oz: number, fx = 0, fz = 40) => put(ids, K.x + ox, K.z + oz, Math.atan2(fx - ox, fz - oz), K.y + cryptFloor(oz));

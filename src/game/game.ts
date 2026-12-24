@@ -3,6 +3,7 @@ import type { Appearance, AudioApi, CharacterFactory, CharacterProfile, Characte
 import type { Panel, Screen, UiActions, UiApi, UiSettings, UiState } from '../core/ui-contracts';
 import type { EldermereRender } from '../render';
 import type { Cinematic } from '../render/cinematic';
+import { Interlude, SCENES } from './client/interlude';
 import type { Preview } from '../render/preview';
 import { T } from '../data/defs';
 import { Input } from './client/input';
@@ -19,7 +20,7 @@ import type { SimCommand } from './sim/types';
 import { installDebug } from './debug-api';
 
 export interface Modules {
-  createAudio(): AudioApi & { preload?(groups?: never[]): Promise<void>; setMuffle?(m: { underwater?: boolean; lowHealth?: number }): void };
+  createAudio(): AudioApi & { preload?(groups?: never[]): Promise<void>; setHrtf?(on: boolean): void };
   createCharacters(render: RenderApi | null): CharacterFactory;
   createCinematic(render: RenderApi, world: WorldApi): Cinematic;
   createPreview(render: RenderApi): Preview;
@@ -38,7 +39,7 @@ const MENU: readonly Screen[] = ['title', 'multiplayer', 'lobby', 'settings', 'c
 const MENU_HOUR = 18.7;
 
 export class Game implements NetContext {
-  ui!: UiApi; render!: EldermereRender; world!: WorldApi; audio!: AudioApi & { preload?(groups?: never[]): Promise<void> }; physics!: Physics; vfx!: RichVfx; factory!: CharacterFactory; input!: Input; preview!: Preview; cinematic!: Cinematic; net: NetApi | null = null;
+  ui!: UiApi; render!: EldermereRender; world!: WorldApi; audio!: ReturnType<Modules['createAudio']>; physics!: Physics; vfx!: RichVfx; factory!: CharacterFactory; input!: Input; preview!: Preview; cinematic!: Cinematic; interlude!: Interlude; net: NetApi | null = null;
   settings!: UiSettings; screen: Screen = 'loading'; panel: Panel = 'none'; saves: SaveFile[] = []; readonly store = new SaveStore();
   private live: Session | null = null; private file: SaveFile | null = null; private startedAt = 0; private busy = false; private last = 0; private faults = 0; private stopped = false; private look = 0; private shown: CharacterView | null = null; private bg: Worker | null = null;
   readonly debug: boolean; /** Tests without a graphics card switch the picture off while only the rules matter. */ draw = true;
@@ -65,7 +66,7 @@ export class Game implements NetContext {
     this.world = m.createWorld(this.render, q); await this.world.load((f, label) => step(0.16 + f * 0.66, label));
     step(0.84, T('A varázslatok felírása', 'Writing down the spells'));
     this.physics = new Physics(this.world); this.vfx = m.createVfx(this.render, q);
-    this.preview = m.createPreview(this.render); this.cinematic = m.createCinematic(this.render, this.world);
+    this.preview = m.createPreview(this.render); this.cinematic = m.createCinematic(this.render, this.world); this.interlude = new Interlude(this.root, this.cinematic, this.world, this.render, () => this.settings.lang);
     this.input = new Input(this.canvas, () => this.ui.wantsCursor()); this.input.onRelease = () => { if (this.live && this.panel === 'none' && this.screen === 'game') this.openPanel('pause'); };
     addEventListener('resize', () => this.render.resize());
     this.canvas.addEventListener('pointerdown', () => { if (this.live && !this.ui.wantsCursor()) this.input.capture(); });
@@ -81,7 +82,7 @@ export class Game implements NetContext {
     void this.audio.preload?.();
   }
   private config(): QualityConfig { const lv = this.settings.quality === 'auto' ? this.m.detectQuality() : this.settings.quality; return this.m.QUALITY[lv]; }
-  private volumes(): void { const s = this.settings; this.audio.setVolumes({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.ambience }); }
+  private volumes(): void { const s = this.settings; this.audio.setVolumes({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.ambience }); this.audio.setHrtf?.(this.config().level !== 'low' && (navigator.hardwareConcurrency ?? 4) >= 8); }
 
   // ---------------------------------------------------------------- frames
   private frame = (t: number): void => {
@@ -89,7 +90,8 @@ export class Game implements NetContext {
     const dt = Math.min(0.1, Math.max(0, (t - this.last) / 1000)); this.last = t;
     try {
       this.net?.update(dt);
-      if (this.live && this.screen === 'game') this.live.update(dt);
+      if (this.live && this.interlude.active) { this.live.background(dt); this.interlude.update(dt); this.world.update(dt, this.render.camera, this.interlude.focus); this.vfx.update(dt, this.render.camera); }
+      else if (this.live && this.screen === 'game') this.live.update(dt);
       else if (this.preview.active) { this.preview.setRect(this.ui.previewRect()); this.preview.update(dt); }
       else if (this.cinematic.active) { this.cinematic.update(dt); this.world.update(dt, this.render.camera, this.cinematic.focus); this.vfx.update(dt, this.render.camera); }
       if (this.draw) this.render.render(dt); this.faults = 0;
@@ -104,11 +106,11 @@ export class Game implements NetContext {
   /** Browsers stop animation frames of a hidden tab. A host must not freeze its guests, so a worker keeps the clock. */
   private ticker(): void {
     try { this.bg = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); } catch { return; }
-    let was = performance.now(); this.bg.onmessage = () => { const t = performance.now(), dt = (t - was) / 1000; was = t; if (!document.hidden || !this.net?.active) return; try { this.net.update(dt); this.live?.background(dt); } catch (e) { this.fault(e); } };
+    let was = performance.now(); this.bg.onmessage = () => { const t = performance.now(), dt = (t - was) / 1000; was = t; if (!document.hidden || !this.net?.active) return; try { this.net.update(dt); /* On other screens the net module moves the session itself. */ if (this.screen === 'game') this.live?.background(dt); } catch (e) { this.fault(e); } };
   }
 
   // ---------------------------------------------------------------- menus
-  private menuScene(): void { this.world.setInterior('none'); this.world.setTime(MENU_HOUR); this.world.setWeather('clear', 0); this.render.setMood('menu', 0); this.cinematic.start(); this.render.cut(); }
+  private menuScene(): void { this.world.setInterior('none'); this.world.setTime(MENU_HOUR); this.world.setWeather('clear', 0); this.render.setMood('menu', 0); this.cinematic.start(); /* The first shot is lit from the first frame: the loading screen is the curtain. */ this.cinematic.show(0, 2); }
   navigate(s: Screen): void {
     if (s === 'game' && !this.live) return;
     const preview = s === 'creator' || s === 'characters'; this.preview.active = preview; if (preview) this.render.setMood('studio', 0); else if (MENU.includes(s) && !this.live) this.render.setMood('menu', 0.5); if (!preview) this.preview.setCharacter(null);
@@ -134,7 +136,7 @@ export class Game implements NetContext {
   // ---------------------------------------------------------------- characters on disk
   async createCharacter(name: string, classId: ClassId, a: Appearance): Promise<SaveFile> {
     const id = crypto.randomUUID?.() ?? `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const s: SaveFile = { v: SAVE_VERSION, id, profile: { id, name, classId, appearance: a }, prog: newProgress(classId), pos: null, hours: 23.4, weather: 'fog', props: {}, played: 0, updated: Date.now() };
+    const s: SaveFile = { v: SAVE_VERSION, id, profile: { id, name, classId, appearance: a }, prog: newProgress(classId), pos: null, hours: 23.4, weather: 'clear', props: {}, played: 0, updated: Date.now() };
     await this.store.save(s).catch((e) => this.saveFailed(e)); this.setSaves([s, ...this.saves]); return s;
   }
   private told = false;
@@ -177,8 +179,17 @@ export class Game implements NetContext {
       this.live = new Session({ render: this.render, world: this.world, physics: this.physics, vfx: this.vfx, audio: this.audio, ui: this.ui, factory: this.factory, input: this.input, link, view: v, settings: () => this.settings, meta: (q) => this.net?.meta(q) ?? {}, solo: () => !this.net?.active, save: () => { void this.save(); }, panel: (n) => this.openPanel(n), currentPanel: () => this.panel });
       this.file = f; this.startedAt = performance.now(); this.panel = 'none'; this.ui.patch({ panel: 'none' }); this.navigate('game'); this.input.capture();
       // Two frames behind the curtain: shaders, shadows and the first ring of grass settle before the player sees anything.
-      this.live.update(1 / 60); this.render.cut(); void this.render.fade(0, 1.4);
+      this.live.update(1 / 60); this.render.cut(); this.live.cinematic = (id) => { void this.staged(id); };
+      if (this.intro && !f.pos && !Object.values(f.prog.quests).some((q) => q.state === 'done') && f.played === 0 && !this.net?.active) void this.staged('arrival', true); else void this.render.fade(0, 1.4);
     } finally { this.busy = false; }
+  }
+  /** A new character arrives with a short scene. Tests switch it off. */ intro = true;
+  /** Hands the picture to a staged scene. The rules go on, but nothing can touch the player meanwhile. */
+  private async staged(id: string, dark = false): Promise<void> {
+    const s = this.live, link = s?.d.link; if (!s || !link || !SCENES[id] || this.interlude.active) { if (dark) void this.render.fade(0, 1); return; }
+    link.send({ t: 'away', id: link.id, on: true }); s.quiet(); this.audio.music(id === 'castle_gate' ? 'explore' : 'menu'); this.audio.ambience({ place: 'lake', night: 0.5, rain: 0, wind: 0.4, interior: false });
+    await this.interlude.play(id, dark); link.send({ t: 'away', id: link.id, on: false });
+    if (this.live !== s) return; s.resume(); s.update(1 / 60); this.render.cut(); void this.render.fade(0, 1.3); this.input.capture(); if (id.startsWith('ending')) void this.save();
   }
   async endSession(reason?: LText): Promise<void> {
     const s = this.live; if (!s) { if (reason) this.ui.toast({ kind: 'warn', text: reason }); return; }

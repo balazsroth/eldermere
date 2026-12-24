@@ -4,6 +4,7 @@
  */
 import { Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
 import type { ColliderDesc } from '../../core/contracts';
+import { PUFFS } from '../fx/puffs';
 import { FIRE, LAMPS, type Lamp } from '../fx/lamps';
 
 /** Order of the texture array; value = metres per repeat. */
@@ -27,6 +28,8 @@ export class Mesher {
   readonly colliders: ColliderDesc[] = [];
   private B = this.main; private m = new Matrix4(); private yaw = 0;
   private layer = 3; private tile = 2.4; private tint: V3 = [1, 1, 1]; private weather = 1; private rnd = 0.5; /** candle light spilling onto the stone around a window */ private spill = 0; private seed = 1;
+  /** Drops the triangles once they are uploaded; colliders stay. */
+  release(): void { for (const b of [this.main, this.fine, this.tiny]) { b.p = []; b.n = []; b.uv = []; b.c = []; b.l = []; b.i = []; } }
   rand(): number { this.seed = (Math.imul(this.seed, 1103515245) + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }
 
   // ------------------------------------------------------------------ state
@@ -114,6 +117,11 @@ export class Mesher {
     }
     if (!closed) { const a = L[0], c = R[0], b = L[n - 1], d = R[n - 1]; this.quad([a[0], a[1], zf], [a[0], a[1], zb], [c[0], c[1], zb], [c[0], c[1], zf]); this.quad([d[0], d[1], zf], [d[0], d[1], zb], [b[0], b[1], zb], [b[0], b[1], zf]); }
   }
+
+  /** Ring in the local xy plane. */
+  xfRing(r: number, t: number): void { const P: V2[] = []; for (let i = 0; i < 24; i++) P.push([Math.cos((i / 12) * Math.PI) * r, Math.sin((i / 12) * Math.PI) * r]); this.sweep(P, t, 0.05, 0, true); }
+  /** Square moulding along z at [x, y]. */
+  sweepZ(p: V2, hw: number, z0: number, z1: number): void { this.beam([p[0], p[1], z0], [p[0], p[1], z1], hw, hw, 0.03); }
 
   // ------------------------------------------------------------------ openings
   /** Outline from bottom left, counter-clockwise; the same kind always has the same point count. */
@@ -223,7 +231,7 @@ export class Mesher {
     this.with('ashlar', [0.7, 0.72, 0.76], () => this.box(0, h + 0.02, 0, L - hip, 0.16, 0.17, 0.06, true));
     if (o.crest) this.detail('fine', () => this.with('iron', 0.9, () => { const m = Math.round((2 * (L - hip)) / 0.8); for (let i = 0; i <= m; i++) { const q = i % 4 ? 0.42 : 0.8; this.at(-L + hip + (i / m) * 2 * (L - hip), h + 0.12, 0, 0, () => this.lathe([[0.05, 0], [0.03, q * 0.6], [0.09, q * 0.7], [0.01, q]], 4)); } }));
   }
-  chimney(h: number, w = 0.75, d = 0.55): void { this.box(0, h / 2, 0, w, h / 2, d, 0.05); this.with('ashlar', 1.05, () => { this.box(0, h - 0.35, 0, w + 0.1, 0.1, d + 0.1, 0.04, true); this.box(0, h + 0.05, 0, w + 0.14, 0.1, d + 0.14, 0.05, true); }); this.with('fieldstone', [0.75, 0.55, 0.45], () => { for (const s of [-1, 1]) this.at(s * w * 0.48, h + 0.12, 0, 0, () => this.lathe([[0.2, 0], [0.17, 0.75], [0.12, 0.76], [0.12, 0.5]], 8, { round: true })); }); }
+  chimney(h: number, w = 0.75, d = 0.55, smoke = false): void { if (smoke) { const p = this.world(0, h + 0.9, 0); PUFFS.push({ x: p.x, y: p.y, z: p.z, kind: 'smoke' }); } this.box(0, h / 2, 0, w, h / 2, d, 0.05); this.with('ashlar', 1.05, () => { this.box(0, h - 0.35, 0, w + 0.1, 0.1, d + 0.1, 0.04, true); this.box(0, h + 0.05, 0, w + 0.14, 0.1, d + 0.14, 0.05, true); }); this.with('fieldstone', [0.75, 0.55, 0.45], () => { for (const s of [-1, 1]) this.at(s * w * 0.48, h + 0.12, 0, 0, () => this.lathe([[0.2, 0], [0.17, 0.75], [0.12, 0.76], [0.12, 0.5]], 8, { round: true })); }); }
 
   /** Registers a lamp at a point of the current frame. */
   lamp(x: number, y: number, z: number, r: number, p: number, o: Partial<Lamp> = {}): void { const w = this.world(x, y, z); LAMPS.push({ x: w.x, y: w.y, z: w.z, r, p, c: FIRE, ...o }); }

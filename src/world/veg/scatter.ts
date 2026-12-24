@@ -3,7 +3,7 @@ import { Euler, Quaternion, Vector3, type Material, type MeshStandardMaterial, t
 import type { QualityConfig } from '../../core/contracts';
 import { hash2, noise2, rand2, sat, smooth } from '../core/noise';
 import { glb, lodsOf, type Part } from '../core/models';
-import { biomeAt, keepOut, rasterAt } from '../layout/biome';
+import { biomeAt, clearing, keepOut, rasterAt } from '../layout/biome';
 import { heightAt, roadDistAt, slopeAt } from '../terrain/height';
 import { Field, instancedDepth, patchInstanced, type Kind } from './field';
 
@@ -40,12 +40,12 @@ export function scatter(): Item[] {
   // big rocks and thickets on a 7 m lattice
   for (let j = 0; j < 144; j++) for (let i = 0; i < 144; i++) {
     const x = -504 + (i + rand2(i, j, 31)) * 7, z = -504 + (j + rand2(i, j, 33)) * 7, y = heightAt(x, z); if (y > 170 || y < -5) continue; const sl = slopeAt(x, z, 1.2), b = biomeAt(x, z, y, sl), r = rand2(i, j, 35), u = rand2(i, j, 37), t = rand2(i, j, 39), yaw = rand2(i, j, 41) * 6.283;
-    if (!free(x, z, 2.4)) continue;
+    if (!free(x, z, 2.4) || rasterAt(clearing, x, z) > 35) continue;
     const rocky = smooth(0.35, 0.8, sl) * 0.5 + 0.10 + 0.25 * smooth(0.1, 0.5, noise2(x / 38, z / 38, 43)) + 0.3 * smooth(1.6, 0.2, Math.abs(y - 0.4)) * smooth(0, 0.4, noise2(x / 30, z / 30, 45));
     const wood = Math.max(b.old, b.pine * 0.7);
     if (r < rocky * 0.42) {
       if (wood > 0.35 || (y < 12 && u < 0.4)) put('rock_moss_' + 'abcdef'[Math.floor(t * 5.99)], x, z, 0.6 + 1.1 * u * u, yaw, 0.25, 0.6, t); else if (sl > 0.75 && u > 0.5) put(u > 0.8 ? 'crag_a' : 'crag_b', x, z, 0.6 + 0.7 * t, yaw, 0.9, 0.5, t, false); else put('boulder_' + 'abcd'[Math.floor(t * 3.99)], x, z, 0.45 + 1.0 * u * u, yaw, 0.35, 0.5, t);
-      for (let q = 0; q < 3; q++) { const a = rand2(i * 3 + q, j, 47) * 6.28, d = 1.6 + 1.8 * rand2(i, j * 3 + q, 49), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z, 0.8)) put('rock_moss_' + 'gikm'[q], X, Z, 0.35 + 0.6 * rand2(i + q, j, 51), a * 3, 0.15, 0.7, t); }
+      for (let q = 0; q < 3; q++) { const a = rand2(i * 3 + q, j, 47) * 6.28, d = 1.6 + 1.8 * rand2(i, j * 3 + q, 49), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(X, Z, 0.8) && rasterAt(clearing, X, Z) < 80) put('rock_moss_' + 'gikm'[q], X, Z, 0.35 + 0.6 * rand2(i + q, j, 51), a * 3, 0.15, 0.7, t); }
     } else if (sl < 0.8 && y > 1.6) {
       if (r > 1 - (0.10 + 0.22 * b.grove + 0.13 * b.old) * (1 - smooth(80, 110, y))) put(u < 0.5 ? 'bush_a' : 'bush_c', x, z, 0.55 + 0.65 * t, yaw, 0.12, 0.3, u);
       else if (b.old > 0.4 && r > 0.60 && r < 0.67) put(u < 0.45 ? 'log_b' : u < 0.8 ? 'log_a' : 'roots_a', x, z, 0.8 + 0.5 * t, yaw, 0.12, 0.95, t); else if (wood > 0.35 && r > 0.67 && r < 0.70) put('stump_a', x, z, 0.9 + 0.8 * t, yaw, 0.04, 0.8, t);

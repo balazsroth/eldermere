@@ -3,9 +3,10 @@ import { PARTY, monsterHp } from '../../data/balance';
 import type { SpawnDef } from '../../data/defs';
 import { monsterDef } from '../../data/monsters';
 import { QUEST_SPAWNS, SPAWNS } from '../../data/realm';
+import { QUESTS } from '../../data/story';
 import { alive, enemiesNear, strikeUnit } from './combat';
-import { check } from './cond';
-import { resolveSpot } from './env';
+import { check, objectiveOpen } from './cond';
+import { resolveSpot, surface } from './env';
 import { statsOf } from './loadout';
 import { addStatus } from './status';
 import type { Sim } from './sim';
@@ -35,7 +36,7 @@ export function spawnGroup(S: Sim, g: SpawnDef, rise = false): MonsterState[] {
       const r = big || g.radius === 0 ? 0 : g.radius * S.rng.range(0.45, 1) * (1 - t * 0.15);
       x = c.x + Math.cos(w + t) * r; z = c.z + Math.sin(w + t) * r;
       const f = S.env.floor(x, z, c.y + 2.5);
-      if (f !== null && Math.abs(f - c.y) < 7 && (f > S.env.waterLevel - 0.7 || monsterDef(u.def).swims) && S.env.clear(x, f + 0.8, z, x + 0.02, f + 0.8, z, 0.4)) { y = f; break; }
+      if (f !== null && Math.abs(f - c.y) < 7 && (f > surface(S.env, f) - 0.7 || monsterDef(u.def).swims) && S.env.clear(x, f + 0.8, z, x + 0.02, f + 0.8, z, 0.4)) { y = f; break; }
     }
     const m = makeMonster(S, u.def, g.level, x, y, z, S.rng.range(-3, 3), g.id);
     if (g.leash) m.mind.leash = g.leash;
@@ -45,6 +46,8 @@ export function spawnGroup(S: Sim, g: SpawnDef, rise = false): MonsterState[] {
   return out;
 }
 
+/** Someone has a task to hunt these, and the task has no encounter of its own. */
+const wanted = (g: SpawnDef, players: PlayerState[]): boolean => players.some((p) => Object.entries(p.prog.quests).some(([id, log]) => log.state === 'active' && QUESTS.get(id)!.objectives.some((o) => o.kind === 'kill' && !o.spawn && !o.group && g.units.some((u) => o.target.includes(u.def)) && objectiveOpen(p, o.id))));
 export function stepSpawns(S: Sim): void {
   // Fallen bodies stay for a while, summons go home.
   for (const m of S.monsters) {
@@ -63,14 +66,16 @@ export function stepSpawns(S: Sim): void {
       if (!left.length) { sp.alive = false; sp.asked = false; sp.readyAt = S.now + (g.respawn || 6); sp.ids = []; } else if (d > FAR && left.every((id) => !S.s.monsters[id]!.target)) { for (const id of left) delete S.s.monsters[id]; sp.alive = false; sp.ids = []; sp.readyAt = S.now; }
       continue;
     }
-    if (d > (inside ? 60 : NEAR) || S.now < sp.readyAt) continue;
+    if (d > (inside ? 60 : NEAR)) continue;
+    const hunted = d < 70 && !QUEST_SPAWNS.has(g.id) && wanted(g, players);
+    if (S.now < sp.readyAt - (hunted ? Math.max(0, g.respawn - 25) : 0)) continue;
     const quest = QUEST_SPAWNS.has(g.id), byObjective = quest && !g.id.startsWith('s4_') && g.id !== 'stone_wraiths';
     if (quest && !byObjective && !sp.asked) continue;
     if (!players.some((p) => check(g.show, p, S.s.hours))) continue;
     // Ordinary groups never pop up in front of someone's eyes.
-    if (!quest && d < 38 && !inside) continue;
-    if (g.ambush && d > g.ambush) continue;
-    sp.ids = spawnGroup(S, g, !!g.ambush).map((m) => m.id); sp.alive = true;
+    if (!quest && d < 38 && !inside && !hunted) continue;
+    if (g.ambush && d > (hunted ? 24 : g.ambush)) continue;
+    sp.ids = spawnGroup(S, g, !!g.ambush || (hunted && d < 38)).map((m) => m.id); sp.alive = true;
     if (quest && g.ambush) for (const id of sp.ids) { const m = S.s.monsters[id]!, near = players.filter(alive).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0]; if (near) { m.mind.threat[near.id] = 1; m.target = near.id; } }
   }
 }

@@ -1,1 +1,1 @@
-{"hair": {"m": ["none", "parted", "swept", "shoulder"], "f": ["none", "shoulder"]}, "beards": {"m": ["none", "stubble", "short", "full", "long"], "f": ["none"]}}
+{"hair": {"m": ["none", "crop", "parted", "swept", "shoulder", "topknot", "long", "curly", "braid", "crest"], "f": ["none", "bob", "long", "ponytail", "bun", "braid", "shoulder", "curly", "crop", "topknot", "crest"]}, "beards": {"m": ["none", "stubble", "short", "full", "long", "goatee", "moustache", "braided"], "f": ["none"]}}

@@ -17,6 +17,9 @@ export interface SimEnv {
   marker(id: string): WorldMarker | null;
 }
 
+/** Water surface that matters at this height: the crypt lies far below the mere, but it is dry. */
+export const surface = (env: SimEnv, y: number): number => (y < -100 ? -1e9 : env.waterLevel);
+
 const cache = new WeakMap<SimEnv, Map<Spot, WorldMarker>>();
 /** Resolves a spot to a position on the ground. Interior spots without a marker hang below the crypt. */
 export function resolveSpot(env: SimEnv, s: Spot): WorldMarker {

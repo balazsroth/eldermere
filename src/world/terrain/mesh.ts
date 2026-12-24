@@ -75,6 +75,9 @@ const SPLAT_MAIN = /* glsl */ `
 	float green = clamp( W[ 0 ] + W[ 1 ] + W[ 7 ] * 0.6, 0.0, 1.0 );
 	vec3 gcol = mix( vec3( 0.86, 1.0, 0.80 ), vec3( 1.22, 1.06, 0.72 ), smoothstep( 0.38, 0.68, macro * 0.7 + macro3 * 0.3 ) ); gcol *= 0.84 + 0.34 * macro2;
 	albedo *= mix( vec3( 0.80 + 0.42 * macro ), gcol, green );
+	// beyond the drawn blades the turf keeps their tone: seed heads, tufts, drifts of flowers
+	{ float fg = clamp( W[ 0 ] + W[ 1 ], 0.0, 1.0 ) * smoothstep( 14.0, 85.0, distance( wp, cameraPosition ) ), tf = texture2D( uWfxNoise, wp.xz * 0.13 ).g, tf2 = texture2D( uWfxNoise, wp.zx * 0.043 + 0.2 ).r;
+		vec3 ft = albedo * mix( vec3( 0.88, 1.0, 0.72 ), vec3( 1.62, 1.36, 0.86 ), smoothstep( 0.30, 0.72, tf * 0.6 + tf2 * 0.4 ) ) * ( 0.72 + 0.56 * tf ); ft += vec3( 0.20, 0.19, 0.13 ) * smoothstep( 0.60, 0.74, tf ) * smoothstep( 0.50, 0.66, tf2 ); albedo = mix( albedo, ft, fg ); }
 	rough = max( rough, 0.78 * clamp( green + w0.g, 0.0, 1.0 ) );
 	vec3 N = normalize( gN + ( vec3( 1.0, 0.0, 0.0 ) * nxy.x + vec3( 0.0, 0.0, 1.0 ) * nxy.y ) * 1.0 );
 	// rock on steep faces, projected from the sides

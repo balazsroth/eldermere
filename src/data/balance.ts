@@ -38,6 +38,6 @@ export const isNight = (h: number): boolean => h >= 20.5 || h < 5.5;
 
 /** Arena rules: everyone fights with the same body and the same gear, with its own damage numbers. */
 export const ARENA = {
-  level: 10, itemLevel: 10, rounds: 5, countdown: 5, roundTime: 120, breakTime: 5,
+  level: 10, itemLevel: 10, rounds: 5, countdown: 5, roundTime: 120, breakTime: 5, /** The final score stays this long. */ resultTime: 12,
   damage: 0.5, heal: 0.55, ccTime: 0.5, hp: 1.35, lifesteal: 0.5, radius: 24,
 };

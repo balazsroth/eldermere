@@ -28,7 +28,7 @@ float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx
 	if ( lay < 39.5 ) {
 		vec4 a = textureGrad( tBA, vec3( vQ, lay ), dux, duy ), b = textureGrad( tBN, vec3( vQ, lay ), dux, duy );
 		col = a.rgb * vK.rgb; tn = b.xy * 2.0 - 1.0; rough = b.z; ao = b.w; if ( lay > 16.5 && lay < 17.5 ) metal = 0.8;
-		float wth = vK.a; bool slate = lay > 9.5 && lay < 11.5;
+		float wth = vK.a; bool wood = ( lay > 6.5 && lay < 9.5 ) || lay > 17.5; bool slate = lay > 9.5 && lay < 11.5;
 		if ( wth > 0.01 ) {
 			// broad staining, rain streaks, lichen, and damp at the foot of the wall
 			float steep = 1.0 - abs( gN.y ); float gd = vP.y - texelFetch( tGround, ivec2( clamp( vP.xz + 512.5, vec2( 0.0 ), vec2( ${GRID - 1}.0 ) ) ), 0 ).r;
@@ -36,8 +36,9 @@ float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx
 			float st = texture2D( uWfxNoise, vec2( ( vP.x + vP.z ) * 0.21, vP.y * 0.012 + mac * 0.3 ) ).g, st2 = texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.061, vP.y * 0.006 + 0.4 ) ).r;
 			col *= mix( 1.0, 0.56 + 0.62 * smoothstep( 0.30, 0.62, st * 0.6 + st2 * 0.4 ), steep * wth * ( slate ? 0.35 : 0.85 ) );
 			float foot = smoothstep( 3.4, 0.0, gd + ( mac2 - 0.5 ) * 3.0 ) * step( - 4.0, gd ); col = mix( col, col * vec3( 0.52, 0.55, 0.42 ), foot * 0.75 * wth );
-			float mo = smoothstep( 0.52, 0.70, mac2 * 0.55 + mac * 0.30 + a.a * 0.12 + 0.20 * max( gN.y, 0.0 ) + 0.16 * foot + ( slate ? - 0.09 : 0.0 ) ) * wth;
+			float mo = smoothstep( 0.52, 0.70, mac2 * 0.55 + mac * 0.30 + a.a * 0.12 + 0.20 * max( gN.y, 0.0 ) + 0.16 * foot + ( slate ? - 0.09 : wood ? - 0.13 : 0.0 ) ) * wth;
 			vec3 mc = mix( vec3( 0.075, 0.088, 0.030 ), vec3( 0.19, 0.18, 0.085 ), mac ); col = mix( col, mc * ( 0.5 + a.a ), mo * ( slate ? 0.55 : 0.72 ) ); rough = mix( rough, 0.95, mo ); tn *= 1.0 - 0.4 * mo;
+			if ( lay > 6.5 && lay < 8.5 ) { float g0 = dot( col, vec3( 0.33 ) ); col = mix( col, g0 * vec3( 1.06, 1.0, 0.92 ), 0.42 * smoothstep( 0.35, 0.7, mac2 * 0.6 + mac * 0.4 ) ); }
 			float wet = uWfx.w * ( 0.55 + 0.45 * max( gN.y, 0.0 ) ); col *= 1.0 - 0.42 * wet; rough = mix( rough, rough * 0.42, wet );
 			if ( slate ) rough = max( 0.42, rough * 0.92 );
 		}
@@ -88,6 +89,15 @@ export class Statics {
         const S = g.boundingSphere as Sphere; this.chunks.push({ mesh, d: VIS[this.q.level][lv], c: S.center, r: S.radius, inside }); this.group.add(mesh);
       }
     });
+  }
+  /** Meshes of a small mesher that is moved as a whole. */
+  meshes(m: Mesher): Mesh[] {
+    const out: Mesh[] = [];
+    for (const b of [m.main, m.fine, m.tiny]) {
+      if (!b.i.length) continue; const g = new BufferGeometry(), n = b.p.length / 3, C = new Uint8Array(n * 4), N = new Int8Array(n * 4); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) { C[i * 4 + q] = Math.min(255, b.c[i * 4 + q] * 127.5); N[i * 4 + q] = b.n[i * 3 + q] * 127; } C[i * 4 + 3] = Math.min(255, b.c[i * 4 + 3] * 255); }
+      g.setAttribute('position', new Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new Int8BufferAttribute(N, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(b.uv, 2)); g.setAttribute('aCol', new Uint8BufferAttribute(C, 4, true)); g.setAttribute('aLay', new Float32BufferAttribute(b.l, 3)); g.setIndex(new Uint32BufferAttribute(b.i, 1)); g.computeBoundingSphere(); out.push(new Mesh(g, this.material));
+    }
+    return out;
   }
   update(cam: PerspectiveCamera, interior: boolean): void { for (const c of this.chunks) c.mesh.visible = c.inside === interior && cam.position.distanceTo(c.c) - c.r < c.d; }
 }

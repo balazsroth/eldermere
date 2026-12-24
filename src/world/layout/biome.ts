@@ -7,7 +7,10 @@ import { HALF } from './layout';
 export const keepOut = new Uint8Array(GRID * GRID);
 /** Painted ground: 0 none, 1..127 earth, 128..255 cobbles (strength in the low bits). */
 export const paintDirt = new Uint8Array(GRID * GRID);
+/** Points kept free of trunks and boulders, 255 at the point, 0 about 4.5 m away. */
+export const clearing = new Uint8Array(GRID * GRID);
 export const paintCobble = new Uint8Array(GRID * GRID);
+export const paintSand = new Uint8Array(GRID * GRID);
 
 export function stamp(A: Uint8Array, x: number, z: number, hx: number, hz: number, yaw: number, soft: number, value = 255, round = false): void {
   const c = Math.cos(yaw), s = Math.sin(yaw), R = Math.sqrt(hx * hx + hz * hz) + soft;
@@ -77,9 +80,9 @@ export function buildSplat(): { w0: Uint8Array; w1: Uint8Array; nrm: Uint8Array;
     let forest = sat(b.old * 1.35 + b.pine * 1.05 + b.grove * 0.45 * (0.5 + n1));
     let dirt = onRoad, cobble = 0;
     if (paved > 0.02) { cobble = onRoad * smooth(0.55 - paved, 0.95 - paved, 0.5 + 0.5 * n1 + 0.2 * n2) ; dirt *= 1 - cobble; }
-    cobble = Math.max(cobble, paintCobble[k] / 255 * smooth(-0.95, -0.35, n2 + n1 * 0.5 + paintCobble[k] / 255 - 0.55)); dirt = Math.max(dirt, paintDirt[k] / 255 * (0.75 + 0.25 * n2)) * (1 - cobble);
+    cobble = Math.max(cobble, paintCobble[k] / 255 * smooth(-0.95, -0.35, n2 + n1 * 0.5 + paintCobble[k] / 255 - 0.15)); dirt = Math.max(dirt, paintDirt[k] / 255 * (0.75 + 0.25 * n2)) * (1 - cobble);
     dirt = Math.max(dirt, 0.55 * smooth(0.55, 0.85, flow) * smooth(0.25, 0.6, sl) * (1 - forest));
-    let shore = smooth(1.5 + 0.8 * n1, 0.35, h) * (1 - cobble);
+    let shore = smooth(1.5 + 0.8 * n1, 0.35, h) * (1 - cobble); { const s = paintSand[k] / 255; if (s > shore) { shore = s; dirt *= 1 - s; } }
     let scree = smooth(0.62, 0.95, sl + 0.12 * n2) * 0.85 + 0.35 * smooth(0.25, 0.6, n3) * smooth(60, 110, h);
     const snow = smooth(96, 138, h + 22 * n3 + 10 * n1 - 14 * smooth(-300, 100, z)) * smooth(2.0, 1.0, sl + 0.3 * n2);
     let moss = 0.8 * sat(b.old * smooth(0.1, 0.5, n1)) + 0.5 * smooth(0.7, 0.95, flow) * smooth(0.5, 0.2, sl) * smooth(20, 4, h);

@@ -40,11 +40,11 @@ def rivet(c, x, y, r=.005, col=STEEL, metal=1., rough=.35, h=.0025):
             sh = np.exp(-((d - r * 1.25) / (r * .35)) ** 2); c.col[s] *= (1 - .45 * sh)[..., None]
 
 
-def steel(c, name='Metal055A', tint=STEEL, rough=.38, mask=1., scratches=.5, dents=.0009, scale=1.):
+def steel(c, name='Metal055A', tint=STEEL, rough=.38, mask=1., scratches=.5, dents=.0009, scale=1., grime=1.):
     c.fill(name, mask, tint=tint, metal=1., rough=rough, bump=.5, scale=scale); c.lift(dents * c.noise(.07, 3, 'dent'), mask); c.shade(1 + .10 * c.noise(.05, 5, 'st'), mask)
     if scratches:
         n = c.noise(.02, 3, 'scr', aniso=(.06, 1.)); k = ss(1.2, 2.0, n) * scratches; c.rough = np.clip(c.rough + .18 * k * mask, 0, 1); c.shade(1.18, k * mask)
-    gr = ss(.2, 1.6, c.noise(.09, 5, 'grime')) * np.asarray(mask); c.rough = np.clip(c.rough + .16 * gr, 0, 1); c.shade(.78, gr)
+    gr = ss(.2, 1.6, c.noise(.09, 5, 'grime')) * np.asarray(mask) * grime; c.rough = np.clip(c.rough + .16 * gr, 0, 1); c.shade(.78, gr)
 
 
 def plate_edge(c, d, width=.012, tint=GOLD, mask=1., roll=.002, name='Metal048C'):

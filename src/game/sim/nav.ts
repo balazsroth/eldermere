@@ -1,5 +1,5 @@
 /** Path finding for monsters on a one metre grid that is filled in lazily from the world queries. */
-import type { SimEnv } from './env';
+import { surface, type SimEnv } from './env';
 
 interface Cell { y: number; ok: boolean }
 const key = (ix: number, iz: number, layer: number): number => ((ix + 2048) * 4096 + (iz + 2048)) * 64 + layer;
@@ -23,7 +23,7 @@ export class Nav {
       if (this.cells.size > 60000) this.cells.clear();
     }
     if (!c.ok || Math.abs(c.y - y) > 1.15) return null;
-    if (!swims && c.y < this.env.waterLevel - 0.9) return null;
+    if (!swims && c.y < surface(this.env, c.y) - 0.9) return null;
     return c;
   }
 
@@ -34,7 +34,7 @@ export class Nav {
     let y = ay;
     for (let i = 1; i <= n; i++) {
       const t = i / n, f = this.env.floor(ax + (bx - ax) * t, az + (bz - az) * t, y + 0.6);
-      if (f === null || Math.abs(f - y) > 1.25 || (!swims && f < this.env.waterLevel - 0.9)) return false;
+      if (f === null || Math.abs(f - y) > 1.25 || (!swims && f < surface(this.env, f) - 0.9)) return false;
       y = f;
     }
     return Math.abs(y - by) < 2;

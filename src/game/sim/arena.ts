@@ -6,7 +6,7 @@ import { alive } from './combat';
 import { resolveSpot } from './env';
 import { place, refreshStats } from './players';
 import type { Sim } from './sim';
-import type { Id, PlayerState } from './types';
+import type { ArenaState, Id, PlayerState } from './types';
 
 const CORNERS: SpotId[] = ['arena_a', 'arena_b', 'arena_c', 'arena_d'];
 export function setTeam(S: Sim, p: PlayerState, team: 0 | 1 | 2): void { if (!S.s.arena.active) p.team = team; }
@@ -33,19 +33,21 @@ function round(S: Sim): void {
   const seat = { 1: 0, 2: 0 } as Record<number, number>;
   S.players.forEach((p, i) => {
     const s = resolveSpot(S.env, spot(CORNERS[a.mode === 'teams' ? p.team - 1 : i % 4]!)), n = a.mode === 'teams' ? seat[p.team]!++ : 0;
-    p.life = 'alive'; p.statuses = []; p.cds = {}; p.absorb = 0; p.mem = { guardAt: -1 }; p.dialogue = null; p.shop = null;
+    p.life = 'alive'; p.statuses = []; p.cds = {}; p.absorb = 0; p.mem = p.mem.away ? { guardAt: -1, away: 1 } : { guardAt: -1 }; p.dialogue = null; p.shop = null;
     refreshStats(S, p); p.hp = p.hpMax; p.res = CLASS_DEFS[p.classId].resource.start;
     place(S, p, s.x + n * 2.5 * Math.cos(s.yaw), s.y, s.z + n * 2.5 * Math.sin(s.yaw), s.yaw, false, a.round === 1);
   });
   announce(S);
 }
+/** Best of five is decided (or the rounds are used up). */
+export const matchOver = (a: Pick<ArenaState, 'scores' | 'round'>): boolean => Math.max(...a.scores) >= Math.ceil(ARENA.rounds / 2) || a.round >= ARENA.rounds + 2;
 export function stepArena(S: Sim): void {
   const a = S.s.arena;
   if (!a.active) return;
   if (S.players.length < 2) { leave(S); return; }
   if (a.phase === 'countdown') { if (S.now >= a.until) { a.phase = 'fight'; a.until = S.now + ARENA.roundTime; announce(S); } return; }
   if (a.phase === 'fight') {
-    const up = S.players.filter(alive), sides = new Set(up.map((p) => (a.mode === 'teams' ? String(p.team) : p.id)));
+    const up = S.players.filter((p) => alive(p) && !p.mem.away), sides = new Set(up.map((p) => (a.mode === 'teams' ? String(p.team) : p.id)));
     // Nobody may leave the sand.
     if (sides.size > 1 && S.now < a.until) return;
     let side: string | null = sides.size === 1 ? [...sides][0]! : null;
@@ -53,14 +55,14 @@ export function stepArena(S: Sim): void {
     if (side !== null) {
       if (a.mode === 'teams') { const t = Number(side) as 1 | 2; a.scores[t - 1]++; a.winner = t; } else { a.wins[side] = (a.wins[side] ?? 0) + 1; a.winnerId = side; const order = Object.values(a.wins).sort((x, y) => y - x); a.scores = [order[0] ?? 0, order[1] ?? 0]; }
     }
-    a.phase = 'end'; a.until = S.now + ARENA.breakTime; announce(S); return;
+    a.phase = 'end'; a.until = S.now + (matchOver(a) ? ARENA.resultTime : ARENA.breakTime); announce(S); return;
   }
-  if (a.phase === 'end' && S.now >= a.until) { const need = Math.ceil(ARENA.rounds / 2); if (Math.max(...a.scores) >= need || a.round >= ARENA.rounds + 2) leave(S); else round(S); }
+  if (a.phase === 'end' && S.now >= a.until) { if (matchOver(a)) leave(S); else round(S); }
 }
 function leave(S: Sim): void {
   const a = S.s.arena; a.active = false; a.phase = 'lobby'; S.s.zones = {}; S.s.monsters = {}; S.s.pending = [];
   for (const p of S.players) {
-    const b = a.back[p.id]; p.life = 'alive'; p.statuses = []; p.cds = {}; p.absorb = 0; p.mem = {}; p.combatUntil = -1; p.team = 0;
+    const b = a.back[p.id]; p.life = 'alive'; p.statuses = []; p.cds = {}; p.absorb = 0; p.mem = p.mem.away ? { away: 1 } : {}; p.combatUntil = -1; p.team = 0;
     refreshStats(S, p); p.hp = Math.max(1, Math.round(p.hpMax * (b?.hp ?? 1))); p.res = b?.res ?? p.resMax;
     if (b) place(S, p, b.x, b.y, b.z, p.yaw, false, true);
   }

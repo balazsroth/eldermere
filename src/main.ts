@@ -6,7 +6,8 @@ import { createCinematic, createPreview, createRender, detectQuality, QUALITY } 
 import { createVfx } from './render/vfx';
 import { createUi, defaultUiState, showFatalError } from './ui';
 import { createWorld } from './world';
+import { createNet } from './net';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, root = document.querySelector<HTMLElement>('#app')!;
-const modules: Modules = { createAudio, createCharacters, createCinematic, createPreview, createRender, detectQuality, QUALITY, createVfx, createUi, defaultUiState, showFatalError, createWorld };
+const modules: Modules = { createAudio, createCharacters, createCinematic, createPreview, createRender, detectQuality, QUALITY, createVfx, createUi, defaultUiState, showFatalError, createWorld, createNet };
 void boot(canvas, root, modules);

@@ -94,7 +94,7 @@ export function eyeMaterial(tex: Texture, iris: Color, fx: FxUniforms, glow = 0)
 
 /** Strand shading (two shifted lobes along the hair) on alpha cards. pass 0: solid core, pass 1: soft edges */
 export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0 | 1, o: { crush?: boolean; tip?: number } = {}): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0, side: DoubleSide, envMapIntensity: 0.55 });
+  const m = new MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0, side: DoubleSide, envMapIntensity: 0.45 });
   if (pass === 0) m.alphaTest = 0.5; else { m.transparent = true; m.depthWrite = false; m.alphaTest = 0.02; }
   const u = { uChrHairCol: { value: color }, uChrTip: { value: o.tip ?? 0.25 } }; m.userData.u = u;
   hook(m, fx, `hair${pass}`, {
@@ -109,7 +109,7 @@ export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0
 	{float l=chrStrand.r;vec3 c=uChrHairCol*(.30+1.15*l);c=mix(c,c*1.45+vec3(.012,.008,.004),uChrTip*chrStrand.g);c*=mix(.35,1.,chrStrand.b);diffuseColor.rgb=c;diffuseColor.a=${pass === 0 ? 'chrStrand.a' : 'chrStrand.a*1.6'};}if(vChrCrush>.5&&chrCrushOn()>1.5)discard;`)
       .replace('varying float vChrCrush;', 'varying float vChrCrush;uniform vec4 uChrCrushR;float chrCrushOn(){return uChrCrushR.w;}')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-	{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec2 ux=dFdx(vMapUv),uy=dFdy(vMapUv);vec3 t=px*uy.x-py*ux.x;gChrHairT=normalize(t-normal*dot(t,normal)+1e-6);gChrShift=(chrStrand.r-.5)*.42;}`),
+	normal=normalize(vNormal);{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec2 ux=dFdx(vMapUv),uy=dFdy(vMapUv);vec3 t=px*uy.x-py*ux.x;gChrHairT=normalize(t-normal*dot(t,normal)+1e-6);gChrShift=(chrStrand.r-.5)*.42;}`),
   });
   return m;
 }

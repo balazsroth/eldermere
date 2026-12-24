@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { act, st } from '../store';
 import { fmtPlayed, t } from '../../core/i18n';
 import { S } from '../strings';
@@ -11,6 +11,8 @@ export function Characters() {
   const list = st.profiles.value, [id, setId] = useState(list[0]?.id), [ask, setAsk] = useState(false);
   const cur = list.find(p => p.id === id) ?? list[0];
   useEffect(() => { if (cur) act.previewCharacter(cur.classId, cur.appearance); }, [cur?.id]);
+  // Characters live in this browser only; a file carries them to another computer. The game listens for these two events.
+  const file = useRef<HTMLInputElement>(null), read = async () => { const f = file.current?.files?.[0]; if (!f) return; dispatchEvent(new CustomEvent('eldermere:import', { detail: await f.text() })); if (file.current) file.current.value = ''; };
   return (
     <Layer class="chars" label={t(S.chooseCharacter)} onBack={() => act.navigate('title')}>
       <div class="side-scrim" />
@@ -28,6 +30,7 @@ export function Characters() {
           </Scroll>
         ) : <div class="empty"><p class="t-head">{t(S.emptyTitle)}</p><p>{t(S.emptyText)}</p></div>}
         <Button wide kind={list.length ? 'plain' : 'primary'} onClick={() => act.navigate('creator')} autofocus={!list.length}>{t(S.newGame)}</Button>
+        <div class="chars-files">{list.length > 0 && <Button kind="quiet" onClick={() => dispatchEvent(new CustomEvent('eldermere:export'))}>{t(S.saveToFile)}</Button>}<Button kind="quiet" onClick={() => file.current?.click()}>{t(S.loadFromFile)}</Button><input ref={file} type="file" accept="application/json,.json" hidden onChange={() => { void read(); }} /></div>
         <Hints />
       </section>
       {cur && (

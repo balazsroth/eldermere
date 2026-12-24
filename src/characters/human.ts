@@ -6,13 +6,22 @@ import { type Capsule, ClothSet } from './cloth';
 import { type Anims, type Manifest, type OutfitInfo, type Rig, cached, loadGeometries, loadTexture, mergeGeometries } from './data';
 import { type FxUniforms, depthFor, eyeMaterial, hairMaterial, makeFx, outfitMaterial, skinMaterial } from './materials';
 import { BI, NB, NT, solve, solveFrom } from './pose';
-import { type Arr, clamp, compose, damp, qAxis, qBetween, qBlend, qMul, qMulInvA, qNorm, qRot } from './quat';
+import { type Arr, clamp, compose, damp, qAxis, qBetween, qBlend, qMul, qMulInvA, qNorm, qRot, smooth } from './quat';
 import { DirectSkeleton, skinned } from './skeleton';
 import { REST, Weapon } from './weapons';
 
 export interface HumanSpec { race: string; body: 'm' | 'f'; face: number; skin: number; hair: number; hairColor: number; beard: number; eyes: number; dye: number; outfit: string; scale?: number; stance?: Stance; idle?: string; eyeGlow?: number; age?: number }
 
 const t4 = new Float32Array(16), t3 = new Float32Array(6), vA = new Vector3(), vB = new Vector3(), qA = new Quaternion(), mA = new Matrix4();
+const ID = new Quaternion(), qB = new Quaternion(), qC = new Quaternion(), mB = new Matrix4(), vX = new Vector3(), vY = new Vector3(), vZ = new Vector3(), vU = new Vector3(), vF = new Vector3(), vD = new Vector3();
+type V3 = [number, number, number]; type CastKey = [number, V3, V3, V3];
+const PUSH: CastKey[] = [[0, [-0.35, -0.80, -0.25], [-0.10, 0.45, 0.85], [-0.05, 1, -0.25]], [0.34, [-0.35, -0.80, -0.25], [-0.10, 0.45, 0.85], [-0.05, 1, -0.25]], [0.52, [-0.08, -0.42, 0.90], [0.10, 0.12, 0.98], [0.05, 0.72, 0.70]], [1, [-0.12, -0.50, 0.85], [0.08, 0.10, 0.98], [0.04, 0.80, 0.60]]];
+const SWEEP: CastKey[] = [[0, [-0.60, -0.70, 0.10], [-0.75, 0.30, 0.60], [-0.45, 1, 0.05]], [0.34, [-0.65, -0.60, 0.05], [-0.80, 0.35, 0.50], [-0.55, 1, 0.05]], [0.55, [-0.05, -0.45, 0.88], [0.35, 0.15, 0.92], [0.30, 0.80, 0.60]], [1, [-0.10, -0.50, 0.85], [0.25, 0.10, 0.96], [0.20, 0.85, 0.50]]];
+const SLAM: CastKey[] = [[0, [-0.45, 0.10, 0.75], [-0.05, 0.95, 0.35], [-0.10, 1, -0.10]], [0.42, [-0.42, 0.42, 0.72], [0, 1, 0.25], [-0.08, 1, -0.18]], [0.56, [-0.18, -0.72, 0.62], [0.02, -0.30, 0.95], [0, 1, 0.12]], [1, [-0.20, -0.76, 0.58], [0.02, -0.26, 0.96], [0, 1, 0.10]]];
+const RAISE: CastKey[] = [[0, [-0.40, -0.10, 0.75], [-0.05, 0.85, 0.45], [-0.05, 1, 0.05]], [0.35, [-0.40, 0.52, 0.62], [-0.02, 1, 0.20], [-0.05, 1, 0.08]], [1, [-0.40, 0.50, 0.62], [-0.02, 1, 0.20], [-0.05, 1, 0.08]]];
+const HOLD: CastKey[] = [[0, [-0.16, -0.50, 0.80], [0.05, 0.16, 0.97], [0.03, 0.78, 0.62]], [1, [-0.16, -0.50, 0.80], [0.05, 0.16, 0.97], [0.03, 0.78, 0.62]]];
+const CASTS: Partial<Record<AnimName, CastKey[]>> = { cast1: PUSH, cast2: SWEEP, castHeavy: SLAM, castUp: RAISE, channel: HOLD };
+const CURL = [[0.58, 1.28, 0.70], [1.12, 1.19, 0.92], [1.22, 0.95, 0.95], [1.12, 0.85, 0.6]], THUMB = [[-0.750, -0.660, 0.043, 0.867], [0.5064, 0.002, 0.8623, 0.85], [0.5064, 0.002, 0.8623, 0.12]];
 const hex = (s: string) => new Color(s);
 
 /** Rotates bone b (its local value) by a world-space quaternion t4[at..], given the parent's world rotation */
@@ -52,7 +61,7 @@ export class Human implements CharacterView {
   private lods: SkinnedMesh[][] = [[], [], []]; private lod = 0; private readonly sockets = {} as Record<SocketName, Object3D>;
   private main: Weapon | null = null; private offW: Weapon | null = null; private pair: Weapon | null = null; private drawn = true; private wanted: [WeaponModelId, WeaponModelId] = ['none', 'none']; private wantKey = 0;
   private look: Vector3 | null = null; private lookYaw = 0; private lookPitch = 0; private lookW = 0; private blinkT = 2 + Math.random() * 3; private talkT = 0; private time = Math.random() * 20;
-  private skipped = 0; private frame = Math.floor(Math.random() * 8); private grip = new Float32Array(2); private ankleRest = 0; private ballRest = 0; private morphs: SkinnedMesh[] = []; private spec!: HumanSpec; private disposed = false; private scale = 1;
+  private carryW = 0; private castW = 0; private castK: CastKey[] | null = null; private skipped = 0; private frame = Math.floor(Math.random() * 8); private grip = new Float32Array(2); private ankleRest = 0; private ballRest = 0; private morphs: SkinnedMesh[] = []; private spec!: HumanSpec; private disposed = false; private scale = 1;
   protected readonly gripQ = { R: new Quaternion(), L: new Quaternion(), Rp: new Vector3(), Lp: new Vector3() };
   private own: Material[] = [];
 
@@ -152,7 +161,7 @@ export class Human implements CharacterView {
     const free = anim.loco.swimming ? 0 : 1; solve(parents, off, q, W, P, off[0] + src.p[0] * leg, off[1] + src.p[1] * leg, off[2] + src.p[2] * leg);
     const low = Math.min(P[BI.footL * 3 + 1] - this.ankleRest, P[BI.footR * 3 + 1] - this.ankleRest, P[BI.ballL * 3 + 1] - this.ballRest, P[BI.ballR * 3 + 1] - this.ballRest); let lift = (src.p[3] * leg - low) * free + (rig.feet ?? 0);
     const px = off[0] + src.p[0] * leg, py = off[1] + src.p[1] * leg + lift, pz = off[2] + src.p[2] * leg;
-    this.weaponPose(dt); this.aimHead(dt);
+    this.weaponPose(dt); this.carry(dt); this.aimHead(dt);
     solve(parents, off, q, W, P, px, py, pz); this.offHandIk();
     for (let b = 0; b < NB; b++) qMul(S, b * 4, W, b * 4, this.align, b * 4);
     this.twist(); this.write(dt, simulate);
@@ -164,8 +173,9 @@ export class Human implements CharacterView {
     for (let h = 0; h < 2; h++) {
       const g = info[h], bow = this.main?.info.grip === 'bow'; let want = g ? 1 : 0; if (bow && this.drawn) want = h === 1 ? 1 : 0; this.grip[h] += (want - this.grip[h]) * damp(10, dt || 1); const w = this.grip[h]; if (w < 0.01) continue;
       const s = h === 0 ? -1 : 1, base = h === 0 ? BI.thumbR : BI.thumbL;
-      for (let f = 1; f < 5; f++) for (let j = 0; j < 3; j++) { const b = base + f * 3 + j; qAxis(t4, 0, 0, 0, 1, -s * [1.12, 1.32, 0.75][j] * (f === 1 ? 0.94 : 1)); qBlend(q, b * 4, t4, 0, w); }
-      const T: [number, number, number, number][] = [[0.35 * s * -1, -0.55 * s, -0.25 * s, 0.62], [0, -s, 0, 0.35], [0, -s, 0, 0.55]]; for (let j = 0; j < 3; j++) { const [x, y, z, a] = T[j], l = Math.hypot(x, y, z); qAxis(t4, 0, x / l, y / l, z / l, a); qBlend(q, (base + j) * 4, t4, 0, w); }
+      // angles solved against a handle of 37 mm (tools/characters keeps the solver's cylinder: x .088, z -.029 in the grip frame)
+      for (let f = 1; f < 5; f++) for (let j = 0; j < 3; j++) { const b = base + f * 3 + j; qAxis(t4, 0, 0, 0, 1, -s * CURL[f - 1][j]); qBlend(q, b * 4, t4, 0, w); }
+      for (let j = 0; j < 3; j++) { const [x, y, z, a] = THUMB[j]; qAxis(t4, 0, x, -s * y, -s * z, a); qBlend(q, (base + j) * 4, t4, 0, w); }
     }
   }
 
@@ -177,8 +187,37 @@ export class Human implements CharacterView {
     for (const [b, f] of [[BI.neck, 0.38], [BI.head, 0.62]] as const) { qAxis(t4, 0, 0, 1, 0, this.lookYaw * f * this.lookW); qAxis(t4, 4, 1, 0, 0, -this.lookPitch * f * this.lookW); qMul(t4, 0, t4, 0, t4, 4); worldTurn(q, W, parents, b, 0); solveFrom(parents, this.off, q, W, P, b); }
   }
 
-  /** Second hand on long two-handed weapons during swings */
-  private offHandIk() { /* added per weapon in tuning */ }
+  /** Sets a bone to a world rotation by weight w */
+  private setWorld(b: number, r: Quaternion, w: number) {
+    const { q, W, parents } = this, p = parents[b] * 4; t4[0] = r.x; t4[1] = r.y; t4[2] = r.z; t4[3] = r.w; qMulInvA(t4, 4, W, p, t4, 0); qNorm(t4, 4); qBlend(q, b * 4, t4, 4, w); solveFrom(parents, this.off, q, W, this.P, b);
+  }
+  /**
+   * Long staffs are carried upright: the arm holds the staff at the side with its foot near the ground.
+   * Directions are for the right hand in character space; the T-pose arm points along -X with the palm down.
+   */
+  private carry(dt: number) {
+    const staff = this.drawn && this.main?.info.grip === 'staff', act = this.anim.current(), cast = staff && act ? CASTS[act] : undefined;
+    const want = staff && !this.anim.loco.swimming ? (cast || act === 'talk' || act === 'interact' ? 1 : 1 - this.anim.actionWeight) : 0; this.carryW += (want - this.carryW) * damp(want > this.carryW ? 9 : 16, dt || 1); const w = this.carryW; if (w < 0.01) { this.castW = 0; return; }
+    const mv = this.anim.moving, run = clamp((this.anim.speed - 2.2) / 2.5, 0, 1), sw = Math.sin(this.anim.phase * Math.PI * 2) * mv, cb = this.anim.loco.combat ? 1 : 0;
+    vU.set(-0.30 - 0.06 * cb, -0.93, 0.02 + 0.22 * cb - 0.10 * run + sw * 0.05).normalize(); vF.set(-0.20 + 0.10 * cb, -0.12 + 0.10 * cb - 0.25 * run, 0.97).normalize(); vD.set(-0.06, 1, -(0.10 * mv + 0.16 * run + 0.12 * cb));
+    // spells go through the staff: keys are [progress, upper arm, forearm, staff axis]
+    if (cast) this.castK = cast; const p = this.anim.progress(); this.castW += ((cast ? 1 - smooth(0.80, 0.98, p) * (this.anim.current() === 'channel' ? 0 : 1) : 0) - this.castW) * damp(cast ? 16 : 9, dt || 1);
+    if (this.castW > 0.01 && this.castK) {
+      const K = this.castK; let i = 0; while (i < K.length - 2 && p > K[i + 1][0]) i++; const A = K[i], B = K[Math.min(i + 1, K.length - 1)], f = cast ? smooth(A[0], Math.max(B[0], A[0] + 1e-3), p) : 1, k = this.castW;
+      const mix = (v: Vector3, j: 1 | 2 | 3) => { const a = A[j], b = B[j]; v.normalize().lerp(vA.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f).normalize(), k).normalize(); }; mix(vU, 1); mix(vF, 2); mix(vD, 3);
+    }
+    qB.setFromUnitVectors(vX.set(-1, 0, 0), vU); this.setWorld(BI.upperR, qB, w);
+    // forearm and hand: knuckles forward, thumb up, back of the hand to the side
+    const frame = (x: Vector3, up: Vector3) => { vX.copy(x); vY.copy(up).addScaledVector(vX, -up.dot(vX)).normalize(); vZ.crossVectors(vX, vY); return mB.makeBasis(vX, vY, vZ); };
+    qC.setFromRotationMatrix(frame(vA.set(-1, 0, 0), vB.set(0, 0, 1))).invert(); const lift = Math.max(0, vF.y);
+    qA.setFromRotationMatrix(frame(vF, vB.set(0.02, 1, -lift * 1.2))).multiply(qC); this.setWorld(BI.lowerR, qA, w);
+    // the hand follows the staff axis, bent at the wrist by at most 40 degrees
+    vA.copy(vF).addScaledVector(vD, -vF.dot(vD)).normalize(); const c = vA.dot(vF); if (c < 0.77) vA.lerp(vF, 1 - c / 0.77).normalize(); else if (!cast) vA.set(vF.x, vF.y * 0.3, vF.z).normalize();
+    qA.setFromRotationMatrix(frame(vA, vD)).multiply(qC); this.setWorld(BI.handR, qA, w);
+  }
+
+  /** The second hand joins long weapons in heavy swings */
+  private offHandIk() { void ID; }
 
   private twist() {
     const { S, bind } = this;

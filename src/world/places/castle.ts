@@ -162,7 +162,7 @@ export function buildCastle(m: Mesher): void {
     const L = ARCHIVE.len, W: Op[] = [], B: Op[] = []; for (let i = 0; i < 9; i++) { const x = -L / 2 + (L * (i + 0.5)) / 9; if (i !== 4) W.push({ x, y: 1.4, w: 1.6, h: 3.4, kind: 'two', lit: 0.8 }); W.push({ x, y: 7.2, w: 1.8, h: 5.4, kind: 'two', lit: 0.9 }); B.push({ x, y: 7.2, w: 1.5, h: 4.4, kind: 'lancet', lit: 0.7 }); } W.push({ x: 0, y: 0.1, w: 2.4, h: 4, kind: 'door', glass: null });
     range(m, { len: L, w: ARCHIVE.w, eave: 14.5, ridge: 12, front: W, back: B, gable: [{ x: 0, y: 6.6, w: 3.4, h: 7.4, kind: 'three', lit: 1 }, { x: 0, y: 17.6, w: 1.4, h: 3.4, kind: 'lancet', lit: 1 }], step: true, tint: GREY, courses: [5.9], dormers: 5, th: 1, roofTint: ROOF2 }); for (let i = 1; i < 9; i++) if (i !== 4 && i !== 5) m.at(-L / 2 + (L * i) / 9, 0, ARCHIVE.w / 2, 0, () => m.with('ashlar', GREY, () => m.buttress(-0.5, 12.6, 0.9, 1.2)));
     m.at(0, 0, ARCHIVE.w / 2, 0, () => { for (const s of [-1, 1]) m.torch(2.5, s * 2, 16, 14); });
-    for (const x of [-13, -2, 11]) m.at(x, 14.5 + 9, x > 5 ? 2 : -2, 0, () => m.with('ashlar', GREY, () => m.chimney(6.4)));
+    for (const x of [-13, -2, 11]) m.at(x, 14.5 + 9, x > 5 ? 2 : -2, 0, () => m.with('ashlar', GREY, () => m.chimney(6.4, 0.75, 0.55, true)));
     const z = ARCHIVE.w / 2 - 0.5; m.solid(-(L / 4 + 0.6), 7, z, L / 4 - 0.6, 7.5, 0.52); m.solid(L / 4 + 0.6, 7, z, L / 4 - 0.6, 7.5, 0.52); m.solid(0, 9.2, z, 1.2, 5, 0.52); m.solid(0, 7, -z, L / 2, 7.5, 0.52); for (const s of [-1, 1]) m.solid(s * (L / 2 - 0.5), 7, 0, 0.52, 7.5, ARCHIVE.w / 2);
   });
   // ---------------------------------------------------------------- gallery between hall and keep, open arches below

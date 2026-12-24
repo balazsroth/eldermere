@@ -2,6 +2,7 @@
 import type { StaffId, Element, StatusApply, ActionDef } from '../../data/defs';
 import { ACTIONS, CLASS_DEFS } from '../../data/classes';
 import { ARENA, armorReduction, BACKSTAB_ARC, isNight, levelFactor, monsterPower, STAGGER_BONUS } from '../../data/balance';
+import { BOSS_DEATH } from '../../data/story/lines';
 import { monsterAttack, monsterDef } from '../../data/monsters';
 import { REACTIONS, statusDef } from '../../data/statuses';
 import { runEffect } from './effects';
@@ -318,7 +319,8 @@ export function damageMonster(S: Sim, src: Id, m: MonsterState, amount: number, 
   const def = monsterDef(m.def);
   let n = Math.max(1, Math.round(amount));
   // A phase change can never be skipped by one great blow.
-  if (def.boss) for (const f of [0.66, 0.33]) if (m.hp > m.hpMax * f && m.hp - n < m.hpMax * f && m.phase < (f > 0.5 ? 2 : 3)) n = Math.max(1, Math.ceil(m.hp - m.hpMax * f) + 1);
+  // Until the change has really happened (a staggered king cannot think), nothing takes it below the line.
+  if (def.boss) for (const [phase, f] of [[2, 0.66], [3, 0.33]] as const) if (m.phase < phase && m.hp - n < m.hpMax * f) { n = Math.max(1, Math.ceil(m.hp - m.hpMax * f) + 1); break; }
   n = Math.min(n, m.hp);
   m.hp -= n;
   const p = S.s.players[src];
@@ -371,6 +373,7 @@ export function killMonster(S: Sim, m: MonsterState, by: Id | null): void {
   const def = monsterDef(m.def);
   if (def.boss || def.brain === 'king') { S.emit({ t: 'boss', id: m.id, on: false }); for (const z of S.zones) if (z.owner === m.id) z.until = S.now; for (const q of S.monsters) if (q.group === `${m.id}:adds` && q.mood !== 'dead') killMonster(S, q, null); }
   if (m.side !== 0 || by === null) return;
+  let at = S.now + 0.7; for (const l of BOSS_DEATH[m.def] ?? []) { S.s.script.push({ at, player: null, effect: { do: 'say', who: l.who, text: l.text, seconds: l.seconds } }); at += l.seconds + 0.4; }
   creditKill(S, m); gainXp(S, m); rollLoot(S, m);
 }
 
@@ -450,11 +453,12 @@ function strikePlayer(S: Sim, p: PlayerState, v: PlayerState, k: Strike): number
 // =================================================================== harm to players
 /** Final step of every wound. Returns the health lost. */
 export function hurtPlayer(S: Sim, p: PlayerState, amount: number, src: Id, element: Element, how: How, knock: number, dx = 0, dz = 0, crit = false): number {
-  if (!alive(p) || p.mem.god || (p.mem.untouchable ?? 0) > S.now || amount <= 0) return 0;
+  if (!alive(p) || p.mem.god || p.mem.away || (p.mem.untouchable ?? 0) > S.now || amount <= 0) return 0;
   const pvp = pvpOn(S);
   if (has(p, 'stoneskin')) amount *= 0.5;
   const sanct = getStatus(p, 'sanctuary'); if (sanct) amount *= 1 - (sanct.power > 0 ? sanct.power : 0.25);
   if (has(p, 'banner')) amount *= 0.8;
+  if (p.mem.candles && S.s.monsters[src]?.def === 'drownedKing') amount *= 1 - 0.1 * p.mem.candles;
   for (const q of S.players) if (q !== p && alive(q) && !foes(S, p, q)) {
     const d = Math.hypot(q.x - p.x, q.z - p.z);
     if (talent(q, 'k_wall') && q.mv & MV.guarding && d < 5) amount *= 0.5;

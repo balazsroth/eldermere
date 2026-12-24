@@ -81,6 +81,7 @@ export class Sim {
       case 'respawn': respawnPlayer(this, p); break;
       case 'fall': progress.fallDamage(this, p, c.speed); break;
       case 'team': setTeam(this, p, c.team); break;
+      case 'away': p.mem.away = c.on ? 1 : 0; if (c.on) { p.vx = p.vy = p.vz = 0; p.dialogue = null; p.shop = null; } break;
       case 'debug': debugCommand(this, p, c); break;
     }
   }

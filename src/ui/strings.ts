@@ -14,6 +14,7 @@ export const S = {
   // characters
   chooseCharacter: L('Válassz karaktert', 'Choose a character'), play: L('Játék', 'Play'), deleteChar: L('Törlés', 'Delete'), deleteAsk: L('Végleg elengeded?', 'Let go for good?'),
   deleteText: L('{name} és minden, amit elért, visszavonhatatlanul eltűnik.', '{name} and everything they achieved will be gone for good.'), deleteYes: L('Törlöm', 'Delete'),
+  saveToFile: L('Mentés fájlba', 'Save to file'), loadFromFile: L('Betöltés fájlból', 'Load from file'),
   emptyTitle: L('Még senki sem hallotta a harangot', 'No one has heard the bell yet'), emptyText: L('Hozz létre egy karaktert, és kezdődhet az éjszaka.', 'Create a character and the night can begin.'),
   played: L('Játékidő', 'Time played'), whereabouts: L('Tartózkodási hely', 'Last seen'),
   // creator

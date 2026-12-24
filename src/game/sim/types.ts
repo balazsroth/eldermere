@@ -120,6 +120,8 @@ export type SimCommand =
   | { t: 'talent'; id: Id; talent: string } | { t: 'respec'; id: Id } | { t: 'staff'; id: Id; staff: StaffId }
   | { t: 'track'; id: Id; quest: string } | { t: 'travel'; id: Id; place: PlaceId } | { t: 'discover'; id: Id; place: PlaceId } | { t: 'respawn'; id: Id }
   | { t: 'fall'; id: Id; speed: number }
+  /** Host only: the connection of this player is interrupted; its body waits, untouchable and unnoticed. */
+  | { t: 'away'; id: Id; on: boolean }
   | { t: 'arena'; op: 'start' | 'stop'; mode?: 'teams' | 'ffa' } | { t: 'team'; id: Id; team: 0 | 1 | 2 }
   | { t: 'debug'; id: Id; op: 'teleport' | 'time' | 'weather' | 'spawn' | 'god' | 'item' | 'step' | 'level' | 'gold' | 'heal' | 'kill' | 'clear' | 'flag' | 'cooldowns' | 'points'; a?: string | number; b?: number; c?: number; n?: number };
 

@@ -14,6 +14,7 @@ import { monsterDef } from '../../data/monsters';
 import { FLAG_PROPS, GATES } from '../../data/realm';
 import { BOSS_INTRO } from '../../data/story/lines';
 import { LORE, OBJECTIVES, QUESTS } from '../../data/story';
+import { matchOver } from '../sim/arena';
 import { describe } from '../sim/gear';
 import { staffUnlocked, statsOf } from '../sim/loadout';
 import { yawOf } from '../sim/math';
@@ -46,6 +47,7 @@ export class Session {
   /** Slow motion of a perfect dodge; only when nobody else shares the time. */ private slow = 0;
   private list: TargetView[] = []; private moveAt = 0; private hudAt = 0; private slowHud = 0; private rev = -1; private lang = ''; private offer: Offer | null = null; private held = 0; private stun = 0; private boss: string | null = null; private place: LText = WILD; private placeId: PlaceId | null = null; private hold: AnimName | null = null; private drawnUntil = -1; private weather = ''; private interior: boolean | null = null; private drops = new Map<string, { m: Mesh; t: number }>(); private saveAt = 25; private music = ''; private combat = 0; private lastLife = 'alive'; private dlg = ''; private shopKey = ''; private ended = false; private tapSprint = -9; private shiftDodged = false; private point = new Vector3(); private focus = new Vector3(); private revivePulse = 0; private timeAt = -9; private arenaKey = '';
   private gem = new OctahedronGeometry(0.12); private coin = new SphereGeometry(0.1, 10, 8);
+  /** Arena: whom the fallen watch. */ private watch: string | null = null;
   /** For tests and the debug tool: an intent that replaces the keys. */ autopilot: ((i: Intent) => void) | null = null;
   frames = 0;
 
@@ -104,6 +106,10 @@ export class Session {
   }
   /** Hidden tab of a host: the rules go on, nothing is drawn. */
   background(dt: number): void { this.d.link.update(dt); for (const e of this.d.link.poll()) this.event(e, this.d.link.state); }
+  /** A staged scene takes the picture: let go of the keys and of everything held. */
+  quiet(): void { this.d.input.release(); this.press = []; this.crouch = false; this.hold = null; this.d.view.stopAction(0.1); }
+  /** The picture comes back: place, light, weather and music are set again at once. */
+  resume(): void { this.interior = null; this.weather = ''; this.timeAt = -9; this.music = ''; this.d.world.setTime(this.d.link.state.hours); this.cam.snap(this.body.yaw); }
   private slowmo(seconds: number): void { if (this.d.link.host && this.d.solo() && Object.keys(this.d.link.state.players).length === 1) this.slow = Math.max(this.slow, seconds); }
   private body2D(p: PlayerState): { mx: number; mz: number } { const i = this.d.input, s = Math.sin(this.cam.yaw), c = Math.cos(this.cam.yaw); void p; return { mx: s * i.my - c * i.mx, mz: c * i.my + s * i.mx }; }
 
@@ -144,6 +150,7 @@ export class Session {
   private keys(p: PlayerState, now: number): void {
     const i = this.d.input, d = this.d, id = p.id; i.capture();
     if (i.pressed('pause')) { d.panel('pause'); return; }
+    if (this.watch && (i.pressed('attack') || i.pressed('aim'))) this.spectate(p, i.pressed('aim') ? -1 : 1);
     if (p.life !== 'alive') return;
     for (const [a, pn] of [['inventory', 'inventory'], ['skills', 'skills'], ['journal', 'journal'], ['map', 'map']] as const) if (i.pressed(a)) { d.panel(pn); return; }
     (['ability1', 'ability2', 'ability3', 'ability4', 'ability5', 'ability6'] as const).forEach((a, n) => { if (i.pressed(a)) this.press.push((['a1', 'a2', 'a3', 'a4', 'ult', 'race'] as const)[n]!); });
@@ -162,6 +169,12 @@ export class Session {
     const w = i.scrolled(), dir = w || (i.pressed('staff') ? 1 : i.pressed('staffBack') ? -1 : 0);
     if (dir && p.classId === 'wizard' && p.staff) { const own = STAFFS.filter((q) => staffUnlocked(this.d.link.state.arena.active ? 10 : p.level, q)), n = own[(own.indexOf(p.staff) + (dir > 0 ? 1 : own.length - 1)) % own.length] as StaffId; if (n !== p.staff) d.link.send({ t: 'staff', id, staff: n }); }
     this.use(p, now);
+  }
+  /** Picks a living fighter to follow, companions first; `dir` moves on to the next one. */
+  private spectate(p: PlayerState, dir: 0 | 1 | -1): void {
+    const s = this.d.link.state, list = Object.values(s.players).filter((q) => q.id !== p.id && q.life === 'alive' && this.actors.map.has(q.id)).sort((a, b) => Number(b.team === p.team && p.team !== 0) - Number(a.team === p.team && p.team !== 0) || a.id.localeCompare(b.id)), at = list.findIndex((q) => q.id === this.watch);
+    if (dir === 0 && at >= 0) return; const q = list.length ? list[at < 0 ? 0 : (at + dir + list.length) % list.length]! : null; if (q?.id === this.watch) return;
+    this.watch = q?.id ?? null; if (q) this.d.ui.toast({ kind: 'info', text: T(`Nézed: ${q.name}`, `Watching: ${q.name}`) });
   }
   /** Interaction key: a tap for most things, held for reviving and resting. */
   private use(p: PlayerState, now: number): void {
@@ -183,15 +196,18 @@ export class Session {
     a.arm(p.main, p.off, this.isDrawn(p, now)); a.effects(gdt, look(p));
     const t = this.aim.target ? this.fighter.view(this.aim.target) : null; if (t) { this.point.set(t.x, t.y + t.height * 0.7, t.z); v.lookAt(this.point); } else if (this.offer) { this.point.set(this.offer.x, this.offer.y + this.offer.height, this.offer.z); v.lookAt(this.point); } else v.lookAt(null);
 
+    if (s.arena.active && p.life !== 'alive' && now - p.lifeAt > 1.5 && s.arena.phase !== 'countdown') this.spectate(p, 0); else if (this.watch) { this.watch = null; this.cam.snap(b.yaw); }
+    const seen = this.watch ? this.actors.map.get(this.watch) : undefined;
     const lock = this.aim.hard ? this.fighter.view(this.aim.hard) : null, talk = p.dialogue ? this.actors.npcs.get(p.dialogue.npc) : null;
-    this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: 1.72 } : null });
+    if (seen) this.cam.update(dt, { x: seen.x, y: seen.y, z: seen.z, height: seen.height, vx: seen.vx, vz: seen.vz, yaw: seen.yaw, aiming: false, charge: 0, sprinting: false, combat: true, swimming: false, dead: false, lock: null, boss: false, talk: null });
+    else this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: 1.72 } : null });
     a.show(gdt, d.render.camera);
     // The own body fades when a wall presses the camera into it.
     v.root.visible = d.render.camera.position.distanceTo(this.point.set(b.x, b.showY + b.height * 0.75, b.z)) > 0.62;
     this.actors.update(s, now, d.link.delay, gdt, d.render.camera, { x: b.x, y: b.showY, z: b.z, inside: p.inside });
     this.fx.update(now, gdt, s); this.loot(s, dt);
     d.vfx.update(gdt, d.render.camera);
-    this.focus.set(b.x, b.showY + 1, b.z);
+    if (seen) this.focus.set(seen.x, seen.y + 1, seen.z); else this.focus.set(b.x, b.showY + 1, b.z);
     if (Math.abs(now - this.timeAt) > 0.2) { this.timeAt = now; d.world.setTime(s.hours); }
     if (s.weather !== this.weather) { d.world.setWeather(s.weather, this.weather ? 25 : 0); this.weather = s.weather; }
     (d.world as { setBenders?(l: { x: number; z: number; r?: number }[]): void }).setBenders?.([{ x: b.x, z: b.z }, ...this.list.slice(0, 7).map((q) => ({ x: q.x, z: q.z, r: q.radius + 0.5 }))]);
@@ -209,6 +225,17 @@ export class Session {
   }
 
   // ---------------------------------------------------------------- interface
+  private heart: ReturnType<AudioApi['loop']> | null = null; private warmed = new Set<string>();
+  /** The heart is heard before the bar is read: from a third of the life downward, louder the closer it gets. */
+  private heartbeat(p: PlayerState): void {
+    const need = p.life === 'alive' ? Math.max(0, 1 - p.hp / p.hpMax / 0.32) : 0;
+    if (need > 0) { if (!this.heart) this.heart = this.d.audio.loop('heartbeat', { volume: 0.3 + need * 0.7 }); else this.heart.setVolume(0.3 + need * 0.7); } else if (this.heart) { this.heart.stop(0.6); this.heart = null; }
+  }
+  /** Fetches a piece of music before the fight that needs it, so that it starts on the first blow. */
+  private warm(state: 'boss' | 'arena'): void {
+    if (this.warmed.has(state)) return; this.warmed.add(state);
+    void fetch('./assets/audio/manifest.json').then((r) => r.json()).then((m: { music?: Record<string, { file: string }[]> }) => Promise.all((m.music?.[state] ?? []).map((t) => fetch(`./assets/audio/${t.file}`).then((r) => r.arrayBuffer())))).catch(() => { this.warmed.delete(state); });
+  }
   private hud(dt: number, now: number, s: SimState, p: PlayerState): void {
     const ui = this.d.ui, set = this.d.settings(); this.hudAt -= dt; this.slowHud -= dt;
     if (p.life !== this.lastLife) { this.lastLife = p.life; if (p.life === 'dead' && !s.arena.active) this.fx.later(1.4, () => { if (this.p?.life === 'dead') this.d.panel('death'); }); if (p.life !== 'alive') { void this.d.view.play(p.life === 'dead' ? 'death' : 'knockdown', { fade: 0.12 }); this.aim.hard = null; } else { this.d.view.stopAction(0.3); if (this.d.currentPanel() === 'death') this.d.panel('none'); } this.d.render.setLowHealth(0); }
@@ -232,11 +259,13 @@ export class Session {
   }
   /** Place name, music, ambience and colour mood. */
   private surroundings(now: number, s: SimState, p: PlayerState): void {
-    let place: PlaceId | null = null, bd = 1e9; for (const q of this.d.world.places) { const e = Math.hypot(q.x - p.x, q.z - p.z) / q.radius; if (e < 1.05 && e < bd) { bd = e; place = q.id; } }
+    // Of overlapping places the smaller one gives the name: the pier belongs to the village, not to the mere.
+    let place: PlaceId | null = null, bd = 1e9; for (const q of this.d.world.places) if (Math.hypot(q.x - p.x, q.z - p.z) < q.radius * 1.05 && q.radius < bd) { bd = q.radius; place = q.id; }
     if (p.inside) place = 'crypt'; this.placeId = place; this.place = place ? this.d.world.places.find((q) => q.id === place)!.name : WILD; this.setInterior(p.inside);
     const hunted = Object.values(s.monsters).some((m) => m.side === 0 && m.target === p.id && m.mood !== 'dead' && m.mood !== 'return'); this.combat = hunted ? now : this.combat;
     const fight = now - this.combat < 4 && this.combat > 0, mu = p.life === 'dead' ? 'none' : s.arena.active ? 'arena' : this.boss ? 'boss' : fight ? 'combat' : p.inside ? 'crypt' : place === 'mereford' ? 'village' : place === 'whisperwood' ? 'forest' : 'explore';
     if (mu !== this.music) { this.music = mu; this.d.audio.music(mu); }
+    if (p.inside) this.warm('boss'); if (place === 'arena' || s.arena.active) this.warm('arena'); this.heartbeat(p);
     const h = s.hours, night = h > 21 || h < 4.5 ? 1 : h > 19.5 ? (h - 19.5) / 1.5 : h < 6 ? (6 - h) / 1.5 : 0;
     this.d.audio.ambience({ place: place ?? 'wild', night, rain: s.weather === 'storm' ? 1 : s.weather === 'rain' ? 0.6 : 0, wind: s.weather === 'storm' ? 1 : s.weather === 'clear' ? 0.25 : 0.5, interior: p.inside });
     const mood = p.life === 'dead' ? 'death' : p.inside ? 'crypt' : this.boss ? 'boss' : place && SURFACE_MOOD[place] && !isNight(h) ? SURFACE_MOOD[place]! : isNight(h) ? 'night' : h < 7.5 || h > 17.5 ? 'golden' : s.weather === 'clear' ? 'day' : 'overcast';
@@ -279,7 +308,7 @@ export class Session {
       case 'downed': if (e.id === id) ui.toast({ kind: 'warn', text: T('Elestél. Egy társad még felsegíthet.', 'You are down. A companion can still help you up.') }); break;
       case 'left': ui.toast({ kind: 'info', text: T(`${e.name} továbbállt.`, `${e.name} has moved on.`) }); break;
       case 'joined': { const q = s.players[e.id]; if (q && e.id !== id) ui.toast({ kind: 'info', text: T(`${q.name} megérkezett.`, `${q.name} has arrived.`) }); break; }
-      case 'arena': if (e.phase === 'end') { const won = s.arena.mode === 'teams' ? e.winner === this.p?.team : e.winnerId === id; this.d.audio.sfx(won ? 'arena_win' : 'arena_lose'); if (Math.max(...s.arena.scores) >= 3) this.d.panel('arenaResult'); } else if (e.phase === 'lobby' && this.d.currentPanel() === 'arenaResult') this.d.panel('none'); break;
+      case 'arena': if (e.phase === 'end') { const won = s.arena.mode === 'teams' ? e.winner === this.p?.team : e.winnerId === id; this.d.audio.sfx(won ? 'arena_win' : 'arena_lose'); if (matchOver(s.arena)) this.d.panel('arenaResult'); } else if (e.phase === 'lobby' && this.d.currentPanel() === 'arenaResult') this.d.panel('none'); break;
       case 'cinematic': this.cinematic?.(e.id); break;
     }
   }
@@ -290,6 +319,6 @@ export class Session {
     ui(this.d.ui, (this.point.x * 0.5 + 0.5) * innerWidth, (0.5 - this.point.y * 0.5) * innerHeight, text, kind);
   }
   get where(): PlaceId | null { return this.placeId; }
-  dispose(): void { this.ended = true; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
+  dispose(): void { this.ended = true; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
 }
 const ui = (u: UiApi, x: number, y: number, text: string, kind: Parameters<UiApi['floatText']>[3]): void => u.floatText(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 14, text, kind);

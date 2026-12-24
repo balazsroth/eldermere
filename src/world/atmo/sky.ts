@@ -124,7 +124,7 @@ float remap01( float v, float lo ) { return clamp( ( v - lo ) / max( 1.0 - lo, 1
 float density( vec3 p, float h, bool fine ) {
 	vec2 q = p.xz * 0.000105 + uWfxCloud.xy;
 	float w = texture2D( uWfxNoise, q ).r * 0.6 + texture2D( uWfxNoise, q * 2.7 + 0.4 ).r * 0.4;
-	float c = clamp( ( w - 0.68 + uWfxCloud.z * 0.62 ) * 2.5, 0.0, 1.0 );
+	float c = clamp( ( w - 0.70 + uWfxCloud.z * 0.62 ) * 1.9, 0.0, 1.0 );
 	if ( c < 0.01 ) return 0.0;
 	// tall where the cover is thick, thin and flat at its edge
 	float hh = h / mix( 0.22, 1.0, c * c );
@@ -136,7 +136,7 @@ float density( vec3 p, float h, bool fine ) {
 	if ( fine && d > 0.0 ) {
 		vec4 e4 = texture( tN3, s * 3.3 + vec3( 0.1, h * 0.4, 0.3 ) ), e5 = texture( tN3, s * 8.7 + 0.6 );
 		float e = e4.g * 0.55 + e5.g * 0.30 + e4.r * 0.15; e = mix( 1.0 - e, e, clamp( hh * 5.0, 0.0, 1.0 ) );
-		d = clamp( d - ( 1.0 - e ) * 0.62 * ( 1.0 - 0.7 * clamp( d, 0.0, 1.0 ) ), 0.0, 1.0 );
+		d = clamp( d - ( 1.0 - e ) * 0.80 * ( 1.0 - 0.7 * clamp( d, 0.0, 1.0 ) ), 0.0, 1.0 );
 	}
 	return clamp( d, 0.0, 1.0 );
 }
@@ -161,12 +161,16 @@ void main() {
 			float ex = 0.017 * uDens;
 			float beer = exp( - od * ex ) + 0.35 * exp( - od * ex * 0.22 ) + 0.10 * exp( - od * ex * 0.06 );
 			float pow_ = 1.0 - 0.7 * exp( - d * 14.0 );
-			vec3 S = uSunCol * beer * pow_ * ph * 3.6 + mix( uAmbBot, uAmbTop, h ) * ( 0.5 + 0.5 * h );
+			vec3 S = uSunCol * beer * pow_ * ph * 1.9 + mix( uAmbBot, uAmbTop, h ) * ( 0.42 + 0.5 * h );
 			float a = exp( - d * ex * dt * 1.6 );
 			L += T * S * ( 1.0 - a ); T *= a;
 			if ( T < 0.01 ) break;
 		}
 	}
+	// high ice cloud: thin combed streaks
+	{ vec2 q = dir.xz / ( dir.y + 0.12 ); vec2 w = vec2( q.x * 0.83 + q.y * 0.55, q.y * 0.83 - q.x * 0.55 ) + ( texture2D( uWfxNoise, q * 0.05 + 0.3 ).rg - 0.5 ) * 0.42; vec2 o = uWfxCloud.xy * 0.6;
+		float ci = texture2D( uWfxNoise, w * vec2( 0.035, 0.16 ) + o ).r * 0.55 + texture2D( uWfxNoise, w * vec2( 0.09, 0.47 ) + o ).g * 0.30 + texture2D( uWfxNoise, w * vec2( 0.3, 1.1 ) + o ).r * 0.15;
+		ci = smoothstep( 0.47, 0.80, ci ) * smoothstep( 0.35, 0.62, texture2D( uWfxNoise, q * 0.021 + o + 0.6 ).r ) * smoothstep( 0.03, 0.25, dir.y ) * 0.36; vec3 S = uSunCol * ( ph * 1.3 + 0.05 ) + uAmbTop * 0.5; L += T * S * ci; T *= 1.0 - ci; }
 	// distance haze towards the sky colour
 	float hz = 1.0 - exp( - t0 / 11000.0 );
 	vec3 sky = textureLod( uWfxSkyLut, skyUv( normalize( vec3( dir.x, max( dir.y, 0.02 ), dir.z ) ) ), 0.0 ).rgb;

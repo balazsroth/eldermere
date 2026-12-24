@@ -251,3 +251,19 @@ def face_mask():
 def scale_of(race, sex):
     v = build(race, sex)
     return v
+
+
+def beard_marks(v):
+    """Landmarks in metres: centre of the lips and the scale of the face (1 = reference human)"""
+    n = 13380; l = v[:n][uv_mask('lips')[:n] > .6].mean(0); l[0] = 0; e = v[:n][ear_mask()[0][:n] > .6].mean(0); return l, abs(e[2] - l[2]) / .104
+
+
+def beard_field(p, v):
+    """0..1 growth of moustache, cheeks, chin and throat at the points p of the head v (metres)"""
+    from texkit import ss
+    m, F = beard_marks(v); q = (p - m) / F; a, y, s = np.abs(q[:, 0]), q[:, 1], -q[:, 2]
+    top = np.interp(s, [-.01, .008, .020, .032, .050, .064, .078, .088], [-.012, -.010, -.003, .002, .010, .024, .046, .062]); low = np.interp(s, [0, .03, .055, .085], [-.066, -.066, -.052, -.026]); back = np.interp(y, [-.06, -.02, .02, .06], [.062, .092, .090, .088])
+    cheek = ss(.003, -.006, y - top) * ss(-.006, .006, y - low) * ss(.004, -.006, s - back)
+    patch = 1 - (1 - np.maximum(ss(.012, .007, a), .30)) * ss(-.026, -.020, y) * ss(.022, .014, s) * ss(-.008, -.011, y)       # thinner beside the soul patch
+    tache = ss(.0175 + .003, .0165, y + np.maximum(0, a - .010) * .22) * ss(.0050, .0078, y) * ss(.036, .029, a) * ss(.034, .026, s) * (.55 + .45 * ss(.001, .006, a)); link = ss(.021, .025, a) * ss(.036, .031, a) * ss(.012, .006, y) * ss(-.02, -.012, y) * ss(.036, .028, s)
+    return np.clip(np.maximum(np.maximum(cheek * patch, tache), link), 0, 1)

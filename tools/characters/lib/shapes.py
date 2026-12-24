@@ -6,6 +6,7 @@ from mathutils.bvhtree import BVHTree
 import garment as G
 from garment import ray_out, circ, spline, frames, hull_radius, grid_normals, B
 import texkit
+from texkit import ss
 from memo import memo
 
 
@@ -67,9 +68,9 @@ def at_surface(bvh, theta, y, center=(0, 0, 0), offset=0.):
 
 def pouch(w=.095, h=.11, d=.05, nu=48, nv=40):
     """Soft leather belt pouch"""
-    t = np.linspace(0, 1, nv); y = h * (.5 - t); r = np.minimum(1, (np.sin(np.clip(t * 1.0, 0, 1) * np.pi)) ** .34); bulge = 1 + .16 * np.sin(t ** 1.4 * np.pi)
-    P = lathe(np.stack([r * bulge, y], 1), nu, 3.2); P[..., 0] *= w / 2; P[..., 2] *= d / 2
-    P[..., 2] += (P[..., 2] > 0) * .010 * np.exp(-((t - .62) / .25) ** 2)[:, None]
+    t = np.linspace(0, 1, nv); y = h * (.5 - t); r = np.minimum(1, np.sin(np.clip(t, 0, 1) * np.pi) * 3.2) ** .5; bulge = .90 + .16 * np.sin(np.clip(t, 0, 1) ** 1.5 * np.pi)
+    P = lathe(np.stack([r * bulge, y], 1), nu, 4.5); P[..., 0] *= w / 2; P[..., 2] *= d / 2 * (.72 + .5 * ss(0, .75, t))[:, None]; P[..., 2] -= P[..., 2].min(1, keepdims=True)                 # flat back against the belt, full belly at the bottom
+    P[..., 1] += .10 * h * np.exp(-(P[..., 0] / (w * .34)) ** 2) * -(t[:, None] - .5) * .8; f = P[..., 2] / d; P[..., 2] += .0045 * ss(.3, .8, f) * (t < .46)[:, None]                          # flap lies on top
     return P
 
 

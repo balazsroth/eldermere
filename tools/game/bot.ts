@@ -11,6 +11,11 @@ import { LocalHost } from '../../src/game/client/link';
 import type { SimEnv } from '../../src/game/sim/env';
 import { statsOf } from '../../src/game/sim/loadout';
 import { damp, Rng, turnTo, yawOf } from '../../src/game/sim/math';
+import type { Rarity } from '../../src/core/ui-contracts';
+import type { ItemInstance } from '../../src/data/defs';
+import { itemDef } from '../../src/data/items';
+import { canLearn, giveItem } from '../../src/game/sim/progress';
+import { slotKey } from '../../src/game/sim/loadout';
 import type { Sim } from '../../src/game/sim/sim';
 import { hostile } from '../../src/game/sim/combat';
 import { has } from '../../src/game/sim/status';
@@ -33,10 +38,26 @@ export class Bot {
   constructor(readonly sim: Sim, readonly env: SimEnv, readonly o: BotOpts) {
     this.id = o.id ?? 'p1'; this.rng = new Rng(sim.s.nextId * 7919 + this.id.charCodeAt(1)); this.link = new SharedHost(sim, this.id);
     sim.dispatch({ t: 'join', id: this.id, prog: null, profile: { id: this.id, name: this.id, classId: o.classId, appearance: { race: o.race ?? 'human', body: 'm', skin: 0, face: 0, hair: 0, hairColor: 0, beard: 0, eyes: 0, dye: 0 } }, at: { x: o.x ?? 0, y: o.y ?? 0, z: o.z ?? 0, yaw: 0, inside: (o.y ?? 0) < -100 } });
-    const p = sim.s.players[this.id]!; this.body.x = p.x; this.body.y = p.y; this.body.z = p.z;
+    const p = sim.s.players[this.id]!; if (o.level) this.outfit(o.level); this.body.x = p.x; this.body.y = p.y; this.body.z = p.z;
     this.fighter = new Fighter(this.link, env, { landed: (a) => { this.log[a.id] = (this.log[a.id] ?? 0) + 1; }, verdict: (r) => { this.log[`_${r}`] = (this.log[`_${r}`] ?? 0) + 1; } }, () => this.targets());
   }
   get p() { return this.sim.s.players[this.id]!; }
+  /** Level, talents and the gear someone of this level usually wears: one level old and of common to fine make. */
+  outfit(level: number, rarity: Rarity = 'fine'): void {
+    const S = this.sim; if (level > 1) S.dispatch({ t: 'debug', id: this.id, op: 'level', a: level }); this.study();
+    if (level > 1) for (const [i, slot] of (['weapon', 'offhand', 'head', 'chest', 'hands', 'feet', 'ring', 'amulet'] as const).entries()) for (let k = 0; k < (slot === 'weapon' && this.p.classId === 'wizard' ? 6 : 1); k++) giveItem(S, this.p, `*${slot}`, 1, { level: Math.max(1, level - 1), rarity: i % 2 ? 'common' : rarity });
+    this.dress(); this.p.hp = this.p.hpMax; this.p.res = Math.max(this.p.res, CLASS_DEFS[this.p.classId].resource.start); S.drain();
+  }
+  /** Spends all points, top of the tree first. */
+  study(): void { for (let guard = 0; guard < 30 && this.p.prog.points > 0; guard++) { const t = CLASS_DEFS[this.p.classId].talents.find((q) => canLearn(this.p, q.id)); if (!t) break; this.sim.dispatch({ t: 'talent', id: this.id, talent: t.id }); } }
+  /** Puts on whatever is better than what it wears. */
+  dress(): void {
+    const worth = (i: ItemInstance) => i.level + ['common', 'fine', 'rare', 'epic', 'legendary'].indexOf(i.rarity) * 1.5 + i.up;
+    for (const it of [...this.p.prog.items]) {
+      const d = itemDef(it.def); if (['consumable', 'quest', 'material'].includes(d.slot) || (d.classes && !d.classes.includes(this.p.classId)) || it.level > this.p.prog.level + 1) continue;
+      const cur = this.p.prog.items.find((q) => q.uid === this.p.prog.equipped[slotKey(this.p.classId, it)]); if (!cur || (cur !== it && worth(it) > worth(cur))) this.sim.dispatch({ t: 'equip', id: this.id, uid: it.uid });
+    }
+  }
   *targets(): Generator<TargetView> {
     for (const m of this.sim.monsters) if (hostile(m) && m.inside === this.p.inside && !has(m, 'ethereal')) { const d = monsterDef(m.def); yield { id: m.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, radius: d.radius, height: d.height, def: m.def }; }
     if (this.sim.s.arena.active) for (const q of this.sim.players) if (q !== this.p && q.life === 'alive' && !(this.sim.s.arena.mode === 'teams' && q.team === this.p.team)) yield { id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw, radius: 0.35, height: 1.75, def: null };
@@ -59,6 +80,7 @@ export class Bot {
     if (t) {
       const dx = (t.x - b.x) / (d + t.radius || 1), dz = (t.z - b.z) / (d + t.radius || 1), want = ranged ? 9 : (this.o.prefer ?? 1.7);
       if (d > want + (ranged ? 5 : 0.4)) { mx = dx; mz = dz; } else if (ranged && d < 5.5) { mx = -dx; mz = -dz; }
+      const home = this.sim.s.monsters[t.id]?.mind.home; if (ranged && home && Math.hypot(b.x - home.x, b.z - home.z) > 20) { mx += (home.x - b.x) / 14; mz += (home.z - b.z) / 14; }
       if (this.sim.s.tick % 50 === 0 && this.rng.chance(0.5)) this.strafe = -this.strafe;
       if (ranged || this.fighter.stamina < 30) { mx += dz * 0.6 * this.strafe; mz -= dx * 0.6 * this.strafe; }
       // ---- attack plan
@@ -74,6 +96,8 @@ export class Bot {
       } else if (now < this.holdUntil && this.fighter.charging) attack = true;
       if (p.classId === 'wizard' && this.o.staffs && this.sim.s.tick % 170 === 60) this.sim.dispatch({ t: 'staff', id: this.id, staff: this.rng.pick(this.o.staffs) });
     } else if (this.goal) { const l = Math.hypot(this.goal.x - b.x, this.goal.z - b.z); if (l > 0.5) { mx = (this.goal.x - b.x) / l; mz = (this.goal.z - b.z) / l; } }
+    // Anyone would step out of rising water or poison.
+    for (const z of this.sim.zones) if (z.side === 0 && z.inside === p.inside) { const zx = b.x - z.x, zz = b.z - z.z, l = Math.hypot(zx, zz) || 1; if (l < z.radius + 0.6 && this.rng.chance(0.4 + skill * 0.6)) { mx = zx / l; mz = zz / l; } }
     // ---- answer to announced strikes
     for (const a of this.fighter.strikes.values()) {
       const k = monsterAttack(monsterDef(a.def), a.atk);
@@ -86,7 +110,11 @@ export class Bot {
       if (k.shape.kind === 'pools') { const q = a.pts.find((w) => Math.hypot(w.x - b.x, w.z - b.z) < 3 && w.t > now); danger = !!q; if (q && plan.at < 1e8) { const l = Math.hypot(b.x - q.x, b.z - q.z) || 1; mx = (b.x - q.x) / l || 1; mz = (b.z - q.z) / l; at = q.t - 0.2; } }
       if (k.shape.kind === 'ring') { const s = k.shape, eta = Math.hypot(a.x - b.x, a.z - b.z) / s.speed + a.hitAt; if (plan.at < 1e8 && now > eta - 0.28 && now < eta) { jump = true; } danger = false; }
       if (danger && now >= at - 0.35 && plan.how === 'guard' && plan.at < 1e8) this.guardUntil = Math.max(this.guardUntil, a.hitAt + 0.15);
-      if (danger && now >= at && now < at + 0.25 && plan.how === 'dodge') { press.length = 0; press.push('dodge'); plan.at = 1e9; }
+      if (danger && now >= at && now < at + 0.25 && plan.how === 'dodge') {
+        press.length = 0; press.push('dodge'); plan.at = 1e9;
+        // Out of a thrust one steps to the side, not along the blade.
+        const rx = b.x - a.x, rz = b.z - a.z, rl = Math.hypot(rx, rz) || 1; if (k.shape.kind === 'line' || k.shape.kind === 'projectile') { const s = -Math.sin(a.yaw) * rz + Math.cos(a.yaw) * rx >= 0 ? 1 : -1; mx = Math.cos(a.yaw) * s; mz = -Math.sin(a.yaw) * s; } else if (k.shape.kind === 'circle') { mx = rx / rl; mz = rz / rl; }
+      }
     }
     if (this.planned.size > 80) this.planned.clear();
     // Hold the shield only just before the blow so that good players also parry.

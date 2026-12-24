@@ -38,6 +38,7 @@ class Part:
     allow: Any = None                       # restrict body weights to these bones
     lowsmooth: float = .5
     emissive: Any = None
+    flat: bool = False                      # faceted shading (crystals, bevels)
     ridge: float = 1.                       # worn, lighter fold ridges and darker valleys
 
 
@@ -105,6 +106,7 @@ def drape_normals(p, th, tw):
         from scipy.ndimage import map_coordinates
         cc = np.stack(np.meshgrid(ry, rx, indexing='ij')); return np.stack([map_coordinates(A2[..., k], cc, order=1, mode='nearest') for k in range(3)], -1)
     N, T = up(np.nan_to_num(Nl)), up(np.nan_to_num(Tl)); N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9); T -= (T * N).sum(-1, keepdims=True) * N; T /= np.maximum(np.linalg.norm(T, axis=-1, keepdims=True), 1e-9)
+    if p.flip: N, hi = -N, -hi
     Bt = np.cross(N, T)
     dv = up(np.gradient(LL, axis=0)); s = np.sign((Bt * dv).sum(-1, keepdims=True)); Bt = -Bt * s        # up in the image
     hi /= np.maximum(np.linalg.norm(hi, axis=-1, keepdims=True), 1e-9)
@@ -137,7 +139,11 @@ class Outfit:
         s.name, s.body, s.atlas = name, body, atlas; s.parts = []; s.chains = []; s.meta = {}
 
     def add(s, *a, **k):
-        p = a[0] if isinstance(a[0], Part) else Part(*a, **k); s.parts.append(p); return p
+        p = a[0] if isinstance(a[0], Part) else Part(*a, **k)
+        if p.closed:          # normals of tubes and lathed pieces point away from their axis, whichever way the rows run
+            N = G.grid_normals(p.P, True); d = p.P - p.P.mean(1, keepdims=True); q = (N * d).sum() / max(np.linalg.norm(d, axis=-1).sum(), 1e-9)
+            if q < -.35: p.flip = not p.flip
+        s.parts.append(p); return p
 
     def chain(s, c): s.chains.append(c); return c
 
@@ -160,7 +166,7 @@ class Outfit:
 
     def occluders(s, body=True):
         V, F, n = [], [], 0
-        if body: V.append(s.body.v[:G.NB]); F += [tuple(map(int, f)) for f in s.body.f]; n = G.NB
+        if body and s.body is not None: V.append(s.body.v[:G.NB]); F += [tuple(map(int, f)) for f in s.body.f]; n = G.NB
         for p in s.parts:
             for m in ([1, -1] if p.mirror else [1]):
                 Q = p.P[np.unique(np.linspace(0, p.P.shape[0] - 1, min(p.P.shape[0], 48)).astype(int))][:, np.unique(np.linspace(0, p.P.shape[1] - 1, min(p.P.shape[1], 64)).astype(int))] * [m, 1, 1]
@@ -214,12 +220,14 @@ class Outfit:
 
     # -------------------------------------------------------------- meshes
     def bone_list(s):
+        if s.body is None: return ['root']
         r = list(races.BONES)
         for c in s.chains: r += c.bones()
         return r
 
     def part_weights(s, p, names):
         nv, nu = p.P.shape[:2]; idx = {b: i for i, b in enumerate(names)}; W = np.zeros((nv, nu, len(names)), np.float32)
+        if s.body is None: return W + 1
         if isinstance(p.weights, str) and p.weights != 'body': W[..., idx[p.weights]] = 1
         elif isinstance(p.weights, dict):
             for b, w in p.weights.items(): W[..., idx[b]] = w
@@ -238,7 +246,7 @@ class Outfit:
 
     def meshes(s, body, lods=(1, 2, 4), verbose=False):
         """Arrays per LOD for a target body: position, normal, uv, joints, weights, index; and the refitted chains"""
-        same = body is s.body; warp = None if same else G.Warp(s.body.v, body.v); names = s.bone_list(); out = []
+        same = body is s.body; warp = None if same or body is None else G.Warp(s.body.v, body.v); names = s.bone_list(); out = []
         sdf = None
         if not same and any(p.fit for p in s.parts): sdf = G.Sdf([G.surface_samples(body.v[:G.NB], body.t, .01, body.n)], h=.016)
         for li, L in enumerate(lods):
@@ -266,8 +274,12 @@ class Outfit:
                     fl = g2.reshape(-1, 3); fn = np.cross(fl[t[:, 1]] - fl[t[:, 0]], fl[t[:, 2]] - fl[t[:, 0]]); ar = np.linalg.norm(fn, axis=1)
                     if (fn * gn2.reshape(-1, 3)[t[:, 0]]).sum() < 0: t = t[:, ::-1]
                     t = t[ar > 1e-10]
+                    if p.flat:
+                        f = t.reshape(-1); a_, b_, c_ = fl[t[:, 0]], fl[t[:, 1]], fl[t[:, 2]]; fn = np.cross(b_ - a_, c_ - a_); fn /= np.linalg.norm(fn, axis=1, keepdims=True); gn2 = np.repeat(fn, 3, 0); UV2 = UV2.reshape(-1, 2)[f]; ww2 = ww2.reshape(-1, ww2.shape[-1])[f]; fl = fl[f]; t = np.arange(len(f)).reshape(-1, 3)
                     pos.append(fl); nor.append(gn2.reshape(-1, 3)); uv.append(UV2.reshape(-1, 2)); wt.append(ww2.reshape(-1, ww2.shape[-1])); ind.append(t + n); n += len(fl)
-            P, N, U, W, I = map(np.concatenate, (pos, nor, uv, wt, ind)); W = skel.split_twist(P, W, body.J); J, W4 = top4(W)
+            P, N, U, W, I = map(np.concatenate, (pos, nor, uv, wt, ind)); 
+            if body is None: out.append(dict(position=P.astype(np.float32), normal=N.astype(np.float32), uv=U.astype(np.float32), index=I.astype(np.uint32))); continue
+            W = skel.split_twist(P, W, body.J); J, W4 = top4(W)
             out.append(dict(position=P.astype(np.float32), normal=N.astype(np.float32), uv=U.astype(np.float32), joints=J, weights=W4, index=I.astype(np.uint32)))
         ch = [dict(name=c.name, parent=c.parent, closed=c.closed, segs=c.segs, stiff=c.stiff, radius=c.radius, collide=c.collide, dev=c.dev, joints=(c.joints if same else warp(c.joints)).round(5).tolist()) for c in s.chains]
         return out, ch, names

@@ -5,18 +5,19 @@
 import { AdditiveBlending, ClampToEdgeWrapping, DataTexture, DoubleSide, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NearestFilter, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector3, type Scene } from 'three';
 import { WFX } from '../atmo/hooks';
 
-export interface Lamp { x: number; y: number; z: number; /** reach in metres */ r: number; c: [number, number, number]; p: number; /** height of the visible flame, 0 = none */ flame?: number; /** size of the halo */ halo?: number; /** burns by day too */ always?: boolean; inside?: boolean }
+export interface Lamp { x: number; y: number; z: number; /** reach in metres */ r: number; c: [number, number, number]; p: number; /** height of the visible flame, 0 = none */ flame?: number; /** size of the halo */ halo?: number; /** burns by day too */ always?: boolean; inside?: boolean; /** lamps that can be turned up and down together */ tag?: string }
 export const FIRE: [number, number, number] = [1.0, 0.50, 0.17], CANDLE: [number, number, number] = [1.0, 0.60, 0.28], GHOST: [number, number, number] = [0.20, 0.85, 0.72];
 export const LAMPS: Lamp[] = [];
 const G = 256;
+const over255 = (L: Lamp[]) => L.filter((l) => l.inside).length > 255 || L.filter((l) => !l.inside).length > 255;
 export class Lamps {
-  private mat!: ShaderMaterial; readonly count: number;
+  private mat!: ShaderMaterial; readonly count: number; private data!: DataTexture; private slot = new Map<Lamp, number>(); private sprites!: { at: InstancedBufferAttribute; of: Lamp[] };
   constructor(scene: Scene, per: number) {
     const cells = new Uint8Array(G * G * 2 * 4), data = new Float32Array(256 * 4 * 4); const out = LAMPS.filter((l) => !l.inside).slice(0, 255), ins = LAMPS.filter((l) => l.inside).slice(0, 255); this.count = LAMPS.length;
     [out, ins].forEach((list, part) => {
       const best = new Float32Array(G * G * 4);
       list.forEach((l, i) => {
-        const k = i + 1, q = (part * 2 * 256 + k) * 4; data.set([l.x, l.y, l.z, l.r], q); data.set([l.c[0] * l.p, l.c[1] * l.p, l.c[2] * l.p, l.always ? 1 : 0], q + 256 * 4);
+        const k = i + 1, q = (part * 2 * 256 + k) * 4; this.slot.set(l, q + 256 * 4); data.set([l.x, l.y, l.z, l.r], q); data.set([l.c[0] * l.p, l.c[1] * l.p, l.c[2] * l.p, l.always ? 1 : 0], q + 256 * 4);
         const i0 = Math.max(0, Math.floor((l.x - l.r + 512) / 4)), i1 = Math.min(G - 1, Math.floor((l.x + l.r + 512) / 4)), j0 = Math.max(0, Math.floor((l.z - l.r + 512) / 4)), j1 = Math.min(G - 1, Math.floor((l.z + l.r + 512) / 4));
         for (let b = j0; b <= j1; b++) for (let a = i0; a <= i1; a++) {
           const dx = Math.max(Math.abs((a + 0.5) * 4 - 512 - l.x) - 2, 0), dz = Math.max(Math.abs((b + 0.5) * 4 - 512 - l.z) - 2, 0), d = Math.hypot(dx, dz); if (d > l.r) continue;
@@ -26,12 +27,17 @@ export class Lamps {
       });
     });
     const tg = new DataTexture(cells, G, G * 2, RGBAFormat), td = new DataTexture(data, 256, 4, RGBAFormat, FloatType); for (const t of [tg, td]) { t.magFilter = t.minFilter = NearestFilter; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true; }
-    WFX.uWfxLampMap.value = tg; WFX.uWfxLampData.value = td;
+    WFX.uWfxLampMap.value = tg; WFX.uWfxLampData.value = td; this.data = td; if (over255(LAMPS)) console.warn('[world] more than 255 lamps in one part');
     this.flames(scene);
   }
+  /** Brightness of all lamps with a tag, 1 = as built. */
+  tag(tag: string, k: number): void {
+    const D = this.data.image.data as unknown as Float32Array; for (const [l, q] of this.slot) if (l.tag === tag) for (let i = 0; i < 3; i++) D[q + i] = l.c[i] * l.p * k; this.data.needsUpdate = true;
+    const A = this.sprites.at; this.sprites.of.forEach((l, i) => { if (l.tag === tag) A.setXYZ(i, l.c[0] * k, l.c[1] * k, l.c[2] * k); }); A.needsUpdate = true;
+  }
   private flames(scene: Scene): void {
-    const P: number[] = [], C: number[] = []; for (const l of LAMPS) { if (l.flame) { P.push(l.x, l.y, l.z, l.flame); C.push(...l.c, l.always ? 1 : 0); } const h = l.halo ?? 1; if (h > 0) { P.push(l.x, l.y + (l.flame ?? 0) * 0.25, l.z, -h); C.push(...l.c, l.always ? 1 : 0); } }
-    const g = new InstancedBufferGeometry(), q = new PlaneGeometry(2, 2); g.setAttribute('position', q.getAttribute('position')); g.setIndex(q.index); g.setAttribute('iP', new InstancedBufferAttribute(new Float32Array(P), 4)); g.setAttribute('iC', new InstancedBufferAttribute(new Float32Array(C), 4)); g.instanceCount = P.length / 4; g.boundingSphere = new Sphere(new Vector3(), 1e5);
+    const P: number[] = [], C: number[] = [], of: Lamp[] = []; for (const l of LAMPS) { if (l.flame) { P.push(l.x, l.y, l.z, l.flame); C.push(...l.c, l.always ? 1 : 0); of.push(l); } const h = l.halo ?? 1; if (h > 0) { P.push(l.x, l.y + (l.flame ?? 0) * 0.25, l.z, -h); C.push(...l.c, l.always ? 1 : 0); of.push(l); } }
+    const g = new InstancedBufferGeometry(), q = new PlaneGeometry(2, 2); g.setAttribute('position', q.getAttribute('position')); g.setIndex(q.index); g.setAttribute('iP', new InstancedBufferAttribute(new Float32Array(P), 4)); const at = new InstancedBufferAttribute(new Float32Array(C), 4); g.setAttribute('iC', at); this.sprites = { at, of }; g.instanceCount = P.length / 4; g.boundingSphere = new Sphere(new Vector3(), 1e5);
     this.mat = new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false, uniforms: { uWfxTime: WFX.uWfxTime, uWfxNoise: WFX.uWfxNoise, uWfxLampCfg: WFX.uWfxLampCfg, uWfxFogA: WFX.uWfxFogA },
       vertexShader: `attribute vec4 iP, iC; varying vec2 vU; varying vec4 vC; varying float vT, vS; uniform vec4 uWfxLampCfg, uWfxFogA;
 void main() { vU = position.xy; vC = iC; vS = fract( iP.x * 3.7 + iP.z * 5.3 ); vec3 c = iP.xyz, d = cameraPosition - c; float l = length( d ); d /= l; float on = max( uWfxLampCfg.w, iC.a ); vec3 r = normalize( vec3( d.z, 0.0, - d.x ) ), u = cross( d, r );

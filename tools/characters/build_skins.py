@@ -34,10 +34,7 @@ def scalp_field():
     k = ss(-.07, .09, y - line); ear = races.ear_mask()[0][:13380] + races.ear_mask()[1][:13380]; return k * (1 - ss(.1, .5, ear)) * (W[:, races.BONES.index('head')] > .1)
 
 
-def stubble_field():
-    v = mh.base()['v'][:13380]; e = mh.joint(mh.base()['v'], 'joint-l-eye'); y = v[:, 1] - e[1]; x = np.abs(v[:, 0]); z = v[:, 2] - e[2]
-    cheek = -.62 - .42 * ss(.55, .15, x); side = np.interp(z, [-.95, -.7, -.3, .4], [-9, 0, -.25, -.62]); top = np.where(z > -.15, cheek, np.maximum(side, cheek))
-    k = ss(.05, -.10, y - top) * ss(-2.05, -1.65, y) * ss(-1.0, -.72, z); lip = races.uv_mask('lips')[:13380]; return k * (1 - ss(.1, .4, lip))
+def stubble_field(): v = mh.base()['v'][:13380] * .1; return races.beard_field(v, mh.base()['v'] * .1) * (1 - ss(.1, .4, races.uv_mask('lips')[:13380]))
 
 
 def main(which=None):
@@ -85,7 +82,7 @@ def main(which=None):
         sv = lambda a, nme, q_: Image.fromarray((np.clip(raster.fill(a.astype(np.float32), ok), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/{name}_{nme}.webp', quality=q_, method=6)
         sv(col, 'albedo', 90); sv(n * .5 + .5, 'normal', 88); sv(np.stack([aof, rough, sss_], -1), 'arm', 86)
         if name in ('m_young', 'f_young'):
-            jag = fbm((S, S), 1, 14, 3, 'hl', aniso=(2.2, 1)) * .22; sc = ss(.2, .8, raster.fill(fields['scalp'], ok) + jag * (raster.fill(fields['scalp'], ok) > .02) * 1.) * head; st = raster.fill(fields['stubble'], ok) * head * dots
+            jag = fbm((S, S), 1, 14, 3, 'hl', aniso=(2.2, 1)) * .22; sc = ss(.2, .8, raster.fill(fields['scalp'], ok) + jag * (raster.fill(fields['scalp'], ok) > .02) * 1.) * head; st = raster.fill(fields['stubble'], ok) * head * (.30 + .70 * dots)
             Image.fromarray((np.clip(raster.fill(np.stack([sc, raster.fill(fields['lips'], ok), st], -1).astype(np.float32), ok), 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{sex}_mask.webp', quality=88, method=6)
         print(name, [os.path.getsize(f'{OUT}/{name}_{x}.webp') // 1024 for x in ('albedo', 'normal', 'arm')], flush=True)
 

@@ -25,8 +25,8 @@ const KEYS: Key[] = [
   K(12.5, 0.95, 1.0,  0.90, [1, 1, 1],          [0.48, 0.009], [0.0, 0.25], 0.84, 0.28, [1.03, 1, 0.95],    1.5,  [0.03, 0.035, 0.04],  [0.03, 0.035, 0.04]),
   K(16,   1.08, 1.12, 0.92, [1.01, 0.98, 0.95], [0.58, 0.009], [0.4, 0.25], 0.90, 0.55, [1.07, 0.99, 0.88], 1.7,  [0.16, 0.11, 0.06],   [0.05, 0.045, 0.045]),
   K(17.7, 1.32, 1.3,  0.98, [1.02, 0.90, 0.84], [0.78, 0.010], [1.6, 0.20], 1.0,  1.1,  [1.12, 0.93, 0.70], 2.0,  [0.60, 0.33, 0.12],   [0.16, 0.10, 0.09]),
-  K(18.7, 1.50, 1.35, 1.05, [1.0, 0.87, 0.90], [0.88, 0.011], [1.5, 0.20], 0.95,  1.1,  [1.12, 0.84, 0.62], 2.0,  [0.95, 0.38, 0.12],   [0.14, 0.095, 0.15]),
-  K(19.6, 1.55, 1.2,  1.0, [0.92, 0.94, 1.08],  [0.88, 0.011], [1.7, 0.20], 0.92, 0.8,  [1.05, 0.84, 0.76], 1.8,  [0.70, 0.25, 0.12],   [0.055, 0.060, 0.125]),
+  K(18.7, 1.50, 1.35, 1.05, [1.0, 0.87, 0.90], [0.88, 0.011], [1.5, 0.20], 0.95,  1.1,  [1.12, 0.84, 0.62], 2.0,  [0.80, 0.40, 0.17],   [0.13, 0.10, 0.15]),
+  K(19.6, 1.55, 1.2,  1.0, [0.92, 0.94, 1.08],  [0.88, 0.011], [1.7, 0.20], 0.92, 0.8,  [1.05, 0.84, 0.76], 1.8,  [0.44, 0.215, 0.14],   [0.050, 0.060, 0.125]),
   K(20.7, 1.55, 1.0,  1.05, [0.95, 0.98, 1.1],  [0.82, 0.012], [3.0, 0.20], 1.0,  0.5,  [1, 1, 1],          1.7,  [0.08, 0.035, 0.045], [0.02, 0.015, 0.035]),
   K(24,   1.00, 1.0,  0.95, [0.92, 1.0, 1.1],   [0.75, 0.012], [3.0, 0.20], 0.95, 0.5,  [1, 1, 1],          1.6),
 ];
@@ -168,17 +168,17 @@ export class Atmosphere {
     const air = 1 / (Math.max(0, Math.sin(el)) + 0.15 * Math.pow(Math.max(3.9 + (el * 180) / Math.PI, 0.3), -1.253) + 0.012);
     const sunC = new Color(Math.exp(-0.062 * air), Math.exp(-0.118 * air), Math.exp(-0.245 * air)).multiplyScalar(E * k('sun') * smooth(-0.045, 0.06, el));
     const tint = k3('sunTint', new Color()); sunC.multiply(tint);
-    const moonC = new Color(0.50, 0.66, 1.0).multiplyScalar(0.62 * gain * smooth(0.02, 0.25, mel) * smooth(0.0, -0.14, el));
+    const moonC = new Color(0.50, 0.66, 1.0).multiplyScalar(1.05 * gain * smooth(0.02, 0.25, mel) * smooth(0.0, -0.14, el));
     const useMoon = el < -0.03;
-    const L = (useMoon ? moonC : sunC).clone().multiplyScalar(w.sun);
+    const L = (useMoon ? moonC : sunC).clone().multiplyScalar(useMoon ? lerp(w.sun, 1, 0.45) : w.sun);
     this.lightDir.copy(useMoon ? this.moonDir : this.sunDir);
     if (this.lightDir.y < 0.035) { this.lightDir.y = 0.035; this.lightDir.normalize(); }
-    const over = w.over, od = day * 0.40 * w.dark * gain + 0.022 * w.dark * (1 - day);
+    const over = w.over, od = day * 0.40 * w.dark * gain + 0.045 * w.dark * (1 - day);
     s.overcast.set(od * 0.86, od * 0.95, od * 1.08, over);
     s.coverage = w.cov; s.cloudDensity = w.dens; s.stars = this.night * this.night * (1 - over) * 1.2;
     s.sunDisk.copy(sunC).multiplyScalar(9 * (1 - over)); s.moonDisk.setRGB(1.1, 1.12, 1.18).multiplyScalar(this.night * (1 - over) * 1.4);
     s.cloudDir.copy(this.lightDir); s.cloudSun.copy(useMoon ? moonC.multiplyScalar(0.5) : sunC).multiplyScalar(lerp(1, 0.25, over) * lerp(1, 0.58, smooth(0.1, 0.45, el)));
-    if (!useMoon && el < 0.05) s.cloudSun.add(new Color(1.0, 0.36, 0.14).multiplyScalar(0.9 * gain * smooth(-0.05, 0.03, el)));
+    if (!useMoon && el < 0.05) s.cloudSun.add(new Color(1.0, 0.46, 0.26).multiplyScalar(0.55 * gain * smooth(-0.05, 0.03, el)));
     this.sun.color.copy(L); const mx = Math.max(L.r, L.g, L.b, 1e-5); this.sun.color.multiplyScalar(1 / mx); this.sun.intensity = this.crypt ? 0 : mx;
     WFX.uWfxCloud.value.z = w.cov; WFX.uWfxCloud.value.w = (useMoon ? 0.45 : 0.72) * (1 - over);
     // ground bounce seen by the environment map
@@ -196,7 +196,7 @@ export class Atmosphere {
       WFX.uWfxAmbient.value.set(0.052, 0.088, 0.098, 1);
     } else {
       f.set(dens, k('fall') * (1 - 0.55 * smooth(1, 14, w.fog)), 0, 18);
-      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); WFX.uWfxAmbient.value.set(0.30 * du, 0.44 * du, 0.74 * du, 1);
+      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); const nu = this.night * lerp(0.55, 1, w.dark); WFX.uWfxAmbient.value.set(0.30 * du + 0.040 * nu, 0.44 * du + 0.068 * nu, 0.74 * du + 0.118 * nu, 1);
       m.set(k('mist') * 1e-3 * w.mist, k('mistFall'), 0.4, 0.75);
       WFX.uWfxFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uWfxFogAdd.value.setRGB(0, 0, 0);
       WFX.uWfxFogSun.value.copy(L).multiplyScalar(k('fogSun') * 0.55);

@@ -12,6 +12,8 @@ const scen = require(path.resolve(__dirname, 'scenarios.cjs'));
   const state = (f, a) => page.evaluate(`(${f})(window.__eldermere, ${JSON.stringify(a ?? null)})`);
   try {
     await page.addInitScript((q) => { if (!localStorage.getItem('eldermere.settings')) localStorage.setItem('eldermere.settings', JSON.stringify({ quality: q, showFps: true, renderScale: 0.75 })); }, process.env.Q || 'low');
+    // After a change of the packages Vite rebuilds them and the first page gets a 504: load it again.
+    let again = null; page.on('response', (r) => { if (r.status() === 504 && !again) again = setTimeout(() => { log('reload'); void page.reload({ waitUntil: 'commit' }); }, 4000); });
     await page.goto(base + '?debug', { waitUntil: 'commit' });
     await page.waitForFunction(() => document.documentElement.dataset.ready === 'true' || document.querySelector('.fatal'), null, { timeout: 280000 });
     log('ready'); await scen[process.argv[2]]({ page, shot, state, log, sleep: (ms) => page.waitForTimeout(ms) });

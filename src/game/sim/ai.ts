@@ -4,8 +4,10 @@ import type { MonsterAttackDef, MonsterDef } from '../../data/defs';
 import { monsterAttack, monsterDef } from '../../data/monsters';
 import { BOSS_INTRO, BOSS_PHASE, type Line } from '../../data/story/lines';
 import { addZone } from './areas';
-import { alive, cancelAttack, hostile, startAttack, wake } from './combat';
+import { T } from '../../data/defs';
+import { alive, cancelAttack, heal, hostile, startAttack, wake } from './combat';
 import { statsOf } from './loadout';
+import { surface } from './env';
 import { clamp, damp, turnTo, wrap, yawOf } from './math';
 import { spawnGroup } from './spawns';
 import type { Sim } from './sim';
@@ -67,9 +69,9 @@ function body(S: Sim, m: MonsterState, def: MonsterDef, dt: number): void {
   const r = Math.min(def.radius * 0.8, 0.7), tryMove = (ax: number, az: number): boolean => {
     const nx = m.x + ax, nz = m.z + az, g = S.env.floor(nx, nz, m.y + 0.2);
     if (g === null || g - m.y > 0.6 + l * 1.6 || m.y - g > 2.2) return false;
-    if (!def.swims && g < S.env.waterLevel - 0.95) return false;
+    if (!def.swims && g < surface(S.env, g) - 0.95) return false;
     if (!S.env.clear(m.x, m.y + 0.8, m.z, nx, Math.max(m.y, g) + 0.8, nz, r)) return false;
-    m.x = nx; m.z = nz; m.y = damp(m.y, def.swims ? Math.max(g, S.env.waterLevel - 1.1) : g, 18, dt); return true;
+    m.x = nx; m.z = nz; m.y = damp(m.y, def.swims ? Math.max(g, surface(S.env, g) - 1.1) : g, 18, dt); return true;
   };
   if (!tryMove(dx, dz) && !tryMove(dx, 0) && !tryMove(0, dz)) { M.stuck += dt; m.vx *= 0.5; m.vz *= 0.5; if (M.stuck > 0.4) { M.pathAt = 0; M.stuck = 0; } } else M.stuck = 0;
 }
@@ -78,7 +80,7 @@ function body(S: Sim, m: MonsterState, def: MonsterDef, dt: number): void {
 function perceive(S: Sim, m: MonsterState, def: MonsterDef): PlayerState | null {
   let best: PlayerState | null = null, bd = 1e9;
   for (const p of S.players) {
-    if (!alive(p) || p.inside !== m.inside || Math.abs(p.y - m.y) > 14 || (p.mem.untouchable ?? 0) > S.now) continue;
+    if (!alive(p) || p.inside !== m.inside || Math.abs(p.y - m.y) > 14 || (p.mem.untouchable ?? 0) > S.now || p.mem.away) continue;
     const d = d2(p, m); if (d > 40 || d > bd) continue;
     const noise = statsOf(p).noise * (has(p, 'stealth') ? 0.12 : 1), crouch = !!(p.mv & MV.crouching), v = Math.hypot(p.vx, p.vz);
     const sight = def.sight * noise * (crouch ? 0.55 : 1) * (isNight(S.s.hours) && !def.undead ? 0.8 : 1), hear = def.hearing * noise * (crouch ? 0.3 : v > 6 ? 1.45 : v > 0.5 ? 0.9 : 0.4);
@@ -92,7 +94,7 @@ function currentTarget(S: Sim, m: MonsterState): Unit | null {
   let best: Unit | null = null, bs = -1;
   for (const [id, th] of Object.entries(M.threat)) {
     const u = (S.s.players[id] ?? S.s.monsters[id]) as Unit | undefined;
-    if (!u || (isPlayer(u) ? !alive(u) || u.inside !== m.inside : u.mood === 'dead')) { delete M.threat[id]; continue; }
+    if (!u || (isPlayer(u) ? !alive(u) || !!u.mem.away || u.inside !== m.inside : u.mood === 'dead')) { delete M.threat[id]; continue; }
     if (has(u, 'stealth')) continue;
     const s = (th + 8) * (id === m.target ? 1.25 : 1) / (4 + d2(u, m));
     if (s > bs) { bs = s; best = u; }
@@ -201,7 +203,7 @@ function idle(S: Sim, m: MonsterState, def: MonsterDef, dt: number): void {
   if (!M.patrol || S.now > M.patrol.until) {
     const w = S.rng.range(0, Math.PI * 2), r = S.rng.range(1.5, def.brain === 'wolf' ? 11 : 5), x = M.home.x + Math.cos(w) * r, z = M.home.z + Math.sin(w) * r, y = S.env.floor(x, z, M.home.y + 1.5);
     M.patrol = { x, z, until: S.now + S.rng.range(5, 13) };
-    if (y === null || (!def.swims && y < S.env.waterLevel - 0.3)) { M.patrol.x = M.home.x; M.patrol.z = M.home.z; }
+    if (y === null || (!def.swims && y < surface(S.env, y) - 0.3)) { M.patrol.x = M.home.x; M.patrol.z = M.home.z; }
   }
   if (Math.hypot(M.patrol.x - m.x, M.patrol.z - m.z) > 0.8) goTo(S, m, def, M.patrol.x, M.patrol.z, M.home.y, def.speed * 0.8, dt);
 }
@@ -231,7 +233,7 @@ const BRAINS: Record<string, Brain> = {
     const f = m.mind.flags, d = d2(m, t), captain = m.def === 'maren';
     if (captain && m.phase === 1 && m.hp < m.hpMax * 0.5) {
       m.phase = 2; say(S, BOSS_PHASE['maren:2']); S.emit({ t: 'phase', id: m.id, phase: 2 }); addStatus(S, m, { id: 'enraged', dur: 999 }, m.id);
-      for (const q of spawnGroup(S, { id: 'm5_maren', spot: { place: 'banditCamp', dx: 0, dz: 0 }, radius: 8, level: Math.max(1, m.level - 1), units: [{ def: 'bandit', n: 2, perPlayer: 1 }], respawn: 0 })) { q.x = m.x + (q.id < m.id ? 3 : -3); q.z = m.z + 3; q.y = S.env.floor(q.x, q.z, m.y + 1) ?? m.y; q.target = t.id; q.mind.threat[t.id] = 5; }
+      for (const q of spawnGroup(S, { id: 'm5_maren', spot: { place: 'banditCamp', dx: 0, dz: 0 }, radius: 8, level: Math.max(1, m.level - 1), units: [{ def: 'bandit', n: 2, perPlayer: 1 }], respawn: 0 })) { q.x = m.x + (q.id < m.id ? 3 : -3); q.z = m.z + 3; q.y = S.env.floor(q.x, q.z, m.y + 1) ?? m.y; q.mind.home = { ...m.mind.home }; q.target = t.id; q.mind.threat[t.id] = 5; }
       return;
     }
     if (!captain && m.hp < m.hpMax * 0.5 && !f.called && d > 3) { f.called = 1; f.callAt = S.now + 1.2; S.emit({ t: 'horn', id: m.id }); }
@@ -256,7 +258,7 @@ const BRAINS: Record<string, Brain> = {
   /** Never hurries, never stops. What it catches it holds. */
   drowned(S, m, def, t, dt) {
     if ((m.mind.flags.holds ?? 0) > S.now && has(t, 'grabbed')) { face(m, def, t.x, t.z, dt); return; }
-    const wet = m.y < S.env.waterLevel - 0.2;
+    const wet = m.y < surface(S.env, m.y) - 0.2;
     brawl(S, m, def, t, { ring: 3.6, run: (d2(m, t) > 9 ? def.run : def.run * 0.72) * (wet ? 1.35 : 1) }, dt);
   },
   /** Advances behind the shield; the armour gives way once its balance is broken. */
@@ -292,6 +294,8 @@ const BRAINS: Record<string, Brain> = {
       const home = m.mind.home;
       for (const q of spawnGroup(S, { id: `${m.id}:adds`, spot: { place: 'crypt', dx: 0, dz: 0, marker: 'boss_king', alt: ['crypt_boss', 'boss_arena'], interior: true }, radius: 9, level: Math.max(1, m.level - 1), units: [{ def: next === 2 ? 'drowned' : 'drowned', n: 2, perPlayer: 1 }], respawn: 0 }, true)) { q.target = t.id; q.mind.threat[t.id] = 5; if (Math.hypot(q.x - home.x, q.z - home.z) > 25) { q.x = home.x + S.rng.range(-8, 8); q.z = home.z + S.rng.range(-8, 8); q.y = home.y; } }
       m.mind.cd.hands = S.now + 6; m.mind.cd.undertow = S.now + 9;
+      // The candles from the hall outside keep their promise: with every turn of the fight one of them flares up.
+      for (const q of S.players) if (alive(q) && q.inside === m.inside) { heal(S, q, q, q.hpMax * 0.45); S.emit({ t: 'info', to: q.id, text: next === 2 ? T('Odakint az egyik gyertyád fellobban. Valaki melletted áll.', 'Outside, one of your candles flares up. Someone stands beside you.') : T('Fellobban a második gyertya is. Az utolsó a tiéd.', 'The second candle flares up as well. The last one is yours.') }); }
       return;
     }
     // From the second phase on the hall itself is against you.

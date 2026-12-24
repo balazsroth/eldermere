@@ -2,7 +2,8 @@ import { CLASS_DEFS } from '../../data/classes';
 import { DOWNED_TIME, HOUR_SECONDS, isNight, RESPAWN_DELAY, REVIVE_TIME } from '../../data/balance';
 import { FLAG_PROPS } from '../../data/realm';
 import { spot } from '../../data/spots';
-import { alive, pvpOn } from './combat';
+import { alive, hostile, pvpOn } from './combat';
+import { T } from '../../data/defs';
 import { stepAuras } from './effects';
 import { resolveSpot } from './env';
 import { statsOf, weaponModels } from './loadout';
@@ -69,6 +70,8 @@ export function stepPlayers(S: Sim, dt: number): void {
 export function downPlayer(S: Sim, p: PlayerState, by: Id): void {
   p.hp = 0; p.statuses = []; p.dialogue = null; p.shop = null; p.lifeAt = S.now;
   const mates = S.players.some((q) => q !== p && alive(q)) && !S.s.arena.active;
+  // Nobody has to face the King for ever: after each defeat the village lights one more candle, and his blows weigh less.
+  if (S.monsters.some((m) => m.def === 'drownedKing' && hostile(m) && m.target)) p.mem.candles = Math.min(4, (p.mem.candles ?? 0) + 1);
   p.life = mates ? 'downed' : 'dead';
   if (!S.s.arena.active) { p.prog = { ...p.prog, deaths: p.prog.deaths + 1 }; p.rev++; }
   S.emit(p.life === 'downed' ? { t: 'downed', id: p.id } : { t: 'death', id: p.id, by });
@@ -86,11 +89,18 @@ export function revive(S: Sim, p: PlayerState, target: Id): void {
   q.mem.reviving = (last < S.now - 0.6 ? 0 : q.mem.reviving ?? 0) + dt * (p.prog.talents.c_notoday ? 2 : 1); q.mem.reviveAt = S.now; q.lifeAt += dt;
   if (q.mem.reviving >= REVIVE_TIME) revivePlayer(S, q, 0.45, p.id);
 }
+const CANDLE = [
+  T('Amíg nem voltál magadnál, valaki gyertyát gyújtott érted. A Király ütései ezután könnyebbek.', 'While you were out, someone lit a candle for you. The King’s blows will weigh less now.'),
+  T('Két gyertya ég érted odafent. Pipkin esküszik, hogy önköltségi áron adta őket.', 'Two candles burn for you up there. Pipkin swears he sold them at cost.'),
+  T('Három gyertya. Odile sosem imádkozik, ő állítólag csak a meleg miatt ül mellettük.', 'Three candles. Odile never prays; she claims to sit beside them for the warmth.'),
+  T('Négy gyertya, és több már nem fér az ablakba. Eldermere veled tart.', 'Four candles, and the window holds no more. Eldermere is with you.'),
+];
 export function respawnPlayer(S: Sim, p: PlayerState): void {
   if (alive(p) || S.s.arena.active || (p.life === 'dead' && S.now - p.lifeAt < RESPAWN_DELAY - 0.5)) return;
   p.life = 'alive'; p.lifeAt = S.now; p.hp = p.hpMax; p.res = CLASS_DEFS[p.classId].resource.start; p.combatUntil = -1; p.mem.untouchable = S.now + 3;
   const w = nearestWaystone(S, p);
   place(S, p, w.x, w.y, w.z, w.yaw, w.inside, true);
+  if ((p.mem.candles ?? 0) > (p.mem.candlesTold ?? 0)) { p.mem.candlesTold = p.mem.candles!; S.emit({ t: 'info', to: p.id, text: CANDLE[Math.min(CANDLE.length, p.mem.candles!) - 1]! }); }
   S.emit({ t: 'revived', id: p.id, by: null });
 }
 export function place(S: Sim, p: PlayerState, x: number, y: number, z: number, yaw: number, inside: boolean, fade: boolean): void {

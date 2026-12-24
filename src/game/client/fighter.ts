@@ -9,7 +9,7 @@ import type { ActionDef, ActionSlot, HitDef, MonsterAttackDef, ProjectileHit } f
 import { monsterAttack, monsterDef } from '../../data/monsters';
 import { actionFor, slotAction, statsOf, type Stats } from '../sim/loadout';
 import { clamp, damp, inCone, sweepCapsule, turnTo, wrap, yawOf } from '../sim/math';
-import type { SimEnv } from '../sim/env';
+import { surface, type SimEnv } from '../sim/env';
 import { strikesAt } from '../sim/combat';
 import { has, helpless, rooted } from '../sim/status';
 import type { Aim, AttackState, HitPart, Id, PlayerState, Resolve, SimEvent } from '../sim/types';
@@ -264,7 +264,7 @@ export class Fighter {
       if (!this.env.clear(best.x, y + 1, best.z, x, y + 1, z, 0.3)) break;
       if (f === null) continue;
       // Small gaps can be crossed, walls and cliffs cannot.
-      if (f > y + 0.9 || f < this.env.waterLevel - 1.2) break;
+      if (f > y + 0.9 || f < surface(this.env, f) - 1.2) break;
       if (y - f > 5) continue;
       best = { x, y: f, z }; y = f;
     }

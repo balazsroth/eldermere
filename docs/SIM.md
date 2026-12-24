@@ -85,6 +85,8 @@ So dodging feels the same for a guest as for the host, and delay only shows in n
 
 **A blow of a monster.** `attack{a}` announces it (wind-up, telegraph); `lock` fixes its final place; the strike happens at `hitAt`. Projectiles come as `fire{shots}` and every client flies them itself. Each client checks its own character and sends `resolve`. If a client stays silent, the host decides 0.34 s after `endAt`: a guest with more than about 300 ms of delay would start to lose strikes it dodged (raise `GRACE` in `combat.ts` then).
 
+**Absent players.** `{ t: 'away', id, on }` takes a character out of the world's reach without removing it: no monster chooses it, nothing wounds it, the arena counts it as fallen. The game uses it for staged scenes (`src/game/client/interlude.ts`); the host can use it for a guest whose line went quiet.
+
 **Between players** the attacker's client reports the contact and the host decides from the victim's flags (`mv` guarding/dodging). Friendly fire exists only while `arena.active`.
 
 ## Time
@@ -103,7 +105,7 @@ A hidden tab gets no animation frames. While `NetApi.active` is true a worker ke
 
 ## Arena
 
-`{ t: 'arena', op: 'start', mode: 'teams' | 'ffa' }` needs two players; teams via `{ t: 'team', id, team }` before that. Best of five with countdown, normalised level and gear, separate damage factors (`ARENA` in `src/data/balance.ts`); everybody returns to their earlier place afterwards. State in `state.arena`, announcements as `arena` events; the session already feeds score, countdown and result screens. `ArenaResult` calls `leaveRoom` ("back to the world") or navigates to the lobby ("again").
+`{ t: 'arena', op: 'start', mode: 'teams' | 'ffa' }` needs two players; teams via `{ t: 'team', id, team }` before that. Best of five with countdown, normalised level and gear, separate damage factors (`ARENA` in `src/data/balance.ts`); everybody returns to their earlier place afterwards. State in `state.arena`, announcements as `arena` events; after the last round the result stays for `ARENA.resultTime` (12 s) before the match dissolves. Who has fallen watches the others (attack key: next one); the session already feeds score, countdown and result screens. `ArenaResult` calls `leaveRoom` ("back to the world") or navigates to the lobby ("again").
 
 ## Determinism
 
