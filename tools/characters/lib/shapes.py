@@ -6,6 +6,7 @@ from mathutils.bvhtree import BVHTree
 import garment as G
 from garment import ray_out, circ, spline, frames, hull_radius, grid_normals, B
 import texkit
+from memo import memo
 
 
 def bvh_of(body, grids, with_body=True):
@@ -72,6 +73,7 @@ def pouch(w=.095, h=.11, d=.05, nu=48, nv=40):
     return P
 
 
+@memo
 def boot(body, side, top=1.35, nu=48, rows=(30, 16, 22), offset=.006, sole=.014, cuff=0., toe=.012, calf_smooth=2.0):
     """Leather boot upper from the calf over the heel to the toe. Column 0 runs down the heel and along the sole."""
     s = '_' + side; J = body.J; bv = body.bvh(body.faces_of(G.LEG(side), .3)); W = body.W

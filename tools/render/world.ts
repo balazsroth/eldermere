@@ -6,6 +6,7 @@ import { createVfx } from '../../src/render/vfx';
 import { createWorld } from '../../src/world/index';
 
 const p = new URLSearchParams(location.search), q = { ...QUALITY[(p.get('q') ?? 'high') as QualityLevel] };
+q.shadowCascades = Number(p.get('cascades') ?? 4); // src/world needs 4 at the moment
 if (p.has('pr')) q.pixelRatio = Number(p.get('pr'));
 const render = createRender(document.getElementById('c') as HTMLCanvasElement, q); render.setRenderScale(1);
 const world = createWorld(render, q); await world.load(() => {});

@@ -39,7 +39,7 @@ export function hook(m: Material, fx: FxUniforms, key: string, o: { uniforms?: R
 }
 /** Depth material that respects dissolve and stealth (for shadows) */
 export function depthFor(fx: FxUniforms, map: Texture | null, alphaTest: number): MeshDepthMaterial {
-  const d = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: map ?? undefined, alphaTest });
+  const d = new MeshDepthMaterial(map ? { depthPacking: RGBADepthPacking, map, alphaTest } : { depthPacking: RGBADepthPacking });
   d.onBeforeCompile = (s: Shader) => {
     Object.assign(s.uniforms, fx); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBindPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindPos=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uDissolve,uStealth;varying vec3 vBindPos;${NOISE}`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\nif(uStealth>.6)discard;if(uDissolve>0.&&enoise(vBindPos*9.)*.65+enoise(vBindPos*27.)*.35-uDissolve*1.08+.04<0.)discard;`);
@@ -125,7 +125,7 @@ export function outfitMaterial(t: OutfitTex, dyeA: Color, dyeB: Color, emissive:
       .replace('#include <map_fragment>', `#include <map_fragment>
 	vec3 oM=texture2D(tMask,vMapUv).rgb;{float sum=max(oM.r+oM.g,1e-3);vec3 dye=(uDyeA*oM.r+uDyeB*oM.g)/sum;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*4.6*dye,clamp(sum,0.,1.));}`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\ngCloth=smoothstep(.62,.85,roughnessFactor)*(1.-metalnessFactor);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uEmi*oM.b*uGlow;'),
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uEmi*smoothstep(.18,.95,oM.b)*uGlow;'),
   });
   return m;
 }

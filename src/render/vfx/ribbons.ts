@@ -9,7 +9,7 @@ export type RibbonKind = keyof typeof KIND;
 
 const VERT = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D;
-uniform mat4 viewMatrix, projectionMatrix;
+uniform mat4 viewMatrix, projectionMatrix; uniform vec2 uVfxResolution;
 in vec4 aPos; in vec4 aTan; in vec4 aUv; in vec4 aCol;
 out vec4 vUv; out vec4 vCol; out float vW;
 void main() {
@@ -17,8 +17,8 @@ void main() {
   vec3 t = mat3(viewMatrix) * aTan.xyz;
   if (aPos.w != 0.0) {
     vec3 s = cross(t, normalize(mv.xyz)); float l = length(s);
-    // Keep thin arcs at least a pixel or so wide at a distance.
-    float w = aPos.w; mv.xyz += (l > 1e-4 ? s / l : vec3(1.0, 0.0, 0.0)) * sign(w) * max(abs(w), -mv.z * 0.0011);
+    // Keep thin arcs a few pixels wide at a distance, whatever the resolution of the effect buffer.
+    float w = aPos.w; mv.xyz += (l > 1e-4 ? s / l : vec3(1.0, 0.0, 0.0)) * sign(w) * max(abs(w), -mv.z * 3.0 / (projectionMatrix[1][1] * uVfxResolution.y));
   }
   vUv = aUv; vCol = aCol; vW = aTan.w; gl_Position = projectionMatrix * mv;
 }`;
@@ -31,13 +31,13 @@ ${COMMON}
 void main() {
   // u: 0 at the head, 1 at the tail. v: -1..1 across. vUv.z: length in metres from a fixed origin. vUv.w: kind + ramp * 8.
   float u = vUv.x, v = vUv.y, kind = mod(vUv.w, 8.0), row = floor(vUv.w / 8.0 + 0.01);
-  float a = vCol.a, h = 0.0, body = 0.0, e = 1.0 - abs(v);
+  float a = vCol.a, h = 0.0, body = 0.0, e = 1.0 - abs(v), px = max(fwidth(v), 1e-4);  // px: one pixel in units of v; no line gets thinner
   if (kind < 0.5) { h = pow(e, 1.6) * 0.75 + pow(e, 7.0) * 0.3; h *= 1.0 - u * 0.45; }
   else if (kind < 1.5) {
     float n = texture(tNoise, vec2(vUv.z * 0.22 - uClock * 0.9, v * 0.22 + vW)).r * 0.6 + texture(tNoise, vec2(vUv.z * 0.55 - uClock * 1.7, v * 0.5 - vW)).g * 0.4;
     float shape = smoothstep(0.0, 0.75, e + (n - 0.62) * (0.7 + u * 1.3) - u * 0.25);
     h = shape * (0.42 + 0.55 * n) * (1.0 - u * 0.55) + pow(e, 5.0) * (1.0 - u) * 0.3; body = shape * 0.35;
-  } else if (kind < 2.5) { h = exp(-v * v * 190.0) * 1.05 + exp(-abs(v) * 8.5) * 0.36; h *= smoothstep(1.0, 0.75, abs(v)); }
+  } else if (kind < 2.5) { float k = min(13.8, 1.1 / px); h = exp(-v * v * k * k) * (0.55 + 0.5 * k / 13.8) + exp(-abs(v) * 8.5) * 0.36; h *= smoothstep(1.0, 0.75, abs(v)); }
   else if (kind < 3.5) {
     // v = 1 at the cutting edge
     float k = v * 0.5 + 0.5, n = texture(tNoise, vec2(u * 0.55, k * 1.6 + vW)).g;
@@ -45,7 +45,7 @@ void main() {
     h = (pow(k, 7.0) * 0.62 + pow(k, 2.0) * 0.3 * (0.45 + 0.8 * n)) * sweep * smoothstep(1.0, 0.965, k); body = pow(k, 1.6) * sweep * 0.12;
   } else if (kind < 4.5) {
     float n = texture(tNoise, vec2(vUv.z * 0.35 - uClock * 1.4, vW)).r - 0.5, m = texture(tNoise, vec2(vUv.z * 0.3 + uClock * 0.9, vW + 0.37)).r - 0.5;
-    h = exp(-pow((v - n * 1.1) * 7.0, 2.0)) * 0.72 + exp(-pow((v + m * 1.2) * 9.0, 2.0)) * 0.6 + exp(-v * v * 5.0) * 0.26; h *= smoothstep(1.0, 0.7, abs(v));
+    h = exp(-pow((v - n * 1.1) * min(7.0, 1.1 / px), 2.0)) * 0.72 + exp(-pow((v + m * 1.2) * min(9.0, 1.1 / px), 2.0)) * 0.6 + exp(-v * v * 5.0) * 0.26; h *= smoothstep(1.0, 0.7, abs(v));
   } else { h = 0.0; body = pow(e, 1.5) * 0.5; }
   float z = fragZ(), soft = softDepth(z, 0.12), f = a * soft;
   if (f < 0.003) discard;

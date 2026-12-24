@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Eldermere audio harness</title></head>
+<body>
+<p>Test harness for src/audio (dev server only).</p>
+<script type="module">
+  import { Vector3 } from 'three';
+  import * as A from '/src/audio/index.ts';
+  const audio = A.createAudio({ base: '/assets/audio/' });
+  Object.assign(window, { A, audio, Vector3, ready: true });
+</script>
+</body></html>

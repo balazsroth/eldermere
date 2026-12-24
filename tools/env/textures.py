@@ -34,7 +34,9 @@ def load(p, size, gray=False):
 blur = lambda a, s: nd.gaussian_filter(a, (s, s, 0) if a.ndim == 3 else s, mode='wrap')
 lum = lambda a: a @ np.array([.2126, .7152, .0722], np.float32)
 
-def grade(a, sat=1, mean=None, k=1., contrast=1, flat=0, gamma=1):
+def grade(a, sat=1, mean=None, k=1., contrast=1, flat=0, gamma=1, rows=0):
+    if rows:                                            # even out horizontal bands, so storeys do not repeat them
+        r = nd.gaussian_filter1d(a.mean(1), a.shape[0] / 90, axis=0, mode='wrap'); a = a * (1 + rows * (r.mean(0) / np.maximum(r, .02) - 1))[:, None]
     if flat:                                            # remove low-frequency blotches that reveal tiling
         lo = blur(a, a.shape[0] / 14); a = a + flat * (lo.mean((0, 1)) - lo)
     if gamma != 1: a = np.clip(a, 0, 1) ** gamma
@@ -84,7 +86,7 @@ TERRAIN = {
  'snow':   ('ph:snow_02', 1024, 3.0, dict(sat=.5, mean=(214, 218, 226), k=1, contrast=.6, flat=.9), {}),
 }
 MATERIALS = {
- 'castle_wall':  ('fort:wall', 2048, 6.0, dict(sat=.72, mean=(122, 118, 108), k=.7, contrast=1.05), {}),
+ 'castle_wall':  ('fort:wall', 2048, 6.0, dict(sat=.72, mean=(122, 118, 108), k=.7, contrast=1.05, rows=.85), {}),
  'castle_trim':  ('fort:trim', 2048, 2.7, dict(sat=.66, mean=(120, 116, 105), k=.7, contrast=1.05), {}),
  'castle_plaster': ('fort:plaster', 1024, 4.0, dict(sat=.8), {}),
  'ashlar':       ('ph:medieval_blocks_03', 1024, 2.0, dict(sat=.5, mean=(122, 118, 109), k=1, contrast=1.1, flat=.3), {}),
@@ -94,7 +96,7 @@ MATERIALS = {
  'timber':       ('ph:rough_wood', 1024, 0.75, dict(sat=1.1, mean=(88, 70, 54), k=1, contrast=1.1, flat=.5), {}),
  'planks':       ('ph:brown_planks_03', 1024, 1.2, dict(sat=1.2, mean=(110, 92, 74), k=1, contrast=1.05), {}),
  'shingle':      ('ph:roof_slates_02', 1024, 3.0, dict(sat=1.1, mean=(112, 98, 82), k=1, contrast=1.15, flat=.5), {}),
- 'slate':        ('ph:roof_slates_03', 1024, 3.0, dict(sat=1.1, mean=(80, 88, 98), k=1, contrast=1.2, flat=.4), {}),
+ 'slate':        ('ph:roof_slates_03', 1024, 3.0, dict(sat=1.1, mean=(84, 88, 93), k=1, contrast=1.2, flat=.4, rows=1), {}),
  'slate_scale':  ('acg:RoofingTiles001', 1024, 1.6, dict(sat=.9, mean=(76, 84, 94), k=1, contrast=.8), {}),
  'thatch':       ('ph:thatch_roof_angled', 1024, 0.8, dict(sat=1.3, mean=(128, 112, 80), k=1), {}),
  'elven_stone':  ('ph:white_sandstone_blocks_02', 1024, 2.0, dict(sat=.55, mean=(166, 166, 154), k=1, contrast=1.1, flat=.3), {}),

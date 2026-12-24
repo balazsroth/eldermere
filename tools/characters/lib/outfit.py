@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from PIL import Image
-import garment as G, texkit, races, mh
+import garment as G, texkit, races, mh, skel
 from texkit import Canvas
 import bpy
 from mathutils import Vector
@@ -194,7 +194,7 @@ class Outfit:
         idx = distance_transform_edt(~filled, return_distances=False, return_indices=True)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         def save(a, n, q): Image.fromarray((np.clip(a[idx[0], idx[1]], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}_{n}.webp', quality=q, method=6)
-        save(alb, 'albedo', quality); save(nor * .5 + .5, 'normal', min(95, quality + 4)); save(arm, 'arm', quality); save(msk, 'mask', quality)
+        save(alb, 'albedo', quality); save(nor * .5 + .5, 'normal', min(95, quality + 4)); save(arm, 'arm', quality); save(msk, 'mask', 95)
         if verbose: print(s.name, 'baked', round(time.time() - t0, 1), 's, density', round(s.dens), 'px/m', [round(os.path.getsize(f'{out}_{n}.webp') / 1024) for n in ('albedo', 'normal', 'arm', 'mask')], 'KB')
 
     # -------------------------------------------------------------- meshes
@@ -252,7 +252,7 @@ class Outfit:
                     if (fn * gn2.reshape(-1, 3)[t[:, 0]]).sum() < 0: t = t[:, ::-1]
                     t = t[ar > 1e-10]
                     pos.append(fl); nor.append(gn2.reshape(-1, 3)); uv.append(UV2.reshape(-1, 2)); wt.append(ww2.reshape(-1, ww2.shape[-1])); ind.append(t + n); n += len(fl)
-            P, N, U, W, I = map(np.concatenate, (pos, nor, uv, wt, ind)); J, W4 = top4(W)
+            P, N, U, W, I = map(np.concatenate, (pos, nor, uv, wt, ind)); W = skel.split_twist(P, W, body.J); J, W4 = top4(W)
             out.append(dict(position=P.astype(np.float32), normal=N.astype(np.float32), uv=U.astype(np.float32), joints=J, weights=W4, index=I.astype(np.uint32)))
         ch = [dict(name=c.name, parent=c.parent, closed=c.closed, segs=c.segs, stiff=c.stiff, radius=c.radius, collide=c.collide, joints=(c.joints if same else warp(c.joints)).round(5).tolist()) for c in s.chains]
         return out, ch, names

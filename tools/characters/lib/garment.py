@@ -11,6 +11,7 @@ import bpy  # makes mathutils importable
 from mathutils.bvhtree import BVHTree
 import mh, races
 from races import BONES
+from memo import memo
 
 B = {b: i for i, b in enumerate(BONES)}
 NB = 13380
@@ -25,6 +26,8 @@ class Body:
         h, t = races.heads_tails(v)
         self.J = {b: h[i] for b, i in B.items()}; self.T = {b: t[i] for b, i in B.items()}
         self.height = v[:NB, 1].max()
+
+    def memo_key(self): return self.v[::7]
 
     def bvh(self, faces, v=None):
         v = self.v if v is None else v
@@ -97,6 +100,8 @@ class Sdf:
         sd = np.where(dd >= 0, 1, -1) * d[:, 0]
         self.g = sd.reshape(self.dim); self.grad = np.stack(np.gradient(self.g, h), -1)
 
+    def memo_key(self): return (self.g[::2, ::2, ::2], self.lo, self.h)
+
     def __call__(self, P):
         c = ((P - self.lo) / self.h).reshape(-1, 3).T
         d = map_coordinates(self.g, c, order=1, mode='nearest')
@@ -130,6 +135,7 @@ def circ(n, start=np.pi):
     return start + np.arange(n) / n * 2 * np.pi
 
 
+@memo
 def loft_torso(body, y_bottom, nu=96, nv=100, neck=62, offset=.012, smooth=(2, 3), bottom_scale=None, ease=0.0):
     """Tube from the neck over the shoulders and down to y_bottom. Column 0 at the back, front at nu/2."""
     J = body.J; H = body.height / 1.8
@@ -200,6 +206,7 @@ def loft_path(bvh, path, ref, nu=40, offset=.008, smooth=(1.5, 2), minr=.01, far
     return P
 
 
+@memo
 def cloth(P0, closed, pin, sdf, rest=None, stretch_u=None, steps=200, iters=10, g=9.0, thick=.006, friction=.4, bend=.15, dt=1 / 60, damping=.985, bias=None, seed=3, noise=.0015):
     """Position based cloth on a grid. pin: bool or 0..1 per vertex. rest: grid whose edge lengths are the rest lengths.
     stretch_u: per row (or per vertex) factor on the horizontal rest lengths: > 1 adds fabric and makes folds."""
@@ -311,6 +318,7 @@ def hull_radius(R, th):
     return q.min(1)
 
 
+@memo
 def body_tube(body, y_top, y_bottom, nu, nv, offset=.02, flare=0., hull=True, smooth=3, cx=None, power=1.):
     """Simple horizontal ring tube (skirts, waist pieces). flare: extra radius at the bottom in metres."""
     th = circ(nu); ys = np.linspace(y_top, y_bottom, nv); J = body.J; H = body.height / 1.8; P = []
@@ -351,6 +359,7 @@ ARM = lambda s: [b + '_' + s for b in ('upperarm', 'lowerarm', 'hand', 'thumb_01
 LEG = lambda s: [b + '_' + s for b in ('thigh', 'calf', 'foot', 'ball')]
 
 
+@memo
 def sleeve(body, side, t0=0., t1=2., nu=64, nv=64, offset=.012, flare=None):
     """Tube along the arm, column 0 below/inside. flare: function t -> extra radius"""
     path = arm_path(body, side, t0, t1, nv); bv = body.bvh(body.faces_of(ARM(side), .35))

@@ -28,6 +28,7 @@ export class WorldSunShadow extends LightShadow<OrthographicCamera> {
     this.mapSize.set(size, size);
     const self = this as unknown as { _viewportCount: number; _frameExtents: { set(x: number, y: number): void }; _viewports: Vector4[] };
     self._viewportCount = cascades;
+    Object.defineProperty(this, 'autoUpdate', { get: () => { this.pass = true; return true; }, set: () => undefined });
     const cols = cascades > 1 ? 2 : 1, rows = cascades > 2 ? 2 : 1;
     self._frameExtents.set(cols, rows);
     self._viewports = [];
@@ -37,6 +38,9 @@ export class WorldSunShadow extends LightShadow<OrthographicCamera> {
       self._viewports.push(new Vector4(i % 2, Math.floor(i / 2), 1, 1));
     }
   }
+  // the shader always declares four matrices; only the shadow pass (which reads autoUpdate first) sees the real count
+  private pass = false;
+  getViewportCount(): number { const n = this.pass ? this.cascades : C; this.pass = false; return n; }
   getCamera(i = 0): OrthographicCamera { this.camera.layers.mask = 1 | (1 << (SHADOW_LAYER + i)); return this.cams[i]; }
   getMatrix(i = 0): Matrix4 { return this.mats[i]; }
   getFrustum(i = 0): Frustum { return this.frustums[i]; }

@@ -21,7 +21,7 @@ def gothic(x, y):
     n, m = 6, 4; u, v = x * n, y * m; a, b = np.floor(u), np.floor(v); fu, fv = u - a, v - b; d = np.minimum(np.minimum(fu, 1 - fu) / n, np.minimum(fv, 1 - fv) / m)
     cx, cy = np.round(u), np.round(v); e = np.abs(u - cx) / n * 1.35 + np.abs(v - cy) / m * .8; R = .062; ins = e < R; dd = np.abs(e - R); d2 = np.where(ins, dd, np.minimum(d, dd)); return np.where(ins, cx % n + 20, a % n), np.where(ins, cy % m + 30, b % m), d2
 def gw(q, x, y):
-    c = np.where(q[..., :1] < .16, np.array([.25, .42, .85]), np.where(q[..., :1] < .3, np.array([.85, .22, .14]), np.where(q[..., :1] < .42, np.array([.25, .6, .35]), np.array([1., .70, .33])))); return c * (.55 + .45 * q[..., 3:4])
+    c = np.where(q[..., :1] < .07, np.array([.25, .42, .85]), np.where(q[..., :1] < .13, np.array([.85, .22, .14]), np.where(q[..., :1] < .19, np.array([.25, .6, .35]), np.array([1., .70, .33])))); return c * (.55 + .45 * q[..., 3:4])
 glass('gothic_glass', 512, gothic, .0085, (.10, .125, .15), gw)
 # banner, 1:2, drawn at 2x
 W, H = 1024, 2048; im = Image.new('RGB', (W, H), (24, 62, 74)); d = ImageDraw.Draw(im); G, G2, SV = (196, 158, 84), (150, 116, 56), (206, 210, 204)

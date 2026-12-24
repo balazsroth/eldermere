@@ -12,6 +12,8 @@ export interface SimEnv {
   clear(ax: number, ay: number, az: number, bx: number, by: number, bz: number, radius: number): boolean;
   /** Free line between two points. */
   sight(ax: number, ay: number, az: number, bx: number, by: number, bz: number): boolean;
+  /** Fraction 0..1 of the way from a to b that is free of ground and walls; 1 = nothing in between. Used by projectiles. */
+  ray(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number;
   marker(id: string): WorldMarker | null;
 }
 

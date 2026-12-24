@@ -9,10 +9,10 @@ const q = new Float32Array(16), t3 = new Float32Array(3);
 
 export class ClothSet {
   readonly bones: number; private readonly n: number; private readonly s: number; private readonly bind: Arr; private readonly len: Arr; private readonly pos: Arr; private readonly prev: Arr; private readonly rest: Arr; private fresh = true;
-  private readonly side: Arr;
+  private readonly side: Arr; private readonly out: Arr;
   constructor(readonly info: ChainInfo, readonly parent: number, readonly first: number) {
     this.n = info.joints.length; this.s = info.segs + 1; this.bones = this.n * info.segs; const N = this.n * this.s;
-    this.bind = new Float32Array(N * 3); this.len = new Float32Array(N); this.pos = new Float32Array(N * 3); this.prev = new Float32Array(N * 3); this.rest = new Float32Array(N * 3); this.side = new Float32Array(N);
+    this.bind = new Float32Array(N * 3); this.len = new Float32Array(N); this.pos = new Float32Array(N * 3); this.prev = new Float32Array(N * 3); this.rest = new Float32Array(N * 3); this.side = new Float32Array(N); this.out = new Float32Array(N * 2);
     info.joints.forEach((c, i) => c.forEach((j, k) => this.bind.set(j, (i * this.s + k) * 3)));
     for (let c = 0; c < this.n; c++) for (let k = 0; k < this.s; k++) {
       const i = c * this.s + k, d = (a: number, b: number) => Math.hypot(this.bind[a * 3] - this.bind[b * 3], this.bind[a * 3 + 1] - this.bind[b * 3 + 1], this.bind[a * 3 + 2] - this.bind[b * 3 + 2]);
@@ -22,11 +22,16 @@ export class ClothSet {
   reset() { this.fresh = true; }
   /** S: skin rotations, P: joint positions, bind: bind joints, m: root world matrix, caps: collision capsules (character space joints) */
   update(dt: number, S: Arr, P: Arr, bindJ: Arr, m: Matrix4, caps: Capsule[], wind: number, simulate: boolean, height: number): void {
-    const e = m.elements, { pos, prev, rest, bind, s, n } = this, pb = this.parent, N = n * s;
+    const e = m.elements, { pos, prev, rest, bind, s, n, out, info } = this, pb = this.parent, N = n * s;
     // rest shape carried by the parent bone, in world space
     for (let i = 0; i < N; i++) {
       qRot(t3, 0, S, pb * 4, bind[i * 3] - bindJ[pb * 3], bind[i * 3 + 1] - bindJ[pb * 3 + 1], bind[i * 3 + 2] - bindJ[pb * 3 + 2]); const x = t3[0] + P[pb * 3], y = t3[1] + P[pb * 3 + 1], z = t3[2] + P[pb * 3 + 2];
       rest[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; rest[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; rest[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
+    // outward direction of every particle: cloth is always pushed away from the middle of the garment, never through a leg
+    if (info.closed && simulate) for (let k = 0; k < s; k++) {
+      let cx = 0, cz = 0; for (let c = 0; c < n; c++) { cx += rest[(c * s + k) * 3] / n; cz += rest[(c * s + k) * 3 + 2] / n; }
+      for (let c = 0; c < n; c++) { const i = c * s + k, x = rest[i * 3] - cx, z = rest[i * 3 + 2] - cz, l = Math.hypot(x, z) || 1; out[i * 2] = x / l; out[i * 2 + 1] = z / l; }
     }
     if (this.fresh || !simulate || Math.hypot(rest[0] - pos[0], rest[1] - pos[1], rest[2] - pos[2]) > 1.5) { pos.set(rest); prev.set(rest); this.fresh = !simulate; }
     if (simulate) {
@@ -44,7 +49,9 @@ export class ClothSet {
             const bx = e[0] * P[B] + e[4] * P[B + 1] + e[8] * P[B + 2] + e[12] - ax, by = e[1] * P[B] + e[5] * P[B + 1] + e[9] * P[B + 2] + e[13] - ay, bz = e[2] * P[B] + e[6] * P[B + 1] + e[10] * P[B + 2] + e[14] - az, L = bx * bx + by * by + bz * bz, R = cp.r + this.info.radius;
             for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
               const i = (c * s + k) * 3; let t = ((pos[i] - ax) * bx + (pos[i + 1] - ay) * by + (pos[i + 2] - az) * bz) / L; t = t < 0 ? 0 : t > 1.12 ? 1.12 : t; const dx = pos[i] - ax - bx * t, dy = pos[i + 1] - ay - by * t, dz = pos[i + 2] - az - bz * t, d = Math.hypot(dx, dy, dz);
-              if (d < R && d > 1e-5) { const f = (R - d) / d; pos[i] += dx * f; pos[i + 1] += dy * f * 0.3; pos[i + 2] += dz * f; }
+              if (d >= R) continue;
+              if (info.closed) { const o = (c * s + k) * 2, ox = out[o], oz = out[o + 1], b = dx * ox + dz * oz, q = b * b - (dx * dx + dy * dy + dz * dz) + R * R, m2 = q > 0 ? Math.min(-b + Math.sqrt(q), R * 2) : 0; pos[i] += ox * m2; pos[i + 2] += oz * m2; }
+              else if (d > 1e-5) { const f = (R - d) / d; pos[i] += dx * f; pos[i + 1] += dy * f * 0.3; pos[i + 2] += dz * f; }
             }
           }
           // neighbouring chains keep their distance so the cloth neither tears nor bunches

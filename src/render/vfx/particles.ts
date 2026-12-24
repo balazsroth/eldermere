@@ -91,7 +91,7 @@ void main() {
     mv.xy += mat2(c, s, -s, c) * q * size * 0.5;
   }
   gl_Position = projectionMatrix * mv;
-  float near = smoothstep(0.25, 1.1, -mv.z);
+  float near = stretch != 0.0 ? smoothstep(0.6, 2.4, -mv.z) : smoothstep(0.25, 1.1, -mv.z);
   vTint = vec4(aTint.rgb, fade * near);
   vParam = vec4(aLook.z, aLook.w, aLook2.x, blend);
   vIds = ivec3(layer, int(aLook.y + 0.5), id == 0 ? 1 : 0);

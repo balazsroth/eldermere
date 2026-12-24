@@ -1,0 +1,220 @@
+/** Humanoid character view: body, outfit, hair, weapons, animation, cloth and state effects. */
+import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Object3D, Quaternion, Vector3, type Material, type MeshStandardMaterial, type SkinnedMesh } from 'three';
+import type { AnimName, Appearance, CharacterView, ClassId, LocomotionState, PlayOpts, SocketName, WeaponModelId } from '../core/contracts';
+import { Animator, type Stance } from './anim';
+import { type Capsule, ClothSet } from './cloth';
+import { type Anims, type Manifest, type OutfitInfo, type Rig, cached, loadGeometries, loadTexture, mergeGeometries } from './data';
+import { type FxUniforms, depthFor, eyeMaterial, hairMaterial, makeFx, outfitMaterial, skinMaterial } from './materials';
+import { BI, NB, NT, solve, solveFrom } from './pose';
+import { type Arr, clamp, compose, damp, qAxis, qBetween, qBlend, qMul, qMulInvA, qNorm, qRot } from './quat';
+import { DirectSkeleton, skinned } from './skeleton';
+import { REST, Weapon } from './weapons';
+
+export interface HumanSpec { race: string; body: 'm' | 'f'; face: number; skin: number; hair: number; hairColor: number; beard: number; eyes: number; dye: number; outfit: string; scale?: number; stance?: Stance; idle?: string; eyeGlow?: number; age?: number }
+
+const t4 = new Float32Array(16), t3 = new Float32Array(6), vA = new Vector3(), vB = new Vector3(), qA = new Quaternion(), mA = new Matrix4();
+const hex = (s: string) => new Color(s);
+
+/** Rotates bone b (its local value) by a world-space quaternion t4[at..], given the parent's world rotation */
+function worldTurn(q: Arr, W: Arr, parents: number[], b: number, at: number) {
+  const p = parents[b]; qMulInvA(t4, 8, W, p * 4, t4, at); qMul(t4, 8, t4, 8, W, p * 4); qMul(t4, 8, t4, 8, q, b * 4); q[b * 4] = t4[8]; q[b * 4 + 1] = t4[9]; q[b * 4 + 2] = t4[10]; q[b * 4 + 3] = t4[11]; qNorm(q, b * 4);
+}
+
+/** Moves hair modelled on the reference head to another skull */
+function warpHair(g: BufferGeometry, a: number[] | undefined): BufferGeometry {
+  const o = g.clone(), p = o.getAttribute('position') as BufferAttribute, n = p.count, d = p.array as Float32Array;
+  if (a) for (let i = 0; i < n; i++) { const x = d[i * 3], y = d[i * 3 + 1], z = d[i * 3 + 2]; for (let k = 0; k < 3; k++) d[i * 3 + k] = a[k * 4] * x + a[k * 4 + 1] * y + a[k * 4 + 2] * z + a[k * 4 + 3]; }
+  if (!o.getAttribute('skinIndex')) { const j = new Uint8Array(n * 4), w = new Float32Array(n * 4); for (let i = 0; i < n; i++) { j[i * 4] = BI.head; w[i * 4] = 1; } o.setAttribute('skinIndex', new BufferAttribute(j, 4)); o.setAttribute('skinWeight', new BufferAttribute(w, 4)); }
+  o.computeBoundingSphere(); return o;
+}
+
+export class Human implements CharacterView {
+  readonly root = new Group(); height = 1.8;
+  readonly fx: FxUniforms = makeFx(); protected anim!: Animator; protected rig!: Rig;
+  private parents!: number[]; private off!: Arr; private align!: Arr; private bind!: Arr;
+  private readonly q = new Float32Array(NB * 4); private readonly W = new Float32Array(NB * 4); private readonly P = new Float32Array(NB * 3); private readonly S = new Float32Array((NB + NT) * 4);
+  private skel!: DirectSkeleton; private cloths: ClothSet[] = []; private caps: Capsule[] = [];
+  private lods: SkinnedMesh[][] = [[], [], []]; private lod = 0; private readonly sockets = {} as Record<SocketName, Object3D>;
+  private main: Weapon | null = null; private offW: Weapon | null = null; private pair: Weapon | null = null; private drawn = true; private wanted: [WeaponModelId, WeaponModelId] = ['none', 'none']; private wantKey = 0;
+  private look: Vector3 | null = null; private lookYaw = 0; private lookPitch = 0; private lookW = 0; private blinkT = 2 + Math.random() * 3; private talkT = 0; private time = Math.random() * 20;
+  private skipped = 0; private frame = Math.floor(Math.random() * 8); private grip = new Float32Array(2); private ankleRest = 0; private ballRest = 0; private morphs: SkinnedMesh[] = []; private spec!: HumanSpec; private disposed = false; private scale = 1;
+  protected readonly gripQ = { R: new Quaternion(), L: new Quaternion(), Rp: new Vector3(), Lp: new Vector3() };
+  private own: Material[] = [];
+
+  constructor(protected readonly m: Manifest, protected readonly rigs: Record<string, Rig>, protected readonly anims: Anims) {
+    for (const n of ['handR', 'handL', 'back', 'hip', 'head', 'chest'] as const) { const o = new Object3D(); o.name = n; o.matrixAutoUpdate = false; this.sockets[n] = o; this.root.add(o); }
+  }
+
+  async build(spec: HumanSpec): Promise<this> {
+    const { m } = this, key = `${spec.race}_${spec.body}`, rig = this.rigs[key], outfit = m.outfits[spec.outfit], n = NB;
+    const sets = m.skinSet[key], set = sets[Math.min(spec.age ?? (spec.face === 1 ? sets.length - 1 : 0), sets.length - 1)], sex = spec.body, tx = (p: string, s = false) => loadTexture(p, s);
+    const hairId = m.hair[sex][spec.hair % m.hair[sex].length], beardId = sex === 'm' ? m.beards.m[spec.beard % m.beards.m.length] : 'none', hasHair = hairId !== 'none', hasBeard = beardId !== 'none' && beardId !== 'stubble';
+    const [body, og, oTex, sTex, mask, eyeT, fringeT, hairG, beardG, hairT] = await Promise.all([
+      loadGeometries(`body/body_${key}.glb`), outfit ? loadGeometries(`outfit/${outfit.id}_${key}.glb`) : null, outfit ? Promise.all([tx(`outfit/${outfit.tex}_albedo.webp`, true), tx(`outfit/${outfit.tex}_normal.webp`), tx(`outfit/${outfit.tex}_arm.webp`), tx(`outfit/${outfit.tex}_mask.webp`)]) : null,
+      Promise.all([tx(`skin/${set}_albedo.webp`, true), tx(`skin/${set}_normal.webp`), tx(`skin/${set}_arm.webp`)]), tx(`skin/${sex}_mask.webp`), tx('skin/eye.webp', true), tx('skin/fringe.webp'),
+      hasHair ? loadGeometries(`hair/${hairId}.glb`) : null, hasBeard ? loadGeometries(`hair/${beardId}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null]);
+    if (this.disposed) return this;
+    // ---- rig
+    this.clearMeshes(); this.spec = spec; this.rig = rig; this.scale = spec.scale ?? 1; this.height = rig.height * this.scale; this.root.scale.setScalar(this.scale);
+    const flat = (a: number[][]) => new Float32Array(a.flat()); this.off = flat(rig.offsets); this.align = flat(rig.align); this.bind = flat(rig.joints); this.parents = this.anims.index.parents;
+    const chains = outfit?.chains[key] ?? []; let first = 0; this.cloths = chains.map((c) => { const s = new ClothSet(c, Math.max(0, this.anims.index.bones.indexOf(c.parent)), first); first += s.bones; return s; });
+    this.skel = new DirectSkeleton(n + NT + first); const h = rig.height;
+    this.caps = [{ a: BI.thighL, b: BI.calfL, r: h * 0.052 }, { a: BI.thighR, b: BI.calfR, r: h * 0.052 }, { a: BI.calfL, b: BI.footL, r: h * 0.036 }, { a: BI.calfR, b: BI.footR, r: h * 0.036 }];
+    const old = this.anim, keep = old && old.leg === rig.leg ? old : null; this.anim = keep ?? new Animator(this.anims, rig.leg); this.anim.female = spec.body === 'f'; this.anim.idleClip = spec.idle ?? null; if (spec.stance) this.anim.stance = spec.stance;
+    this.restPose();
+    // ---- materials
+    const sk = m.skins[spec.race], tone = sk[spec.skin % sk.length], hc = hex(m.hairColors[spec.hairColor % m.hairColors.length].color), bald = !hasHair, dye = (outfit?.dyes[spec.dye % outfit.dyes.length] ?? ['#777777', '#555555']) as [string, string];
+    const skin = skinMaterial({ albedo: sTex[0], normal: sTex[1], arm: sTex[2], mask }, { tone: new Vector3().fromArray(tone.tone), gamma: tone.gamma, hair: hc, scalp: bald ? 0.25 : 1, stubble: beardId === 'stubble' ? 0.85 : hasBeard ? 0.7 : spec.body === 'm' && spec.race !== 'elf' && spec.race !== 'orc' ? 0.18 : 0 }, this.fx);
+    const eye = eyeMaterial(eyeT, hex(m.eyes[spec.eyes % m.eyes.length].color), this.fx, spec.eyeGlow ?? 0), mats: Material[] = [skin, eye];
+    const oMat = outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3] }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(4), this.fx) : null; if (oMat) mats.push(oMat);
+    const c = outfit?.crush?.[key]; if (c) { this.fx.uCrushC.value.set(c[0], c[1], c[2], c[3]); this.fx.uCrushR.value.set(c[4], c[5], c[6], outfit!.headgear === 'hood' ? 1 : 1); } else this.fx.uCrushR.value.w = 0;
+    // ---- meshes
+    const plain = depthFor(this.fx, null, 0); mats.push(plain);
+    const add = (l: number, g: BufferGeometry | undefined, mat: Material, order = 0, depth: Material | null = plain) => { if (!g) return null; const me = skinned(g, mat, this.skel, h); me.renderOrder = order; if (depth) me.customDepthMaterial = depth; else me.castShadow = false; if (g.userData.morphs) { me.updateMorphTargets(); if (l === 0) this.morphs.push(me); } this.lods[l].push(me); this.root.add(me); return me; };
+    const show = outfit?.show ?? ['hands', 'fore', 'shins', 'under'], face = spec.face % 4;
+    for (let l = 0; l < 3; l++) {
+      const k = `${key}:${face}:${show.join()}:${l}`; const merged = mergedCache.get(k) ?? mergeGeometries([body.get(`head${face}_LOD${l}`)!, ...show.map((s) => body.get(`${s}_LOD${l}`)!)].filter(Boolean)); mergedCache.set(k, merged);
+      add(l, merged, skin); if (l < 2) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (oMat && og) add(l, og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`), oMat);
+    }
+    const strands = (tex: import('three').Texture, col: Color, g: [number, BufferGeometry | undefined][], soft: boolean, tip = 0.25) => {
+      const m0 = hairMaterial(tex, col, this.fx, 0, { tip }), m1 = soft ? hairMaterial(tex, col, this.fx, 1, { tip }) : null, d = depthFor(this.fx, tex, 0.5); mats.push(m0, d); if (m1) mats.push(m1);
+      for (const [l, geo] of g) { add(l, geo, m0, 1, d); if (m1 && l === 0) add(l, geo, m1, 2, null); }
+    };
+    strands(fringeT, hc.clone().multiplyScalar(0.55), [[0, body.get(`fringe${face}_LOD0`)]], true, 0);
+    const wk = `${key}`; if (hairG && hairT) { const w = await cached(`hair:${hairId}:${wk}`, async () => [0, 1, 2].map((l) => { const g = hairG.get(`hair_LOD${l}`); return g && warpHair(g, rig.hair); })); strands(hairT, hc, w.map((g, l) => [l, g] as [number, BufferGeometry | undefined]), true); }
+    if (beardG && hairT) strands(hairT, hc.clone().multiplyScalar(0.9), [0, 1, 2].map((l) => [l, beardG.get(`${key}_${face}_LOD${l}`)] as [number, BufferGeometry | undefined]), true);
+    this.own = mats; this.setLodVisible(this.lod, true); for (const s of this.cloths) s.reset(); this.root.updateMatrixWorld(true); this.pose(0, true); return this;
+  }
+
+  private clearMeshes() { for (const l of this.lods) { for (const me of l) this.root.remove(me); l.length = 0; } this.morphs.length = 0; for (const m of this.own) m.dispose(); this.own = []; this.skel?.dispose(); }
+  private setLodVisible(l: number, force = false) { if (l === this.lod && !force) return; this.lod = l; this.lods.forEach((s, i) => s.forEach((m) => { m.visible = i === l; })); for (const w of [this.main, this.offW, this.pair]) w?.setLod(l); }
+
+  /** Grip frames in the T-pose: +Y along the weapon, +Z out of the back of the hand, origin in the palm */
+  private restPose() {
+    const id = new Float32Array(NB * 4); for (let i = 0; i < NB; i++) id[i * 4 + 3] = 1; solve(this.parents, this.off, id, this.W, this.P, this.off[0], this.off[1], this.off[2]);
+    this.ankleRest = this.P[BI.footL * 3 + 1]; this.ballRest = this.P[BI.ballL * 3 + 1]; const s = this.rig.height / 1.8;
+    const J = (b: number, v: Vector3) => v.set(this.P[b * 3], this.P[b * 3 + 1], this.P[b * 3 + 2]), a = new Vector3(), b = new Vector3(), h = new Vector3(), mid = new Vector3(), x = new Vector3(), y = new Vector3(), z = new Vector3();
+    for (const [side, hand, idx, pin, m1, q, p] of [['R', BI.handR, BI.indexR, BI.pinkyR, BI.middleR, this.gripQ.R, this.gripQ.Rp], ['L', BI.handL, BI.indexL, BI.pinkyL, BI.middleL, this.gripQ.L, this.gripQ.Lp]] as const) {
+      J(idx, a); J(pin, b); J(hand, h); J(m1, mid); x.subVectors(mid, h).normalize(); y.subVectors(a, b).normalize(); y.addScaledVector(x, 0.22).normalize(); z.crossVectors(x, y).normalize(); if (z.y < 0) z.negate(); x.crossVectors(y, z);
+      mA.makeBasis(x, y, z); q.setFromRotationMatrix(mA); p.copy(mid).lerp(h, 0.16).addScaledVector(z, -0.030 * s).sub(h); void side;
+    }
+  }
+
+  // -------------------------------------------------------------- per frame
+  setLocomotion(s: LocomotionState): void { Object.assign(this.anim.loco, s); }
+  play(name: AnimName, opts?: PlayOpts): Promise<void> { return this.anim.play(name, opts); }
+  stopAction(fade?: number): void { this.anim.stop(fade); }
+  isPlaying(name?: AnimName): boolean { return this.anim.isPlaying(name); }
+  lookAt(t: Vector3 | null): void { this.look = t; }
+  socket(name: SocketName): Object3D { return this.sockets[name]; }
+  /** Moves the mouth for the given time */
+  speak(seconds: number) { this.talkT = Math.max(this.talkT, seconds); }
+
+  update(dt: number, dist: number): void {
+    this.time += dt; this.skipped += dt; this.frame++; this.setLodVisible(dist < 11 ? 0 : dist < 32 ? 1 : 2);
+    const every = dist < 18 ? 1 : dist < 40 ? 2 : dist < 80 ? 4 : 8; if (this.frame % every) return;
+    const d = Math.min(this.skipped, 0.25); this.skipped = 0; this.anim.update(d); this.root.updateWorldMatrix(true, false); this.pose(d, dist < 28); this.face(d, dist);
+  }
+  /** Settles the pose for still pictures */
+  settle(seconds: number, step = 1 / 60) { this.root.updateWorldMatrix(true, false); for (let t = 0; t < seconds; t += step) { this.time += step; this.anim.update(step); this.pose(step, true); } this.face(step, 1); }
+
+  private face(dt: number, dist: number) {
+    if (dist > 14 || !this.morphs.length) return; this.blinkT -= dt; const dead = this.anim.current() === 'death', b = this.blinkT < 0 ? Math.sin(Math.min(1, -this.blinkT / 0.16) * Math.PI) : 0; if (this.blinkT < -0.16) this.blinkT = 1.8 + Math.random() * 4.2;
+    this.talkT = Math.max(0, this.talkT - dt); const talk = this.talkT > 0 ? Math.min(1, this.talkT * 4) * (0.30 + 0.30 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3 + 1)) : 0, eff = this.anim.actionWeight * (this.anim.current() && !['talk', 'interact', 'drink', 'sit'].includes(this.anim.current()!) ? 1 : 0);
+    for (const m of this.morphs) { const d = m.morphTargetDictionary!, i = m.morphTargetInfluences!; if (d.blink !== undefined) i[d.blink] = dead ? 0.95 : b; if (d.jaw !== undefined) i[d.jaw] = Math.max(talk, eff * 0.12); if (d.smile !== undefined) i[d.smile] = this.talkT > 0 ? 0.25 : 0.05; if (d.brow !== undefined) i[d.brow] = Math.max(eff * 0.7, this.anim.loco.combat ? 0.35 : 0); }
+  }
+
+  private pose(dt: number, simulate: boolean): void {
+    const { q, W, P, S, parents, off, anim, rig } = this, src = anim.pose, leg = rig.leg; q.set(src.q); const act = anim.lowerWeight;
+    // travel direction: turn the pelvis, turn the spine back
+    const yaw = anim.legYaw * (1 - act); if (Math.abs(yaw) > 1e-3) { qAxis(t4, 0, 0, 1, 0, yaw); qMul(t4, 4, t4, 0, q, 0); q.set(t4.subarray(4, 8), 0); }
+    solve(parents, off, q, W, P, 0, 0, 0);
+    if (Math.abs(yaw) > 1e-3) for (const [b, f] of [[BI.spine1, 0.4], [BI.spine2, 0.35], [BI.spine3, 0.25]] as const) { qAxis(t4, 0, 0, 1, 0, -yaw * f); worldTurn(q, W, parents, b, 0); solveFrom(parents, off, q, W, P, b); }
+    // breathing
+    const br = Math.sin(this.time * 1.7) * (1 - anim.moving * 0.6); qAxis(t4, 0, 1, 0, 0, br * 0.012); worldTurn(q, W, parents, BI.spine2, 0); qAxis(t4, 0, 1, 0, 0, -br * 0.010); worldTurn(q, W, parents, BI.neck, 0);
+    for (const [b, s] of [[BI.clavL, 1], [BI.clavR, -1]] as const) { qAxis(t4, 0, 0, 0, 1, s * (0.012 + br * 0.014)); worldTurn(q, W, parents, b, 0); }
+    // pelvis height keeps the soles where the clip has them, whatever the leg proportions
+    const free = anim.loco.swimming ? 0 : 1; solve(parents, off, q, W, P, off[0] + src.p[0] * leg, off[1] + src.p[1] * leg, off[2] + src.p[2] * leg);
+    const low = Math.min(P[BI.footL * 3 + 1] - this.ankleRest, P[BI.footR * 3 + 1] - this.ankleRest, P[BI.ballL * 3 + 1] - this.ballRest, P[BI.ballR * 3 + 1] - this.ballRest); let lift = (src.p[3] * leg - low) * free + (rig.feet ?? 0);
+    const px = off[0] + src.p[0] * leg, py = off[1] + src.p[1] * leg + lift, pz = off[2] + src.p[2] * leg;
+    this.weaponPose(dt); this.aimHead(dt);
+    solve(parents, off, q, W, P, px, py, pz); this.offHandIk();
+    for (let b = 0; b < NB; b++) qMul(S, b * 4, W, b * 4, this.align, b * 4);
+    this.twist(); this.write(dt, simulate);
+  }
+
+  /** Closes the fingers around the handle */
+  private weaponPose(dt: number) {
+    const info = [this.drawn ? this.main?.info ?? null : null, this.drawn ? (this.pair ?? this.offW)?.info ?? null : null], q = this.q;
+    for (let h = 0; h < 2; h++) {
+      const g = info[h], bow = this.main?.info.grip === 'bow'; let want = g ? 1 : 0; if (bow && this.drawn) want = h === 1 ? 1 : 0; this.grip[h] += (want - this.grip[h]) * damp(10, dt || 1); const w = this.grip[h]; if (w < 0.01) continue;
+      const s = h === 0 ? -1 : 1, base = h === 0 ? BI.thumbR : BI.thumbL;
+      for (let f = 1; f < 5; f++) for (let j = 0; j < 3; j++) { const b = base + f * 3 + j; qAxis(t4, 0, 0, 0, 1, -s * [1.12, 1.32, 0.75][j] * (f === 1 ? 0.94 : 1)); qBlend(q, b * 4, t4, 0, w); }
+      const T: [number, number, number, number][] = [[0.35 * s * -1, -0.55 * s, -0.25 * s, 0.62], [0, -s, 0, 0.35], [0, -s, 0, 0.55]]; for (let j = 0; j < 3; j++) { const [x, y, z, a] = T[j], l = Math.hypot(x, y, z); qAxis(t4, 0, x / l, y / l, z / l, a); qBlend(q, (base + j) * 4, t4, 0, w); }
+    }
+  }
+
+  private aimHead(dt: number) {
+    const { q, W, P, parents } = this; let ty = 0, tp = 0, on = 0;
+    if (this.look && this.anim.current() !== 'death') { const e = this.root.matrixWorld.elements, i = BI.head * 3, l = this.scale; vA.copy(this.look); const dx = vA.x - e[12], dy = vA.y - e[13], dz = vA.z - e[14]; const x = (e[0] * dx + e[1] * dy + e[2] * dz) / (l * l) - P[i], y = (e[4] * dx + e[5] * dy + e[6] * dz) / (l * l) - P[i + 1] - 0.07, z = (e[8] * dx + e[9] * dy + e[10] * dz) / (l * l) - P[i + 2]; ty = Math.atan2(x, z); tp = Math.atan2(y, Math.hypot(x, z)); if (Math.abs(ty) < 1.9) { on = 1 - this.anim.lowerWeight * 0.7; ty = clamp(ty, -1.15, 1.15); tp = clamp(tp, -0.6, 0.55); } else { ty = tp = 0; } }
+    const k = damp(6, dt || 1); this.lookW += (on - this.lookW) * k; this.lookYaw += (ty - this.lookYaw) * k; this.lookPitch += (tp - this.lookPitch) * k; if (this.lookW < 0.01) return;
+    // replace a part of the clip's own head turn by the wanted direction
+    for (const [b, f] of [[BI.neck, 0.38], [BI.head, 0.62]] as const) { qAxis(t4, 0, 0, 1, 0, this.lookYaw * f * this.lookW); qAxis(t4, 4, 1, 0, 0, -this.lookPitch * f * this.lookW); qMul(t4, 0, t4, 0, t4, 4); worldTurn(q, W, parents, b, 0); solveFrom(parents, this.off, q, W, P, b); }
+  }
+
+  /** Second hand on long two-handed weapons during swings */
+  private offHandIk() { /* added per weapon in tuning */ }
+
+  private twist() {
+    const { S, bind } = this;
+    for (const [k, up, lo, ha, cl] of [[0, BI.upperL, BI.lowerL, BI.handL, BI.clavL], [1, BI.upperR, BI.lowerR, BI.handR, BI.clavR]] as const) {
+      const ang = (a: number, b: number, x: number, y: number, z: number) => { qMulInvA(t4, 0, S, a * 4, S, b * 4); let r = 2 * Math.atan2(t4[0] * x + t4[1] * y + t4[2] * z, t4[3]); if (r > Math.PI) r -= 2 * Math.PI; else if (r < -Math.PI) r += 2 * Math.PI; return r; };
+      const ax = (a: number, b: number) => { const x = bind[b * 3] - bind[a * 3], y = bind[b * 3 + 1] - bind[a * 3 + 1], z = bind[b * 3 + 2] - bind[a * 3 + 2], l = Math.hypot(x, y, z); t3[0] = x / l; t3[1] = y / l; t3[2] = z / l; };
+      ax(lo, ha); const [x, y, z] = [t3[0], t3[1], t3[2]], r = ang(lo, ha, x, y, z); qAxis(t4, 4, x, y, z, r * 0.42); qMul(S, (NB + k * 3) * 4, S, lo * 4, t4, 4); qAxis(t4, 4, x, y, z, r * 0.88); qMul(S, (NB + k * 3 + 1) * 4, S, lo * 4, t4, 4);
+      ax(up, lo); const [x2, y2, z2] = [t3[0], t3[1], t3[2]], r2 = ang(cl, up, x2, y2, z2); qAxis(t4, 4, x2, y2, z2, -r2 * 0.6); qMul(S, (NB + k * 3 + 2) * 4, S, up * 4, t4, 4);
+    }
+  }
+
+  private write(dt: number, simulate: boolean) {
+    const { S, P, bind, skel } = this, M = skel.boneMatrices as Float32Array;
+    for (let b = 0; b < NB; b++) compose(M, b * 16, P[b * 3], P[b * 3 + 1], P[b * 3 + 2], S, b * 4, bind[b * 3], bind[b * 3 + 1], bind[b * 3 + 2]);
+    for (let k = 0; k < NT; k++) { const j = [BI.lowerL, BI.lowerL, BI.upperL, BI.lowerR, BI.lowerR, BI.upperR][k]; compose(M, (NB + k) * 16, P[j * 3], P[j * 3 + 1], P[j * 3 + 2], S, (NB + k) * 4, bind[j * 3], bind[j * 3 + 1], bind[j * 3 + 2]); }
+    if (this.cloths.length) { mA.copy(this.root.matrixWorld).invert(); for (const c of this.cloths) { c.update(dt, S, P, bind, this.root.matrixWorld, this.caps, 0.8 + 0.6 * Math.sin(this.time * 0.7), simulate, this.rig.height); c.write(M, S, mA); } }
+    skel.dirty = true; this.placeSockets();
+  }
+
+  private placeSockets() {
+    const { W, P, bind, S } = this, set = (o: Object3D, b: number, r: Quaternion | null, p: Vector3) => { const w = W; qA.set(w[b * 4], w[b * 4 + 1], w[b * 4 + 2], w[b * 4 + 3]); vA.copy(p).applyQuaternion(qA); vA.x += P[b * 3]; vA.y += P[b * 3 + 1]; vA.z += P[b * 3 + 2]; if (r) qA.multiply(r); o.matrix.compose(vA, qA, vB.setScalar(1)); o.matrixWorldNeedsUpdate = true; };
+    const g = this.gripQ, s = this.sockets, k = this.rig.height / 1.8; set(s.handR, BI.handR, g.R, g.Rp); set(s.handL, BI.handL, g.L, g.Lp); void bind; void S;
+    set(s.back, BI.spine3, null, vB.set(0, 0.14 * k, 0)); set(s.hip, BI.pelvis, null, vB.set(0, 0, 0)); set(s.head, BI.head, null, vB.set(0, 0.1 * k, 0.02)); set(s.chest, BI.spine3, null, vB.set(0, 0.1 * k, 0.1 * k));
+    this.root.updateMatrixWorld();
+  }
+
+  // -------------------------------------------------------------- equipment and effects
+  setWeapon(main: WeaponModelId, off: WeaponModelId = 'none'): void {
+    if (main === this.wanted[0] && off === this.wanted[1]) return; this.wanted = [main, off]; const key = ++this.wantKey;
+    void Promise.all([main !== 'none' ? Weapon.create(main, this.m, this.fx) : null, off !== 'none' ? Weapon.create(off, this.m, this.fx) : null, this.m.weapons[main]?.pair ? Weapon.create(main, this.m, this.fx) : null]).then(([a, b, c]) => {
+      if (key !== this.wantKey || this.disposed) { a?.dispose(); b?.dispose(); c?.dispose(); return; }
+      this.main?.dispose(); this.offW?.dispose(); this.pair?.dispose(); this.main = a; this.offW = b; this.pair = c; this.attach();
+    });
+  }
+  /** Resolves when the wanted weapons are visible */
+  async weaponsReady(): Promise<void> { for (let i = 0; i < 600 && ((this.wanted[0] !== 'none' && this.main?.id !== this.wanted[0] && this.m.weapons[this.wanted[0]]) || (this.wanted[1] !== 'none' && this.offW?.id !== this.wanted[1] && this.m.weapons[this.wanted[1]])); i++) await new Promise((r) => setTimeout(r, 25)); }
+  private attach() {
+    const g = this.main?.info.grip, o = this.offW?.info.grip; if (!this.spec.stance) this.anim.stance = o === 'shield' ? 'shield' : g === 'dagger' ? 'dual' : g === 'axe' ? 'mace' : g === 'sword' || g === 'staff' || g === 'bow' || g === 'mace' ? g : 'none';
+    const k = Math.pow(this.rig.height / 1.8, 0.8), put = (w: Weapon | null, hand: 'handR' | 'handL', mirror: number) => {
+      if (!w) return; const r = REST[w.info.grip], t = w.group; t.scale.setScalar(k); w.setLod(this.lod);
+      if (this.drawn) { this.sockets[hand].add(t); t.position.set(0, 0, 0); t.rotation.set(0, 0, 0); } else { this.sockets[r.socket].add(t); const s = this.rig.height / 1.8; t.position.set(r.pos[0] * mirror * s, r.pos[1] * s, r.pos[2] * s); t.rotation.set(r.rot[0], r.rot[1], r.rot[2] * mirror); }
+    };
+    put(this.main, g === 'bow' ? 'handL' : 'handR', 1); put(this.offW, 'handL', -1); put(this.pair, 'handL', -1);
+  }
+  setWeaponDrawn(drawn: boolean): void { if (drawn === this.drawn) return; this.drawn = drawn; this.attach(); }
+  weaponTip(out: Vector3): Vector3 { const w = this.main; if (!w || !this.drawn) return this.sockets.handR.getWorldPosition(out); w.group.updateWorldMatrix(true, false); return out.copy(w.tip).applyMatrix4(w.group.matrixWorld); }
+  setEffect(kind: 'flash' | 'dissolve' | 'stealth' | 'frozen' | 'burning', a: number): void { this.fx[`u${kind[0].toUpperCase()}${kind.slice(1)}`].value = a; }
+  tick(time: number) { this.fx.uTime.value = time; }
+  async setAppearance(a: Appearance, classId: ClassId): Promise<void> { await this.build({ ...a, outfit: classId }); this.attach(); }
+  dispose(): void { this.disposed = true; this.clearMeshes(); this.main?.dispose(); this.offW?.dispose(); this.pair?.dispose(); this.root.removeFromParent(); }
+}
+const mergedCache = new Map<string, BufferGeometry>();
+void qBetween; void qRot;
+export type { OutfitInfo, MeshStandardMaterial };

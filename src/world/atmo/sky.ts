@@ -237,7 +237,7 @@ const rt = (w: number, h: number, repeatX = false) => {
   return t;
 };
 const pass = (fragmentShader: string, uniforms: Record<string, { value: unknown }>, defines?: Record<string, number>) =>
-  new ShaderMaterial({ vertexShader: FS_VERT, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, blending: NoBlending });
+  new ShaderMaterial({ vertexShader: FS_VERT, fragmentShader, uniforms, defines: defines ?? {}, depthTest: false, depthWrite: false, blending: NoBlending });
 
 export interface SkyState {
   sunDir: Vector3; moonDir: Vector3; sunE: Color; moonE: Color; night: Color; tint: Color; sat: number; haze: number;

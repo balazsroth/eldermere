@@ -566,7 +566,7 @@ export function stepAttacks(S: Sim): void {
     // Clients have a third of a second to answer; after that the last known position counts.
     if (S.now > a.endAt + 0.34) {
       if (sh.kind !== 'projectile' && sh.kind !== 'ring' && !a.miss) for (const p of S.players) {
-        const n = strikesAt(S, a, p.x, p.z);
+        const n = strikesAt(a, p.x, p.z);
         if (n >= 0 && !a.done[`${p.id}:${n}`] && p.inside === (m?.inside ?? p.inside) && Math.abs(p.y - a.y) < 3) resolveAttack(S, p, a.id, n, p.mv & MV.dodging ? 'dodge' : 'hit');
       }
       if (S.now > a.endAt + 0.6) delete S.s.attacks[a.id];
@@ -574,7 +574,7 @@ export function stepAttacks(S: Sim): void {
   }
 }
 /** Index of the pool (or 0) that covers a point, or -1. */
-export function strikesAt(_S: Sim, a: AttackState, x: number, z: number, r = 0.35): number {
+export function strikesAt(a: AttackState, x: number, z: number, r = 0.35): number {
   const sh = monsterAttack(monsterDef(a.def), a.atk).shape;
   if (sh.kind === 'cone') return inCone(a.x, a.z, a.yaw, sh.range, sh.arc, x, z, r) ? 0 : -1;
   if (sh.kind === 'line') return inLine(a.x, a.z, a.yaw, sh.length, sh.width, x, z, r) ? 0 : -1;
@@ -584,7 +584,7 @@ export function strikesAt(_S: Sim, a: AttackState, x: number, z: number, r = 0.3
 }
 /** Shades, decoys and, under a whispering curse, the monster's own friends. */
 function strikeBystanders(S: Sim, m: MonsterState, a: AttackState): void {
-  for (const q of S.monsters) if (q !== m && q.mood !== 'dead' && (q.side !== m.side || q.id === a.target) && q.inside === m.inside && strikesAt(S, a, q.x, q.z, monsterDef(q.def).radius) >= 0 && Math.abs(q.y - m.y) < 3) {
+  for (const q of S.monsters) if (q !== m && q.mood !== 'dead' && (q.side !== m.side || q.id === a.target) && q.inside === m.inside && strikesAt(a, q.x, q.z, monsterDef(q.def).radius) >= 0 && Math.abs(q.y - m.y) < 3) {
     damageMonster(S, m.owner ?? m.id, q, a.dmg * (q.side === 0 && m.side === 0 ? 1.5 : 0.8), { crit: false, element: 'physical', part: 'body', how: 'hit', knock: 0, dx: 0, dz: 0, heavy: false });
     if (m.side === 1 && m.owner) { const o = S.s.players[m.owner]; if (o && hostile(q)) aggro(S, q, o, 1); q.mind.threat[m.id] = (q.mind.threat[m.id] ?? 0) + a.dmg * 1.3; }
   }

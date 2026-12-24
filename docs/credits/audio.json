@@ -14,11 +14,137 @@
   "usedFor": "death_m, hurt_m"
  },
  {
+  "name": "Ice and electricity magic",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/ice-electricity-magic",
+  "license": "CC BY 3.0",
+  "usedFor": "chain_lightning, frost_cast, frost_impact, hit_magic, lightning_cast, lightning_impact"
+ },
+ {
+  "name": "Replenish life force",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/replenish-life-force-sound",
+  "license": "CC BY 3.0",
+  "usedFor": "heal"
+ },
+ {
+  "name": "Growth spell",
+  "author": "qubodup (Iwan Gabovitch)",
+  "source": "https://opengameart.org/content/growth-spell",
+  "license": "CC BY 3.0",
+  "usedFor": "nature_cast, nature_impact, nature_travel, root_trap"
+ },
+ {
   "name": "Female Grunts For Games by SkyRaeVoicing",
   "author": "SkyRaeVoicing",
   "source": "https://freesound.org/people/SkyRaeVoicing/sounds/368843/",
   "license": "CC BY 3.0",
   "usedFor": "death_f, effort_f, hurt_f"
+ },
+ {
+  "name": "Village Ambiance",
+  "author": "Alexander Nakarada (CreatorChords)",
+  "source": "https://creatorchords.com/music/village-ambiance/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:village"
+ },
+ {
+  "name": "Power up yells by AmeAngelofSin",
+  "author": "AmeAngelofSin",
+  "source": "https://freesound.org/people/AmeAngelofSin/sounds/382010/",
+  "license": "CC BY 4.0",
+  "usedFor": "war_cry_f"
+ },
+ {
+  "name": "Awakening",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/awakening/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:forest"
+ },
+ {
+  "name": "Decoherence",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/decoherence/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:crypt"
+ },
+ {
+  "name": "Hunted",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/hunted/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:combat"
+ },
+ {
+  "name": "Invocation",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/invocation/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:explore"
+ },
+ {
+  "name": "Juggernaut",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/juggernaut/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:combat"
+ },
+ {
+  "name": "March Of Midnight",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/march-of-midnight/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:boss"
+ },
+ {
+  "name": "Memories Of Stone",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/memories-of-stone/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:explore"
+ },
+ {
+  "name": "Path Through The Mountains",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/path-through-the-mountains/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:explore"
+ },
+ {
+  "name": "Shadows And Dust",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/shadows-and-dust/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:forest"
+ },
+ {
+  "name": "Song Of The Forge",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/song-of-the-forge/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:arena"
+ },
+ {
+  "name": "The Illusionist",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/the-illusionist/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:menu"
+ },
+ {
+  "name": "Where Stars Fall",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/where-stars-fall/",
+  "license": "CC BY 4.0",
+  "usedFor": "music:victory"
+ },
+ {
+  "name": "strong windy night.wav by 170129",
+  "author": "170129",
+  "source": "https://freesound.org/people/170129/sounds/408266/",
+  "license": "CC0",
+  "usedFor": "ambience:storm_wind"
  },
  {
   "name": "Bow Release (Bow and Arrow) 3 by Ali_6868",
@@ -42,6 +168,20 @@
   "usedFor": "club_swing, dagger_stab, dagger_swing, hit_flesh, mace_swing, sword_swing, sword_swing_heavy"
  },
  {
+  "name": "Soft Magic Spell Cast Whoosh (Fantasy RPG) by Assetsmith",
+  "author": "Assetsmith",
+  "source": "https://freesound.org/people/Assetsmith/sounds/876167/",
+  "license": "CC0",
+  "usedFor": "arcane_cast, blink"
+ },
+ {
+  "name": "Break something (ice/glass/...) by Aurelon",
+  "author": "Aurelon",
+  "source": "https://freesound.org/people/Aurelon/sounds/422633/",
+  "license": "CC0",
+  "usedFor": "frost_impact"
+ },
+ {
   "name": "Punches and hits by DSPena",
   "author": "DSPena",
   "source": "https://freesound.org/people/DSPena/sounds/241950/",
@@ -49,11 +189,39 @@
   "usedFor": "arrow_hit_flesh, backstab, dagger_stab, hit_flesh, mace_hit, shield_bash"
  },
  {
+  "name": "Wham n Shatter by eben-frostey",
+  "author": "eben-frostey",
+  "source": "https://freesound.org/people/eben-frostey/sounds/608685/",
+  "license": "CC0",
+  "usedFor": "frost_impact, frost_nova"
+ },
+ {
   "name": "Bow Release Hit by EminYILDIRIM",
   "author": "EminYILDIRIM",
   "source": "https://freesound.org/people/EminYILDIRIM/sounds/536068/",
   "license": "CC0",
   "usedFor": "bow_release"
+ },
+ {
+  "name": "water drop by florianreichelt",
+  "author": "florianreichelt",
+  "source": "https://freesound.org/people/florianreichelt/sounds/683102/",
+  "license": "CC0",
+  "usedFor": "ambience:crypt_drips"
+ },
+ {
+  "name": "Male grunt and yelling sounds",
+  "author": "HaelDB",
+  "source": "https://opengameart.org/content/male-gruntyelling-sounds",
+  "license": "CC0",
+  "usedFor": "war_cry_m"
+ },
+ {
+  "name": "The sound environment of a festival of medieval culture. Sounds of hammer hitting an anvil. The work of a blacksmith. by hobonski",
+  "author": "hobonski",
+  "source": "https://freesound.org/people/hobonski/sounds/703642/",
+  "license": "CC0",
+  "usedFor": "ambience:village"
  },
  {
   "name": "Knife Stab Melon.wav by jawbutch",
@@ -67,14 +235,14 @@
   "author": "JoeDinesSound",
   "source": "https://freesound.org/people/JoeDinesSound/sounds/534956/",
   "license": "CC0",
-  "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood"
+  "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood, arrow_rain"
  },
  {
   "name": "50 RPG sound effects (RPG Audio)",
   "author": "Kenney",
   "source": "https://opengameart.org/content/50-rpg-sound-effects",
   "license": "CC0",
-  "usedFor": "bow_draw, dagger_swing, ui_click, ui_close, ui_equip, ui_open"
+  "usedFor": "bow_draw, dagger_swing, root_trap, ui_click, ui_close, ui_equip, ui_open"
  },
  {
   "name": "51 UI sound effects",
@@ -91,6 +259,62 @@
   "usedFor": "dodge, jump, land_heavy"
  },
  {
+  "name": "fire small campfire crackling short +air tone.flac by kyles",
+  "author": "kyles",
+  "source": "https://freesound.org/people/kyles/sounds/637523/",
+  "license": "CC0",
+  "usedFor": "burning"
+ },
+ {
+  "name": "rain heavy porch full steady.flac by kyles",
+  "author": "kyles",
+  "source": "https://freesound.org/people/kyles/sounds/454128/",
+  "license": "CC0",
+  "usedFor": "ambience:rain"
+ },
+ {
+  "name": "Ghost Whispers by Litruv",
+  "author": "Litruv",
+  "source": "https://freesound.org/people/Litruv/sounds/175944/",
+  "license": "CC0",
+  "usedFor": "curse, shadow_travel, soul_drain, soul_drain_loop"
+ },
+ {
+  "name": "Closeup Thunder Strike 01 by loganzsound",
+  "author": "loganzsound",
+  "source": "https://freesound.org/people/loganzsound/sounds/840628/",
+  "license": "CC0",
+  "usedFor": "chain_lightning, lightning_impact, meteor_impact, smite"
+ },
+ {
+  "name": "Freeze by lori.mortimer",
+  "author": "lori.mortimer",
+  "source": "https://freesound.org/people/lori.mortimer/sounds/723875/",
+  "license": "CC0",
+  "usedFor": "frost_cast, frost_nova"
+ },
+ {
+  "name": "Crickets at night in a forest by LukaCafuka",
+  "author": "LukaCafuka",
+  "source": "https://freesound.org/people/LukaCafuka/sounds/750874/",
+  "license": "CC0",
+  "usedFor": "ambience:forest_night"
+ },
+ {
+  "name": "Electric zap.wav by michael_grinnell",
+  "author": "michael_grinnell",
+  "source": "https://freesound.org/people/michael_grinnell/sounds/512471/",
+  "license": "CC0",
+  "usedFor": "chain_lightning, hit_magic, lightning_cast, lightning_impact, lightning_travel, spell_fizzle"
+ },
+ {
+  "name": "Fireball by NearTheAtmoshphere",
+  "author": "NearTheAtmoshphere",
+  "source": "https://freesound.org/people/NearTheAtmoshphere/sounds/683179/",
+  "license": "CC0",
+  "usedFor": "fire_explosion, fire_impact"
+ },
+ {
   "name": "Knife Stab Pull.wav by neilsher",
   "author": "neilsher",
   "source": "https://freesound.org/people/neilsher/sounds/411742/",
@@ -103,6 +327,13 @@
   "source": "https://opengameart.org/content/female-hurt-grunts-groans",
   "license": "CC0",
   "usedFor": "death_f, effort_f, hurt_f"
+ },
+ {
+  "name": "Ambiance_Fire_Bushes_Loop_Stereo.wav by Nox_Sound",
+  "author": "Nox_Sound",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/564621/",
+  "license": "CC0",
+  "usedFor": "fire_travel, meteor_fall"
  },
  {
   "name": "Footsteps_Mountain_Boots_Grass_Mono.wav by Nox_Sound",
@@ -147,39 +378,95 @@
   "usedFor": "effort_m"
  },
  {
+  "name": "Earth element magic spell",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/earth-element-magic-spell",
+  "license": "CC0",
+  "usedFor": "nature_cast, nature_impact, root_trap"
+ },
+ {
+  "name": "Energy drain",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/energy-drain",
+  "license": "CC0",
+  "usedFor": "shadow_cast, shadow_impact, shadow_step, soul_drain, void_rift"
+ },
+ {
+  "name": "Shine Chime by Qvantor",
+  "author": "Qvantor",
+  "source": "https://freesound.org/people/Qvantor/sounds/879797/",
+  "license": "CC0",
+  "usedFor": "arcane_impact"
+ },
+ {
+  "name": "Sparkle Burst by Qvantor",
+  "author": "Qvantor",
+  "source": "https://freesound.org/people/Qvantor/sounds/880771/",
+  "license": "CC0",
+  "usedFor": "blink, holy_cast"
+ },
+ {
+  "name": "Summoning Spell by Qvantor",
+  "author": "Qvantor",
+  "source": "https://freesound.org/people/Qvantor/sounds/880765/",
+  "license": "CC0",
+  "usedFor": "summon"
+ },
+ {
+  "name": "Medieval: The Bard's Tale",
+  "author": "RandomMind",
+  "source": "https://opengameart.org/content/medieval-the-bards-tale",
+  "license": "CC0",
+  "usedFor": "music:village"
+ },
+ {
+  "name": "100 CC0 SFX",
+  "author": "rubberduck",
+  "source": "https://opengameart.org/content/100-cc0-sfx",
+  "license": "CC0",
+  "usedFor": "boss_wave, fire_explosion, fire_impact, ground_slam, meteor_impact, smoke_bomb, void_rift"
+ },
+ {
   "name": "100 CC0 SFX #2",
   "author": "rubberduck",
   "source": "https://opengameart.org/content/100-cc0-sfx-2",
   "license": "CC0",
-  "usedFor": "hit_wood, ui_click, ui_error"
+  "usedFor": "hit_wood, smoke_bomb, ui_click, ui_error"
  },
  {
   "name": "40 CC0 water / splash / slime SFX",
   "author": "rubberduck",
   "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
   "license": "CC0",
-  "usedFor": "splash_big, splash_small, swim_stroke"
+  "usedFor": "poison, poison_cloud, splash_big, splash_small, swim_stroke"
  },
  {
   "name": "75 CC0 breaking / falling / hit SFX",
   "author": "rubberduck",
   "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
   "license": "CC0",
-  "usedFor": "arrow_hit_stone, arrow_hit_wood, hit_armor, hit_stone, hit_wood, mace_hit, shield_bash, shield_block"
+  "usedFor": "arrow_hit_stone, arrow_hit_wood, fire_explosion, ground_slam, hit_armor, hit_stone, hit_wood, mace_hit, meteor_impact, nature_impact, root_trap, shield_bash, shield_block, shield_wave"
  },
  {
   "name": "80 CC0 RPG SFX",
   "author": "rubberduck",
   "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
   "license": "CC0",
-  "usedFor": "hit_stone"
+  "usedFor": "arrow_fire, fire_cast, fire_impact, hit_stone"
  },
  {
   "name": "Longbow Release 2.wav by saturdaysoundguy",
   "author": "saturdaysoundguy",
   "source": "https://freesound.org/people/saturdaysoundguy/sounds/394179/",
   "license": "CC0",
-  "usedFor": "bow_release"
+  "usedFor": "arrow_fire, arrow_rain, bow_release"
+ },
+ {
+  "name": "Electric Buzz by smokinghotdog",
+  "author": "smokinghotdog",
+  "source": "https://freesound.org/people/smokinghotdog/sounds/584241/",
+  "license": "CC0",
+  "usedFor": "lightning_travel"
  },
  {
   "name": "Concrete Footsteps by SoftDistortionFX",
@@ -189,11 +476,32 @@
   "usedFor": "step_stone"
  },
  {
+  "name": "Magic Fire Spell Movement by TheLittleCrow",
+  "author": "TheLittleCrow",
+  "source": "https://freesound.org/people/TheLittleCrow/sounds/761330/",
+  "license": "CC0",
+  "usedFor": "arrow_fire, fire_cast"
+ },
+ {
+  "name": "Howling wind through window in tower by tomhannen",
+  "author": "tomhannen",
+  "source": "https://freesound.org/people/tomhannen/sounds/486599/",
+  "license": "CC0",
+  "usedFor": "ambience:castle, ambience:ruins_wind"
+ },
+ {
+  "name": "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac by TRP",
+  "author": "TRP",
+  "source": "https://freesound.org/people/TRP/sounds/568819/",
+  "license": "CC0",
+  "usedFor": "ambience:lake"
+ },
+ {
   "name": "Arrow Impact by Twisted_Euphoria",
   "author": "Twisted_Euphoria",
   "source": "https://freesound.org/people/Twisted_Euphoria/sounds/205938/",
   "license": "CC0",
-  "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood"
+  "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood, arrow_rain"
  },
  {
   "name": "Fantasy weapons and apparel SFX library",
@@ -208,6 +516,27 @@
   "source": "https://freesound.org/people/Vrymaa/sounds/805470/",
   "license": "CC0",
   "usedFor": "armor_move, land_heavy"
+ },
+ {
+  "name": "Magic - Blast or Whoosh by Vrymaa",
+  "author": "Vrymaa",
+  "source": "https://freesound.org/people/Vrymaa/sounds/802725/",
+  "license": "CC0",
+  "usedFor": "arcane_impact, boss_wave, fire_explosion, holy_impact, shadow_cast, shadow_impact"
+ },
+ {
+  "name": "Magic - Gingling effect by Vrymaa",
+  "author": "Vrymaa",
+  "source": "https://freesound.org/people/Vrymaa/sounds/802726/",
+  "license": "CC0",
+  "usedFor": "arcane_shield"
+ },
+ {
+  "name": "Morning in swiss mountain by xkeril",
+  "author": "xkeril",
+  "source": "https://freesound.org/people/xkeril/sounds/757868/",
+  "license": "CC0",
+  "usedFor": "ambience:forest_day, ambience:village"
  },
  {
   "name": "Cloth Rustle 3.wav by zazz.sound.design",

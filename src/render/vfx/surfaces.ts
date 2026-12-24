@@ -74,7 +74,7 @@ void main() {
 #elif KIND == 5
   // hole: black inside, a bright grazing rim, matter spiralling in
   float n1 = texture(tNoise, vec2(atan(vLocal.x, vLocal.z) / PI + uClock * 0.25, vLocal.y * 0.4 + seed)).r;
-  float rim = pow(fr, 5.0); heat = rim * (0.7 + 0.5 * n1) + pow(fr, 2.0) * 0.18 * n1; cover = smoothstep(1.0, 0.72, fr) * 0.985 + rim * 0.5; 
+  float rim = pow(fr, clamp(uVfxResolution.y / 200.0, 1.8, 5.0)); heat = rim * (0.7 + 0.5 * n1) + pow(fr, 2.0) * 0.18 * n1; cover = smoothstep(1.0, 0.72, fr) * 0.985 + rim * 0.5; 
 #else
   // orb: dense energy
   vec3 n = normalize(vLocal); float n1 = texture(tNoise, n.xy * 0.42 + uClock * vec2(0.22, 0.13) + seed).r, n2 = texture(tNoise, n.zy * 0.7 - uClock * vec2(0.17, 0.29)).g;

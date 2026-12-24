@@ -1,0 +1,128 @@
+[
+ {
+  "name": "The Illusionist",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/the-illusionist/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:menu"
+  ]
+ },
+ {
+  "name": "Path Through The Mountains",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/path-through-the-mountains/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:explore"
+  ]
+ },
+ {
+  "name": "Memories Of Stone",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/memories-of-stone/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:explore"
+  ]
+ },
+ {
+  "name": "Invocation",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/invocation/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:explore"
+  ]
+ },
+ {
+  "name": "Village Ambiance",
+  "author": "Alexander Nakarada (CreatorChords)",
+  "source": "https://creatorchords.com/music/village-ambiance/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:village"
+  ]
+ },
+ {
+  "name": "Medieval: The Bard's Tale",
+  "author": "RandomMind",
+  "source": "https://opengameart.org/content/medieval-the-bards-tale",
+  "license": "CC0",
+  "usedFor": [
+   "music:village"
+  ]
+ },
+ {
+  "name": "Shadows And Dust",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/shadows-and-dust/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:forest"
+  ]
+ },
+ {
+  "name": "Awakening",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/awakening/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:forest"
+  ]
+ },
+ {
+  "name": "Decoherence",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/decoherence/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:crypt"
+  ]
+ },
+ {
+  "name": "Juggernaut",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/juggernaut/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:combat"
+  ]
+ },
+ {
+  "name": "Hunted",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/hunted/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:combat"
+  ]
+ },
+ {
+  "name": "March Of Midnight",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/march-of-midnight/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:boss"
+  ]
+ },
+ {
+  "name": "Song Of The Forge",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/song-of-the-forge/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:arena"
+  ]
+ },
+ {
+  "name": "Where Stars Fall",
+  "author": "Scott Buckley",
+  "source": "https://www.scottbuckley.com.au/library/where-stars-fall/",
+  "license": "CC BY 4.0",
+  "usedFor": [
+   "music:victory"
+  ]
+ }
+]

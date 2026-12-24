@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from textures import MATERIALS
 TILE = {k: v[2] for k, v in MATERIALS.items()}
 TILE.update(window_lit=1., window_dark=1., gothic_glass=1., banner=1., rope=.3)
-BAND = dict(cornice=(0, .262), cove=(.2, .262), thin=(.268, .37), small=(.378, .495), mid=(.502, .62), large=(.628, .746), plain=(.758, .99))
+BAND = dict(cornice=(0, .262), cove=(.2, .262), thin=(.268, .37), small=(.378, .495), mid=(.502, .62), large=(.628, .746), plain=(.758, .99), three=(.378, .746))
 V = lambda *a: np.array(a, float)
 nrm = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 def rotm(axis, a):
@@ -125,7 +125,7 @@ class Builder:
             return p, np.stack([x + uvo[0], Y + uvo[1]], -1)
         inside = lambda u, v: any(q[0] - 1e-3 < u * w < q[2] + 1e-3 and q[1] - 1e-3 < v * h < q[3] + 1e-3 for q in holes)
         s.surf(mat, f, xs / w, ys / h, inside if len(holes) else None, tint, flip)
-    def sweep(s, mat, path, prof, band=None, closed=False, up=(0, 1, 0), tint=1., vlen=None, cap=True):
+    def sweep(s, mat, path, prof, band=None, closed=False, up=(0, 1, 0), tint=1., vlen=None, cap=True, smooth_deg=32):
         """Extrudes a 2D profile [(out, up)] along a path with mitred corners. `out` = left of the direction of travel x up."""
         path = np.array(path, float); prof = np.array(prof, float); up = np.array(up, float); n = len(path); T = TILE[mat]
         seg = [nrm((path[(i + 1) % n] - path[i])[None])[0] for i in range(n if closed else n - 1)]; sg = lambda d: nrm(np.cross(d, up)[None])[0]; off = []
@@ -136,7 +136,13 @@ class Builder:
             j = (i + 1) % n; l = np.linalg.norm(path[j] - path[i])
             for k in range(len(prof) - 1):
                 (x0, y0), (x1, y1) = prof[k], prof[k + 1]; A = path[i] + off[i] * x0 + up * y0; B = path[j] + off[j] * x0 + up * y0; C = path[j] + off[j] * x1 + up * y1; D = path[i] + off[i] * x1 + up * y1; nn = nrm(np.cross(B - A, D - A)[None])[0]
-                sgn = 1 if nn.dot(sg(seg[i]) * (y1 - y0) - up * (x1 - x0)) >= 0 else -1; s.add(mat, [A, B, C, D], [nn * sgn] * 4, [(d / T + uo, vv[k]), ((d + l) / T + uo, vv[k]), ((d + l) / T + uo, vv[k + 1]), (d / T + uo, vv[k + 1])], [(0, 1, 2), (0, 2, 3)] if sgn > 0 else [(0, 2, 1), (0, 3, 2)], tint)
+                sgn = 1 if nn.dot(sg(seg[i]) * (y1 - y0) - up * (x1 - x0)) >= 0 else -1; nA = nB = nn * sgn
+                if smooth_deg:
+                    sm = math.cos(math.radians(smooth_deg)); pv, nx = seg[i - 1] if (i > 0 or closed) else seg[i], seg[(i + 1) % len(seg)] if (i + 1 < len(seg) or closed) else seg[i]
+                    def g(o): q = nrm((sg(o) * (y1 - y0) - up * (x1 - x0))[None])[0]; return q if q.dot(nn * sgn) >= 0 else -q
+                    if pv.dot(seg[i]) > sm: nA = nrm((g(pv) + nn * sgn)[None])[0]
+                    if nx.dot(seg[i]) > sm: nB = nrm((g(nx) + nn * sgn)[None])[0]
+                s.add(mat, [A, B, C, D], [nA, nB, nB, nA], [(d / T + uo, vv[k]), ((d + l) / T + uo, vv[k]), ((d + l) / T + uo, vv[k + 1]), (d / T + uo, vv[k + 1])], [(0, 1, 2), (0, 2, 3)] if sgn > 0 else [(0, 2, 1), (0, 3, 2)], tint)
             d += l
         if cap and not closed:
             for i, sgn in ((0, -1), (n - 1, 1)):
@@ -164,7 +170,7 @@ class Builder:
             v0, v1 = k / nc, min(1, (k + 1.25) / nc); mid = (k + .5) / nc; Lk = np.linalg.norm(S(np.array([1.]), np.array([mid])) - S(np.array([0.]), np.array([mid]))) if not cone else lu * (1 - mid)
             n = max(3 if not cone else 8, int(round(Lk / (width if s.lod == 0 else 1.0 if s.lod == 1 else 2.5)))); e = np.linspace(0, 1, n + 1)
             if s.lod == 0: e[1:-1] += s.rng.uniform(-.28, .28, n - 1) / n
-            g = .004 / max(Lk, .1) if s.lod == 0 else 0; u0, u1 = e[:-1] + g, e[1:] - g; j = s.rng.uniform(0, jag, n) / nc * (s.lod == 0); vb = np.maximum(v0 - j * (k > 0) * .6 - (0 if k else j * .5), -.02); lift = thick * s.rng.uniform(.75, 1.5, n) if s.lod == 0 else np.full(n, thick)
+            g = 0; u0, u1 = e[:-1] + g, e[1:] - g; j = s.rng.uniform(0, jag, n) / nc * (s.lod == 0); vb = np.maximum(v0 - j * (k > 0) * .6 - (0 if k else j * .5), -.02); lift = thick * s.rng.uniform(.75, 1.5, n) if s.lod == 0 else np.full(n, thick)
             vt = np.full(n, v1); N0 = nor((u0 + u1) / 2, np.full(n, mid)); A, B, C, D = S(u0, vb), S(u1, vb), S(u1, vt), S(u0, vt); lt = lift[:, None] * N0; A2, B2 = A + lt, B + lt; C, D = C + N0 * .002, D + N0 * .002
             P = np.stack([A2, B2, C, D], 1).reshape(-1, 3); N = np.repeat(N0, 4, 0); ro = s.rng.random() * 3 if s.lod == 0 else 0; r = int(s.rng.integers(0, 24)) * .125 * 2; so = s.rng.integers(0, 8, n) * .25 if s.lod == 0 else np.zeros(n); vv = (lv / nc) * 1.25
             um0, um1 = u0 * Lk + so + ro, u1 * Lk + so + ro; y0 = k * lv / nc; U = np.stack([np.stack([um0, 0 * um0 + y0], -1), np.stack([um1, 0 * um0 + y0], -1), np.stack([um1, 0 * um0 + y0 + vv], -1), np.stack([um0, 0 * um0 + y0 + vv], -1)], 1).reshape(-1, 2) / T * [1, -1]
@@ -178,7 +184,7 @@ class Builder:
 
 def bake(prims, occ=None, rays=28, dist=2.6, ground=True, dirt=.55, moss=.5, wet=.9, floor=0., seed=1, strength=.85, emis=('window_lit', 'gothic_glass')):
     """Vertex AO by ray casting plus dirt splashes near the ground, moss on shaded upward faces, large-scale tone variation."""
-    from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
     src = occ or prims; vs, fs, k = [], [], 0
     for p in src: vs.append(p['pos']); fs.append(p['idx'] + k); k += len(p['pos'])
     vs, fs = np.concatenate(vs), np.concatenate(fs)

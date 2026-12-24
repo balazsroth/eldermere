@@ -25,7 +25,7 @@ const WIND_BODY = /* glsl */ `
 	}
 	#endif
 `;
-export function patchInstanced(m: Material, opts: { foliage?: boolean; wind?: boolean; windAttr?: string; depth?: boolean; after?: (s: any) => void }): void {
+export function patchInstanced(m: Material, opts: { foliage?: boolean; wind?: boolean; windAttr?: string; depth?: boolean; rock?: boolean; after?: (s: any) => void }): void {
   const wind = opts.windAttr ?? 'uv1';
   m.onBeforeCompile = (s: any) => {
     Object.assign(s.uniforms, WIND);
@@ -52,6 +52,7 @@ export function patchInstanced(m: Material, opts: { foliage?: boolean; wind?: bo
 	#endif`)
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.4; material.specularColorBlended *= 0.4; material.specularF90 *= 0.3;');
     }
+    if (opts.rock && !opts.depth) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 0.78 + 0.34 * vInst.x;');
     opts.after?.(s);
   };
 }

@@ -136,7 +136,7 @@
    "size": 2048,
    "tile": 6.0,
    "metal": 0,
-   "bytes": 2472992,
+   "bytes": 2484562,
    "ready": true
   },
   "castle_trim": {
@@ -277,7 +277,7 @@
    "size": 1024,
    "tile": 3.0,
    "metal": 0,
-   "bytes": 284592,
+   "bytes": 283330,
    "ready": true
   },
   "slate_scale": {

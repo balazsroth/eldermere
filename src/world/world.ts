@@ -7,13 +7,15 @@ import { GRID, heightAt, terrain } from './terrain/height';
 import { Terrain } from './terrain/mesh';
 import { Trees, canopyMap } from './veg/trees';
 import { WIND } from './veg/field';
+import { BENDERS, Grass } from './veg/grass';
+import { Scatter } from './veg/scatter';
 import { REFLECT_LAYER, Water } from './water/water';
 
 const L = (hu: string, en: string): LText => ({ hu, en });
 
 export class World implements WorldApi {
   readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
-  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees;
+  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass;
   private time = 0; private loaded = false;
 
   constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
@@ -31,6 +33,9 @@ export class World implements WorldApi {
     onProgress(0.4, L('Az erdő suttogni kezd', 'The forest begins to whisper'));
     this.atmosphere.setStatic(canopyMap());
     this.trees = new Trees(r, scene, this.quality); await this.trees.load();
+    this.scatter = new Scatter(scene, this.quality); await this.scatter.load();
+    onProgress(0.6, L('Fű és virág nő a réteken', 'Grass and flowers cover the meadows'));
+    const t = this.terrain; this.grass = new Grass(scene, this.quality, { height: this.atmosphere.heightTex, grass: t.grassTex, normal: t.normalTex, w0: t.weight0, w1: t.weight1 }); await this.grass.load();
     onProgress(1, L('Kész', 'Ready'));
     this.loaded = true;
   }
@@ -44,6 +49,8 @@ export class World implements WorldApi {
   setTime(h: number): void { this.atmosphere?.setTime(h); }
   setWeather(w: Weather, s?: number): void { this.atmosphere?.setWeather(w, s); }
   setInterior(k: 'none' | 'crypt'): void { this.atmosphere?.setInterior(k); }
+  /** Characters that push the grass aside: up to 8, position and radius. */
+  setBenders(list: readonly { x: number; z: number; r?: number }[]): void { for (let i = 0; i < 8; i++) { const b = list[i]; if (b) BENDERS[i].set(b.x, b.z, b.r ?? 0.9, 1); else BENDERS[i].set(0, -9999, 0.5, 0); } }
   setProp(_id: string, _state: 'open' | 'closed' | 'active' | 'idle'): void { /* */ }
   update(dt: number, camera: PerspectiveCamera, _focus: Vector3): void {
     if (!this.loaded) return;
@@ -53,6 +60,7 @@ export class World implements WorldApi {
     this.terrain.update(camera);
     const w = WIND.uWindV.value, a = this.atmosphere; w.z = 0.25 + a.wind; w.w = this.time; const wa = 0.7 + 0.25 * Math.sin(this.time * 0.03); w.x = Math.cos(wa); w.y = Math.sin(wa);
     this.trees.field.update(camera, a.sun, !a.info.interior);
+    this.scatter.field.update(camera, a.sun, !a.info.interior); this.grass.update(camera, !a.info.interior);
     this.water.update(camera);
   }
 }
