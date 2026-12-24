@@ -6,7 +6,7 @@ import { Button, Layer, Scroll } from '../components/controls';
 import { Hints } from '../components/bits';
 import { Logo } from '../components/Logo';
 
-interface Credit { name: string; author: string; source: string; license: string; usedFor: string | LText }
+interface Credit { name: string; author: string; source: string; license: string; usedFor: string | LText; attribution?: string }
 const files = import.meta.glob<unknown>('../../../docs/credits/*.json', { eager: true, import: 'default' });
 const TITLES: Record<string, LText> = {
   characters: L('Szereplők és mozgás', 'Characters and motion'), env: L('Táj és építészet', 'Landscape and architecture'), world: L('Táj és építészet', 'Landscape and architecture'), envassets: L('Táj és építészet', 'Landscape and architecture'),
@@ -32,7 +32,7 @@ export function Credits() {
           {areas.map(a => (
             <section key={a.id}><h2 class="t-head">{t(TITLES[a.id] ?? L(a.id, a.id))}</h2>
               <ul>{a.items.map((c, i) => (
-                <li key={i}><b><Out href={c.source}>{c.name}</Out></b><span>{c.author}</span><small>{t(c.usedFor)}</small><em><Out href={LICENCES.find(([k]) => k.test(c.license))?.[1]}>{c.license}</Out></em></li>
+                <li key={i}><b><Out href={c.source}>{c.name}</Out></b><span>{c.author}</span><small>{t(c.usedFor)}</small><em><Out href={LICENCES.find(([k]) => k.test(c.license))?.[1]}>{c.license}</Out></em>{c.attribution && <p class="credits-by">{c.attribution}</p>}</li>
               ))}</ul>
             </section>
           ))}
