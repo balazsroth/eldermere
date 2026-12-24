@@ -28,7 +28,7 @@ render.resize();
 
 const vfx = createVfx(render, q);
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
-const tip = V(-1.95, 1.75, 1.0), chest = V(3.1, 1.2, 0), foot = V(3.2, 0, 0), mid = V(0.8, 0, 0.6), self = V(-2.6, 0, 1.2);
+const tip = V(-1.95, 1.75, 1.0), chest = V(3.1, 1.2, 0), foot = V(3.2, 0, 0), mid = V(0.8, 0, 0.6), me = V(-2.6, 0, 1.2);
 const color = p.get('color') ? parseInt(p.get('color')!, 16) : undefined, scale = Number(p.get('scale') ?? 1);
 const base = { scale, color };
 /** How each effect is staged. The returned function runs every step before the effects update. */
@@ -40,9 +40,9 @@ const fly = (id: VfxId, speed: number, impact?: VfxId): (() => Drive) => () => {
 const at = (id: VfxId, pos: T.Vector3, o: object = {}): (() => Drive) => () => { vfx.spawn(id, pos, { ...base, ...o }); return () => {}; };
 const STAGE: Partial<Record<string, () => Drive>> = {
   fireball: fly('fireball', 14, 'fireExplosion'), frostLance: fly('frostLance', 14), shadowBolt: fly('shadowBolt', 12), arrow: fly('arrow', 22, 'hitSpark'), arrowFire: fly('arrowFire', 20),
-  chainLightning: at('chainLightning', tip, { target: chest }), soulDrain: at('soulDrain', tip, { target: chest }), blink: at('blink', self, { target: mid }), shadowStep: at('shadowStep', self, { target: mid }),
+  chainLightning: at('chainLightning', tip, { target: chest }), soulDrain: at('soulDrain', tip, { target: chest }), blink: at('blink', me, { target: mid }), shadowStep: at('shadowStep', me, { target: mid }),
   slashTrail: at('slashTrail', V(-0.9, 1.15, 1), { dir: V(1, 0, 0.55) }), daggerTrail: at('daggerTrail', V(-0.9, 1.15, 1), { dir: V(1, 0, 0.55) }),
-  shieldWave: at('shieldWave', V(-2.2, 1, 1.1), { dir: V(1, 0, -0.1) }), arcaneShield: at('arcaneShield', self, { duration: 2.2 }), heal: at('heal', self), levelUp: at('levelUp', self), warCry: at('warCry', self),
+  shieldWave: at('shieldWave', V(-2.2, 1, 1.1), { dir: V(1, 0, -0.1) }), arcaneShield: at('arcaneShield', me, { duration: 2.2 }), heal: at('heal', me), levelUp: at('levelUp', me), warCry: at('warCry', me),
   poison: at('poison', foot, { duration: 3 }), curse: at('curse', foot, { duration: 3 }), hitSpark: at('hitSpark', chest, { dir: V(-1, 0.3, 0.3) }), hitMagic: at('hitMagic', chest), blockSpark: at('blockSpark', chest, { dir: V(-1, 0.3, 0.4) }),
   holyLight: at('holyLight', foot), smite: at('smite', foot), rootTrap: at('rootTrap', foot, { duration: 2.4 }), death: at('death', foot), pickup: at('pickup', V(0.6, 0.2, 2), { target: V(-1, 1, 2) }), dust: at('dust', V(0.6, 0, 3)), splash: at('splash', V(0.6, 0.02, 2)),
   telegraphCone: () => { vfx.spawn('telegraph', V(-2, 0, 1), { ...base, scale: 5 * scale, dir: V(1, 0, 0), duration: 1.2 }); return () => {}; },
