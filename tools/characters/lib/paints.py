@@ -11,7 +11,7 @@ def edges(c, closed=True):
     return c.y, c.H - c.y, c.x, c.W - c.x
 
 
-def cloth(c, fabric='Fabric030', dye='A', scale=1., tint=None, bump=.7, rough=.86, contrast=1.1, shade=.06, wrinkle=.0010, gain=1., desat=None):
+def cloth(c, fabric='Fabric066', dye='A', scale=1., tint=None, bump=.7, rough=.88, contrast=.55, shade=.06, wrinkle=.0010, gain=1., desat=None):
     c.fill(fabric, scale=scale, dye=dye, tint=tint, bump=bump, rough=rough, contrast=contrast, gain=gain, desat=desat)
     c.shade(1 + shade * c.noise(.12, 4, 'sh')); c.lift(wrinkle * c.noise(.05, 3, 'wr'))
 

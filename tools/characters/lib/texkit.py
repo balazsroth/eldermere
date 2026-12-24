@@ -129,7 +129,7 @@ class Canvas:
         r = np.maximum(r, np.clip(bd, 0, 1))
         k = ss(.35, .6, r)
         if thread:      # embroidered metal thread: fine satin ridges
-            s.fill(metal_name, k, tint=tint, rough=.42, metal=.85, bump=.4); s.lift(height * r); s.lift(.00018 * np.sin((along * .8 + d) / .0011 * 2 * np.pi), k); s.shade(.8 + .2 * np.sin((along * .8 + d) / .0011 * 2 * np.pi), k)
+            s.fill(metal_name, k, tint=tint, rough=.42, metal=.85, bump=.4); s.lift(height * r); s.shade(.88 + .12 * np.sin((along * .8 + d) / .0034 * 2 * np.pi), k)
         else:
             s.fill(metal_name, k, tint=tint, metal=1.); s.lift(height * r)
         s.shade(1 - .45 * np.clip(gaussian_filter(k, 2.2) - k, 0, 1))

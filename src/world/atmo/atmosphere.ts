@@ -32,8 +32,8 @@ const KEYS: Key[] = [
 ];
 interface WeatherState { cov: number; dens: number; over: number; dark: number; sun: number; fog: number; mist: number; wind: number; rain: number; wet: number; storm: number }
 const WEATHER: Record<Weather, WeatherState> = {
-  clear:  { cov: 0.47, dens: 0.8, over: 0.0,  dark: 1.0,  sun: 1.0,  fog: 1.0, mist: 1.0, wind: 0.35, rain: 0,    wet: 0,   storm: 0 },
-  cloudy: { cov: 0.62, dens: 1.0, over: 0.35, dark: 0.95, sun: 0.7,  fog: 1.6, mist: 1.0, wind: 0.5,  rain: 0,    wet: 0,   storm: 0 },
+  clear:  { cov: 0.47, dens: 0.8, over: 0.0,  dark: 1.0,  sun: 1.0,  fog: 1.55, mist: 1.0, wind: 0.35, rain: 0,    wet: 0,   storm: 0 },
+  cloudy: { cov: 0.62, dens: 1.0, over: 0.35, dark: 0.95, sun: 0.7,  fog: 2.0, mist: 1.0, wind: 0.5,  rain: 0,    wet: 0,   storm: 0 },
   fog:    { cov: 0.55, dens: 0.8, over: 0.85, dark: 0.9,  sun: 0.22, fog: 14,  mist: 2.4, wind: 0.15, rain: 0,    wet: 0.35, storm: 0 },
   rain:   { cov: 0.92, dens: 1.3, over: 0.9,  dark: 0.62, sun: 0.12, fog: 4.2, mist: 1.4, wind: 0.7,  rain: 0.65, wet: 1,   storm: 0 },
   storm:  { cov: 1.0,  dens: 1.6, over: 0.95, dark: 0.36, sun: 0.04, fog: 5.0, mist: 1.0, wind: 1.0,  rain: 1,    wet: 1,   storm: 1 },
@@ -147,9 +147,10 @@ export class Atmosphere {
     const t = this.boltT;
     this.flash = t < 0.7 ? (t < 0.09 ? 1 : t < 0.16 ? 0.25 : t < 0.27 ? 0.85 : 0.85 * Math.exp(-(t - 0.27) * 9)) : 0;
     this.sky.flash = this.flash;
-    this.scene.environmentIntensity = this.crypt ? 0 : 1 + this.flash * 5;
+    this.scene.environmentIntensity = this.crypt ? 0 : this.fill + this.flash * 5;
   }
 
+  private fill = 1;
   private relight(now: boolean): void {
     const h = this.hour, w = this.w; let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].h <= h) i++;
     const A = KEYS[i], B = KEYS[i + 1], t = sat((h - A.h) / (B.h - A.h)), tt = t * t * (3 - 2 * t);
@@ -157,7 +158,7 @@ export class Atmosphere {
     const k3 = (f: 'tint' | 'sunTint' | 'glow' | 'glow2', out: Color) => out.setRGB(lerp(A[f][0], B[f][0], tt), lerp(A[f][1], B[f][1], tt), lerp(A[f][2], B[f][2], tt));
     this.lastSun.copy(this.sunDir);
     const el = Math.asin(this.sunDir.y), mel = Math.asin(this.moonDir.y), day = smooth(-0.16, 0.05, el), gain = k('gain');
-    this.night = 1 - smooth(-0.13, 0.06, el);
+    this.night = 1 - smooth(-0.13, 0.06, el); this.fill = 1.12 + 0.55 * (1 - smooth(0.08, 0.55, el)) * day; // low sun: the open sky fills the shadows
     const s = this.st, E = 7.4 * gain;
     k3('tint', s.tint); k3('glow', s.glow).multiplyScalar(1 - w.over); k3('glow2', s.glow2).multiplyScalar(1 - w.over); s.sat = k('sat') * (1 - 0.35 * w.over); s.haze = k('haze') * (1 + w.over);
     s.sunE.setRGB(E, E, E); s.moonE.setRGB(0.045, 0.06, 0.095).multiplyScalar(gain * smooth(-0.05, 0.2, mel) * this.night);
@@ -176,7 +177,7 @@ export class Atmosphere {
     s.overcast.set(od * 0.86, od * 0.95, od * 1.08, over);
     s.coverage = w.cov; s.cloudDensity = w.dens; s.stars = this.night * this.night * (1 - over) * 1.2;
     s.sunDisk.copy(sunC).multiplyScalar(9 * (1 - over)); s.moonDisk.setRGB(1.1, 1.12, 1.18).multiplyScalar(this.night * (1 - over) * 1.4);
-    s.cloudDir.copy(this.lightDir); s.cloudSun.copy(useMoon ? moonC.multiplyScalar(0.5) : sunC).multiplyScalar(lerp(1, 0.25, over));
+    s.cloudDir.copy(this.lightDir); s.cloudSun.copy(useMoon ? moonC.multiplyScalar(0.5) : sunC).multiplyScalar(lerp(1, 0.25, over) * lerp(1, 0.58, smooth(0.1, 0.45, el)));
     if (!useMoon && el < 0.05) s.cloudSun.add(new Color(1.0, 0.36, 0.14).multiplyScalar(0.9 * gain * smooth(-0.05, 0.03, el)));
     this.sun.color.copy(L); const mx = Math.max(L.r, L.g, L.b, 1e-5); this.sun.color.multiplyScalar(1 / mx); this.sun.intensity = this.crypt ? 0 : mx;
     WFX.uCloudSh.value.z = w.cov; WFX.uCloudSh.value.w = (useMoon ? 0.45 : 0.72) * (1 - over);
@@ -203,7 +204,7 @@ export class Atmosphere {
     WFX.uWfx.value.y = this.crypt; WFX.uWfx.value.z = this.night; WFX.uWfx.value.w = this.wet;
     this.info.fogDensity = f.x;
     (this.scene.fog as FogExp2).color.copy(this.sky.horizon);
-    this.lampOn = Math.max(smooth(0.10, -0.06, el), 0.75 * smooth(0.6, 0.95, over) * smooth(0.6, 0.4, w.dark + 0.1));
+    this.lampOn = Math.max(smooth(0.26, 0.05, el), 0.75 * smooth(0.6, 0.95, over) * smooth(0.6, 0.4, w.dark + 0.1));
     if (this.crypt) this.lampOn = 1;
     this.mShadow.uniforms.uDir.value.copy(this.lightDir); runPass(this.r, this.mShadow, this.worldMap);
     if (now || this.envDue <= 0) {

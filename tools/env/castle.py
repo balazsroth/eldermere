@@ -288,6 +288,8 @@ class Castle(Builder):
                 for sg in (-1, 1): x = sg * (W / 2 - .055); s.shaft((x, .32, z0 + .08), .075, ys - .55); s.base((x, .12, z0 + .08), .078, .22); s.capital((x, ys - .24, z0 + .08), .078, .25)
         W = w + 2 * st * (orders - 1) + .42; W = w + 2 * st * orders - .04; kk = (k * w + (W - w) / 2) / W; s.jamb(W / 2, 0, ys, 0, d + .02, .42); s.voussoirs(W, ys, kk, .46, 0, d + .02, 9); o = W / 2 + .49; W2 = 2 * o; k2 = (kk * W + .49) / W2; s.sweep('castle_trim', arch_pts(W2, ys - .1, ys, k2, n), [(.03, d), (.03, d + .09), (-.05, d + .17), (-.13, d + .17), (-.18, d + .05), (-.18, 0)], up=Z, band=None, tint=1.05)
         for sg in (-1, 1): s.lathe('castle_trim', [(0, -.22), (.07, -.16), (.13, -.02), (.16, .08), (.18, .13), (.18, .2), (0, .22)], s.seg(10, 6, 5), (sg * (o + .07), ys - .28, d + .02), tint=1.05); s.box('castle_trim', (sg * (W / 2 + .22), .10, d / 2 + .02), (.30, .13, d / 2 + .06), bevel=.03, band='plain')
+        yl = 3.72; T_ = arch_pts(w + .1, yl, ys, 1., n); T_ = T_[(T_[:, 1] >= yl - 1e-6)]; T_ = np.vstack([[-(w / 2) * .93, yl, 0], T_[(T_[:, 1] > yl + .02)], [(w / 2) * .93, yl, 0]])      # boarded head above the door leaves
+        s.glass('planks', T_, .012, .8); q = T_[::-1] * [1, 1, 1]; m_ = len(q); c_ = q.mean(0); s.add('planks', np.vstack([q, c_]) + [0, 0, -.10], [-Z] * (m_ + 1), np.vstack([q, c_])[:, :2] / 1.2, [(m_, (i + 1) % m_, i) for i in range(m_)], .7); s.box('timber', (0, yl + .0, -.05), (w / 2 * .95, .09, .10), tint=.8)
         s.finial((0, apex(W2, ys, k2) + .12, d * .7), 1.25); s.box('castle_trim', (0, -.09, d / 2 + .06), (w / 2 + .02, .10, d / 2 + .12), bevel=.02, band='plain')
         return W2
     # ------------------------------------------------------------ bridge
@@ -320,23 +322,31 @@ class Castle(Builder):
         if s.lod < 2: s.panel('floor_tiles' if False else 'cobble_none', (-L / 2, 0, hw - .4), (1, 0, 0), L, w - .8, uy=(0, 0, -1), res=1.3) if False else None
         s.panel('crypt_floor', (-L / 2, .0, hw - .4), (1, 0, 0), L, w - .8, uy=(0, 0, -1), res=1.3, tint=1.1)
     def pier(s, t=3., w=7., h=24., cut=2.1):
-        """Bridge pier with pointed cutwaters; top at y = 0 (the arch springing), battered, runs down h metres."""
-        hw, a = w / 2, t / 2; P = [(-a, 0, -hw), (-a, 0, hw), (0, 0, hw + cut), (a, 0, hw), (a, 0, -hw), (0, 0, -hw - cut)]; b = .035; ys = np.arange(0, -h - .1, -(.72 if s.lod == 0 else 4.)) ; pr = [(b * -y + (s.rng.uniform(-.012, .012) if s.lod == 0 else 0), y) for y in ys[::-1]]; s.sweep('castle_wall', P, pr, closed=True, smooth_deg=5)
-        s.sweep('castle_trim', P, [(0, -.42), (.06, -.38), (.06, -.30), (.20, -.16), (.20, .0), (.12, .06), (-.3, .06)], closed=True, band=None, smooth_deg=5)
-        for sg in (-1, 1):       # stepped stone caps on the cutwaters
-            m = 4 if s.lod == 0 else 1
+        """Bridge pier with pointed cutwaters; top at y = 0 (the arch springing), battered with uneven set-offs, runs down h metres."""
+        hw, a = w / 2, t / 2; P = [(-a, 0, -hw), (-a, 0, hw), (0, 0, hw + cut), (a, 0, hw), (a, 0, -hw), (0, 0, -hw - cut)]
+        so = [(-6.4, .16), (-13.1, .24), (-19., .2)]; off = lambda y: .022 * -y + sum(o for yy, o in so if y < yy); ys = sorted({*np.round(np.arange(-.3, -h - .1, -(.72 if s.lod == 0 else 5.)), 2), *[y + e for y, _ in so for e in (.01, -.01)], 0., -h})
+        for i, (y0, y1) in enumerate(zip([-h] + [y for y, _ in so][::-1], [y for y, _ in so][::-1] + [0.])):   # each stage gets its own part of the wall texture
+            sub = [y for y in ys if y0 < y < y1]; sub = [y0 - .3] + sub + [y1]; pr = [(off(min(y1 - .02, max(y, y0 + .02))) + (s.rng.uniform(-.012, .012) if s.lod == 0 else 0), y) for y in sub]; s.sweep('castle_wall', P, pr, closed=True, smooth_deg=5, tint=[.93, 1.04, .97, 1.02][i])
+            if i < 3: o = off(y1 + .02); q = off(y1 - .02); s.sweep('castle_trim', P, [(q, y1 - .26), (q + .07, y1 - .20), (q + .07, y1 - .06), (o - .02, y1 + .16 + .1 * i)], closed=True, smooth_deg=5, tint=s.var(.08))
+        s.sweep('castle_trim', P, [(0, -.42), (.06, -.38), (.06, -.30), (.20, -.16), (.20, .0), (.12, .06), (-.3, .06)], closed=True, smooth_deg=5)
+        pw, pd, H = .92, .5, 1.75
+        for sg in (-1, 1):       # weathered stone slabs lean against a pilaster that climbs to the parapet
             with s.push(R=RY(0 if sg > 0 else np.pi)):
+                m = 6 if s.lod == 0 else 2; O = lambda q, e: np.array([(-a * q - e, 0, hw + .02), (-a * q * .62 - e * .8, 0, hw + (cut * q + e) * .40 + .02), (0, 0, hw + cut * q + e * 1.5), (a * q * .62 + e * .8, 0, hw + (cut * q + e) * .40 + .02), (a * q + e, 0, hw + .02)])
+                prof = lambda k: (1 - k) ** .85 * .72 + .28
                 for i in range(m):
-                    q0, q1 = 1 - i / m, 1 - (i + 1) / m; y0, y1 = .02 + 2.6 * i / m, .06 + 2.6 * (i + 1) / m
-                    A = np.array([(-a * q0 - .06, y0, hw), (0, y0, hw + cut * q0 + .09), (a * q0 + .06, y0, hw), (-a * q1, y1, hw), (0, y1, hw + cut * q1), (a * q1, y1, hw)]); A[3:] = A[:3] + (A[3:] - A[:3]) * [1, 1, 1]
-                    for x, y in ((0, 1), (1, 2)):
-                        Q = A[[x, y, y + 3, x + 3]]; nn = nrm(np.cross(Q[1] - Q[0], Q[3] - Q[0])[None])[0]; s.add('castle_trim', Q, [nn] * 4, np.array([(0, .97), (.9, .97), (.8, .78), (.1, .78)]) + [i * .3, 0], [(0, 1, 2), (0, 2, 3)], s.var(.1))
+                    k0, k1 = i / m, (i + 1) / m; y0, y1 = .04 + H * k0 ** 1.12, .04 + H * k1 ** 1.12; e = .10 + s.rng.uniform(-.015, .02); A, B, C = O(prof(k0), e), O(prof(k0), e), O(prof(k1), .06); A[:, 1] = y0 - .03; B[:, 1] = y0 + .075; C[:, 1] = y1 + .05; tn = s.var(.12); uo = s.rng.random()
+                    for X_, Y_, v0, v1 in ((A, B, .97, .93), (B, C, .93, .80)):
+                        for j in range(4):
+                            Q = np.array([X_[j], X_[j + 1], Y_[j + 1], Y_[j]]); nn = nrm(np.cross(Q[1] - Q[0], Q[3] - Q[0])[None])[0]; l0 = np.linalg.norm(Q[1] - Q[0]) / 2.7; s.add('castle_trim', Q, [nn] * 4, [(uo + j * .3, v0), (uo + j * .3 + l0, v0), (uo + j * .3 + l0, v1), (uo + j * .3, v1)], [(0, 1, 2), (0, 2, 3)], tn)
+                yt = 4.35; s.stones(-pw, pw, .0, yt, hw - .05, hw + pd); s.offset(-pw, pw, yt, hw - .02, hw + pd, .85)
         if s.lod == 0:
-            for i in range(int(h * .62 / .45)):   # quoins at the shoulders of the upper part
-                y = -.42 - .45 * (i + .5); o = b * -y
+            y = -.42
+            while y > -h * .8:   # quoins of uneven height at the shoulders and on the nose
+                c = s.rng.uniform(.34, .56); ym = y - c / 2; o = off(ym); y -= c; L_ = s.rng.uniform(.36, .68)
                 for sx in (-1, 1):
-                    for sz in (-1, 1): L_ = .62 if i % 2 else .4; s.box('castle_trim', (sx * (a + o - .13), y, sz * (hw - L_ / 2 + .1)), (.16, .22, L_ / 2), bevel=.026, jit=.006, band='plain', tint=s.var(.14))
-                for sz in (-1, 1): s.box('castle_trim', (0, y, sz * (hw + cut + o * 1.1 - .24)), (.17 if i % 2 else .24, .22, .2), bevel=.05, jit=.008, band='plain', tint=s.var(.14))
+                    for sz in (-1, 1): s.box('castle_trim', (sx * (a + o - .13), ym, sz * (hw - L_ / 2 + .1)), (.155, c / 2 - .006, L_ / 2), bevel=.026, jit=.006, band='plain', tint=s.var(.14))
+                for sz in (-1, 1): s.box('castle_trim', (0, ym, sz * (hw + cut + o * 1.1 - .24)), (s.rng.uniform(.16, .27), c / 2 - .006, .2), bevel=.05, jit=.008, band='plain', tint=s.var(.14))
 def plane(r=30, axis='z', off=0.): 
     P = np.array([(-r, -r, off), (r, -r, off), (r, r, off), (-r, r, off)], float); return dict(mat='castle_wall', pos=P, nor=np.tile(Z, (4, 1)), uv=P[:, :2], col=np.ones((4, 3)), idx=np.array([(0, 1, 2), (0, 2, 3)]))
 def cyl(r, y0, y1, n=40): b = Builder(); b.lathe('castle_wall', [(r, y0), (r, y1)], n); return b.finish()[0]

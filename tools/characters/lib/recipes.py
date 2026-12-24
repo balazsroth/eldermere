@@ -51,7 +51,7 @@ def leather(tint=(.17, .10, .06), name='Leather033A', rough=.6, edge=('top', 'bo
     return f
 
 
-def cloth(fabric='Fabric030', dye='A', trims=(), hem_dirt=.0, scale=1., extra=None, tint=None, rough=.86, gain=1., seams=(), desat=None, contrast=1.1):
+def cloth(fabric='Fabric066', dye='A', trims=(), hem_dirt=.0, scale=1., extra=None, tint=None, rough=.86, gain=1., seams=(), desat=None, contrast=.55):
     """trims: list of (edge, inset, width, strip, period, base dye, tint)"""
     def f(c):
         pt.cloth(c, fabric, dye=dye, scale=scale, tint=tint, rough=rough, gain=gain, desat=desat, contrast=contrast)

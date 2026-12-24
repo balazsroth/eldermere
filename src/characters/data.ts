@@ -12,11 +12,11 @@ export interface Rig {
 }
 export interface ClipInfo { frames: number; dur: number; loop: boolean; offset: number; speed?: number; cycles?: number }
 export interface AnimIndex { bones: string[]; parents: number[]; stride: number; clips: Record<string, ClipInfo> }
-export interface ChainInfo { name: string; parent: string; closed: boolean; segs: number; stiff: number; radius: number; collide: string; joints: number[][][] }
+export interface ChainInfo { name: string; parent: string; closed: boolean; segs: number; stiff: number; radius: number; collide: string; dev?: number; joints: number[][][] }
 export interface OutfitInfo {
   id: string; tex: string; show: string[]; dyes: [string, string][];
   headgear?: 'hat' | 'hood' | 'helm' | null; crush?: Record<string, number[]>; tint?: string;
-  chains: Record<string, ChainInfo[]>; bones: string[]; emissive?: string; feet?: number; bare?: string;
+  chains: Record<string, ChainInfo[]>; bones: string[]; emissive?: string; feet?: number; bare?: string; texel?: number;
 }
 export interface Manifest {
   version: number;

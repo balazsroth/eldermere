@@ -80,6 +80,19 @@ class Kit:
             P = P + d / r * (gaussian_filter1d(k, 1, axis=1, mode='wrap') * wrinkle)[..., None]
         return P
 
+    def bell(s, side, t0=0., t1=1.62, nu=72, nv=80, offset=.011, start=1.02, wide=.045, pleats=.007, droop=.012, wrinkle=.0045, seed=2):
+        """Wide sleeve: even all around the arm so it looks right in every pose, with soft pleats and folds in the elbow"""
+        P = s.sleeve(side, t0, t1, nu, nv, offset, None, wrinkle=wrinkle, seed=seed); path = G.arm_path(s.b, side, t0, t1, nv)[:, None]; t = np.linspace(t0, t1, nv)[:, None]; th = (np.arange(nu) / nu * 2 * np.pi)[None]; d = P - path; r = np.linalg.norm(d, axis=-1, keepdims=True); d /= r
+        k = np.clip((t - start) / (t1 - start), 0, 1); f = wide * k ** 1.35; rn = np.random.default_rng(seed); w = np.zeros((nv, nu))
+        for m, a in ((5, 1.), (8, .6), (3, .7), (12, .3)): w += a * np.cos(m * th + rn.uniform(0, 6.3) + rn.uniform(-1.4, 1.4) * k)
+        w2 = np.zeros((nv, nu))
+        for m, a in ((9, .7), (13, .5)): w2 += a * np.cos(m * th + rn.uniform(0, 6.3))          # gathers at the shoulder seam
+        cap = np.exp(-(t - t0) / .10); R = r[..., 0] * (1 - .55 * k) + (r[..., 0].mean(1, keepdims=True)) * .55 * k + f + pleats * w * k ** .8 + .0022 * w2 * cap + droop * k ** 2 * np.cos(th)
+        return path + d * R[..., None]
+
+    def cuff_chain(s, o, side, t0, t1, name, dev=.030, stiff=.16):
+        J = G.arm_path(s.b, side, t0, t1, 3)[None]; return o.chain(Chain(name + side, 'lowerarm_' + side, J, closed=False, stiff=stiff, radius=.0, collide='none', dev=dev))
+
     def arm_band(s, side, t0, t1, offset=.012, nu=40, nv=20, bulge=0., **k):
         """Bracer or cuff between two arm parameters (1 = elbow, 2 = wrist)"""
         P = G.sleeve(s.b, side, t0, t1, nu, nv, offset, None)
@@ -182,6 +195,13 @@ def arm_weights(side, t0, t1, body, blur=.16, chain=None):
     def f(p, W, idx):
         nv, nu = W.shape[:2]; t = np.linspace(t0, t1, nv); e = ss(1 - blur, 1 + blur, t); c = (1 - ss(-.22, .16, t)) * .75; W[:] = 0; s = '_' + side
         W[..., idx['clavicle' + s]] = c[:, None]; W[..., idx['upperarm' + s]] = ((1 - c) * (1 - e))[:, None]; W[..., idx['lowerarm' + s]] = e[:, None]; return chain(p, W, idx) if chain else W
+    return f
+
+
+def cuff_bind(chain, side, ta, tb, t0, t1):
+    """Hands the wide end of a sleeve from the forearm to its two swinging bones"""
+    def f(p, W, idx):
+        nv = W.shape[0]; t = np.linspace(t0, t1, nv); k = ss(ta, tb, t) * .9; q = ss(tb, t1, t); W *= (1 - k)[:, None, None]; W[..., idx[f'{chain.name}_0_0']] += (k * (1 - q))[:, None]; W[..., idx[f'{chain.name}_0_1']] += (k * q)[:, None]; return W
     return f
 
 

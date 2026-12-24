@@ -35,7 +35,7 @@ export class ClothSet {
     }
     if (this.fresh || !simulate || Math.hypot(rest[0] - pos[0], rest[1] - pos[1], rest[2] - pos[2]) > 1.5) { pos.set(rest); prev.set(rest); this.fresh = !simulate; }
     if (simulate) {
-      const steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, drag = Math.pow(0.12, h), g = -9.8 * h * h, k0 = 1 - Math.exp(-this.info.stiff * 60 * h);
+      const dev = (this.info.dev ?? 0.32) * height / 1.8, steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, drag = Math.pow(0.12, h), g = -9.8 * h * h, k0 = 1 - Math.exp(-this.info.stiff * 60 * h);
       for (let st = 0; st < steps; st++) {
         for (let c = 0; c < n; c++) for (let k = 0; k < s; k++) {
           const i = (c * s + k) * 3;
@@ -60,7 +60,10 @@ export class ClothSet {
             if (f) { pos[i] += dx * f; pos[i + 1] += dy * f; pos[i + 2] += dz * f; pos[j] -= dx * f; pos[j + 1] -= dy * f; pos[j + 2] -= dz * f; }
           }
           for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
-            const i = (c * s + k) * 3, j = i - 3, dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, f = this.len[c * s + k] / d; pos[i] = pos[j] + dx * f; pos[i + 1] = Math.max(pos[j + 1] + dy * f, e[13] + 0.01 * height); pos[i + 2] = pos[j + 2] + dz * f;
+            const i = (c * s + k) * 3, j = i - 3, dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, f = this.len[c * s + k] / d; 
+            const l = this.len[c * s + k], g2 = d > l ? f : d < l * 0.8 ? (l * 0.8) / d : 1; pos[i] = pos[j] + dx * g2; pos[i + 1] = Math.max(pos[j + 1] + dy * g2, e[13] + 0.012 * height); pos[i + 2] = pos[j + 2] + dz * g2;
+            // never further from the shape it was cut to than the garment allows
+            const lim = dev * Math.pow(k / (s - 1), 1.2), ex = pos[i] - rest[i], ey = pos[i + 1] - rest[i + 1], ez = pos[i + 2] - rest[i + 2], el = Math.hypot(ex, ey, ez); if (el > lim) { const w = lim / el; pos[i] = rest[i] + ex * w; pos[i + 1] = rest[i + 1] + ey * w; pos[i + 2] = rest[i + 2] + ez * w; }
           }
         }
       }

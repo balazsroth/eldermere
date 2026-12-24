@@ -1,0 +1,24 @@
+{
+ "castle_door_leaf_l": {
+  "hinge": [
+   -1.48,
+   0,
+   0.03
+  ],
+  "note": "origin on the hinge axis at floor level; rotate about y (negative opens inwards) at the hinge position inside gate_portal"
+ },
+ "castle_door_leaf_r": {
+  "hinge": [
+   1.345,
+   0,
+   0.03
+  ],
+  "note": "origin on the hinge axis; rotate about y (positive opens inwards)"
+ },
+ "castle_door_frame": {
+  "note": "hinge pins, stands at the portal origin"
+ },
+ "iron_gate": {
+  "note": "double iron gate 2.9 x 2.9 m; scale 1.55 fits gate_portal"
+ }
+}

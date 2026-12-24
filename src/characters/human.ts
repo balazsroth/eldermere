@@ -49,10 +49,10 @@ export class Human implements CharacterView {
     const { m } = this, key = `${spec.race}_${spec.body}`, rig = this.rigs[key], outfit = m.outfits[spec.outfit], n = NB;
     const sets = m.skinSet[key], set = sets[Math.min(spec.age ?? (spec.face === 1 ? sets.length - 1 : 0), sets.length - 1)], sex = spec.body, tx = (p: string, s = false) => loadTexture(p, s);
     const hairId = m.hair[sex][spec.hair % m.hair[sex].length], beardId = sex === 'm' ? m.beards.m[spec.beard % m.beards.m.length] : 'none', hasHair = hairId !== 'none', hasBeard = beardId !== 'none' && beardId !== 'stubble';
-    const [body, og, oTex, sTex, mask, eyeT, fringeT, hairG, beardG, hairT] = await Promise.all([
+    const [body, og, oTex, sTex, mask, eyeT, fringeT, hairG, beardG, hairT, weave] = await Promise.all([
       loadGeometries(`body/body_${key}.glb`), outfit ? loadGeometries(`outfit/${outfit.id}_${key}.glb`) : null, outfit ? Promise.all([tx(`outfit/${outfit.tex}_albedo.webp`, true), tx(`outfit/${outfit.tex}_normal.webp`), tx(`outfit/${outfit.tex}_arm.webp`), tx(`outfit/${outfit.tex}_mask.webp`)]) : null,
       Promise.all([tx(`skin/${set}_albedo.webp`, true), tx(`skin/${set}_normal.webp`), tx(`skin/${set}_arm.webp`)]), tx(`skin/${sex}_mask.webp`), tx('skin/eye.webp', true), tx('skin/fringe.webp'),
-      hasHair ? loadGeometries(`hair/${hairId}.glb`) : null, hasBeard ? loadGeometries(`hair/${beardId}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null]);
+      hasHair ? loadGeometries(`hair/${hairId}.glb`) : null, hasBeard ? loadGeometries(`hair/${beardId}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null, outfit ? tx('outfit/weave.webp') : null]);
     if (this.disposed) return this;
     // ---- rig
     this.clearMeshes(); this.spec = spec; this.rig = rig; this.scale = spec.scale ?? 1; this.height = rig.height * this.scale; this.root.scale.setScalar(this.scale);
@@ -66,7 +66,7 @@ export class Human implements CharacterView {
     const sk = m.skins[spec.race], tone = sk[spec.skin % sk.length], hc = hex(m.hairColors[spec.hairColor % m.hairColors.length].color), bald = !hasHair, dye = (outfit?.dyes[spec.dye % outfit.dyes.length] ?? ['#777777', '#555555']) as [string, string];
     const skin = skinMaterial({ albedo: sTex[0], normal: sTex[1], arm: sTex[2], mask }, { tone: new Vector3().fromArray(tone.tone), gamma: tone.gamma, hair: hc, scalp: bald ? 0.25 : 1, stubble: beardId === 'stubble' ? 0.85 : hasBeard ? 0.7 : spec.body === 'm' && spec.race !== 'elf' && spec.race !== 'orc' ? 0.18 : 0 }, this.fx);
     const eye = eyeMaterial(eyeT, hex(m.eyes[spec.eyes % m.eyes.length].color), this.fx, spec.eyeGlow ?? 0), mats: Material[] = [skin, eye];
-    const oMat = outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3] }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(4), this.fx) : null; if (oMat) mats.push(oMat);
+    const oMat = outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3], detail: weave ?? undefined }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(1.6), this.fx, outfit.texel) : null; if (oMat) mats.push(oMat);
     const c = outfit?.crush?.[key]; if (c) { this.fx.uCrushC.value.set(c[0], c[1], c[2], c[3]); this.fx.uCrushR.value.set(c[4], c[5], c[6], outfit!.headgear === 'hood' ? 1 : 1); } else this.fx.uCrushR.value.w = 0;
     // ---- meshes
     const plain = depthFor(this.fx, null, 0); mats.push(plain);

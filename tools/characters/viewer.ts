@@ -17,13 +17,13 @@ declare global { interface Window { ready?: boolean; error?: string; views: Char
 window.addEventListener('error', (e) => { window.error = String(e.message); }); window.addEventListener('unhandledrejection', (e) => { window.error = String((e.reason as Error)?.stack ?? e.reason); });
 
 async function main() {
-  const r = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = n('exp', 1); r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; document.body.append(r.domElement);
+  const r = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = n('exp', 0.8); r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; document.body.append(r.domElement);
   const scene = new Scene(), light = s('light', 'day'); const pm = new PMREMGenerator(r);
   scene.background = new Color(light === 'crypt' ? '#15191c' : light === 'dusk' ? '#4d4a55' : '#7d8890');
   const hdr = s('hdr'); if (hdr) { const t = await new HDRLoader().loadAsync(hdr); t.mapping = EquirectangularReflectionMapping; scene.environment = pm.fromEquirectangular(t).texture; } else scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
-  scene.environmentIntensity = light === 'crypt' ? 0.18 : light === 'dusk' ? 0.35 : 0.55; scene.add(new AmbientLight(0x9fb4d0, 0.15));
-  const sun = new DirectionalLight(light === 'crypt' ? 0x9fc4d8 : 0xfff0dc, light === 'crypt' ? 1.6 : 3.4); sun.position.set(2.4, 4.2, 3.6).multiplyScalar(2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.012; sun.shadow.bias = -0.0002; scene.add(sun, sun.target);
-  const rim = new DirectionalLight(0xbfd4ff, 1.8); rim.position.set(-3, 3.5, -4); scene.add(rim);
+  scene.environmentIntensity = n('env', light === 'crypt' ? 0.18 : light === 'dusk' ? 0.35 : hdr ? 0.9 : 0.55); scene.add(new AmbientLight(0x8d8a80, 0.18));
+  const sun = new DirectionalLight(light === 'crypt' ? 0x9fc4d8 : 0xfff0dc, light === 'crypt' ? 1.6 : n('sun', 2.6)); sun.position.set(2.4, 4.2, 3.6).multiplyScalar(2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.012; sun.shadow.bias = -0.0002; scene.add(sun, sun.target);
+  const rim = new DirectionalLight(0xbfd4ff, 0.7); rim.position.set(-3, 3.5, -4); scene.add(rim);
   const ground = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ color: light === 'crypt' ? 0x2a2e30 : 0x6d6a63, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const f = createCharacters(null), views: CharacterView[] = []; window.views = views;
   const npc = q.has('npc') ? list('npc') : [], mon = q.has('mon') ? list('mon') : [], keys = ['race', 'body', 'cls', 'face', 'skin', 'hair', 'hairColor', 'beard', 'eyes', 'dye', 'weapon', 'off'] as const, def: Record<string, string> = { race: 'human', body: 'm', cls: 'wizard', face: '0', skin: '0', hair: '1', hairColor: '2', beard: '0', eyes: '0', dye: '0', weapon: '', off: '' };

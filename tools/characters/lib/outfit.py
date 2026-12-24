@@ -38,6 +38,7 @@ class Part:
     allow: Any = None                       # restrict body weights to these bones
     lowsmooth: float = .5
     emissive: Any = None
+    ridge: float = 1.                       # worn, lighter fold ridges and darker valleys
 
 
 @dataclass
@@ -50,6 +51,7 @@ class Chain:
     stiff: float = .25
     radius: float = .02
     collide: str = 'legs'
+    dev: float = .32
     segs: int = 0
 
     def __post_init__(s): s.segs = s.joints.shape[1] - 1
@@ -108,6 +110,14 @@ def drape_normals(p, th, tw):
     hi /= np.maximum(np.linalg.norm(hi, axis=-1, keepdims=True), 1e-9)
     n = np.stack([(hi * T).sum(-1), (hi * Bt).sum(-1), (hi * N).sum(-1)], -1); n[..., 2] = np.maximum(n[..., 2], .15); n[..., :2] *= p.folds
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def ridges(p, h, w):
+    """Signed bend of the drape: 1 on sharp ridges, -1 in deep valleys"""
+    P = p.P; m = 'wrap' if p.closed else 'nearest'; N = G.grid_normals(P, p.closed) * (-1 if p.flip else 1); c = P.mean((0, 1)); out = 0
+    if (N * (P - c)).sum() < 0: N = -N
+    for sg in (1.5, 4.): Q = gaussian_filter1d(gaussian_filter1d(P, sg, axis=1, mode=m), sg, axis=0, mode='nearest'); out = out + ((P - Q) * N).sum(-1) / (.0011 * sg)
+    return G.upsample(np.tanh(out)[..., None], h, w, p.closed, 1)[..., 0]
 
 
 def low_positions(p, scale=1):
@@ -173,16 +183,21 @@ class Outfit:
                 A[i, j] = 1 - h / rays
         return G.upsample(A[..., None], 256, 256, p.closed, 1)[..., 0]
 
-    def bake(s, out, quality=88, verbose=True):
+    def bake(s, out, quality=88, verbose=True, ss=2):
         """Paints every part and writes albedo, normal, arm and mask atlases"""
         s.layout(); S = s.atlas; t0 = time.time()
         alb = np.zeros((S, S, 3), np.float32); nor = np.zeros((S, S, 3), np.float32); nor[..., 2] = 1; arm = np.zeros((S, S, 3), np.float32); arm[..., 0] = 1; arm[..., 1] = .8; msk = np.zeros((S, S, 3), np.float32)
         filled = np.zeros((S, S), bool); bvh = s.occluders()
         for p in s.parts:
             if p.share: continue
-            y, x, h, w = p.rect; c = Canvas(h, w, p.size[0], p.size[1], s.name + p.name)
+            y, x, h, w = p.rect; c = Canvas(h * ss, w * ss, p.size[0], p.size[1], s.name + p.name)
             if p.paint: p.paint(c)
-            n = c.normal(drape_normals(p, h, w) if p.folds else None)
+            rep = lambda a: a.repeat(ss, 0).repeat(ss, 1)
+            n = c.normal(rep(drape_normals(p, h, w)) if p.folds else None)
+            if p.folds and p.ridge: rg = np.clip(rep(ridges(p, h, w)), -1, 1) * p.ridge; c.col = np.clip(c.col * (1 + .30 * np.maximum(rg, 0) + .34 * np.minimum(rg, 0))[..., None], 0, 1)
+            if ss > 1:
+                red = lambda a: a.reshape(h, ss, w, ss, *a.shape[2:]).mean((1, 3)); n = red(n); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+                for q in ('col', 'rough', 'metal', 'dA', 'dB', 'emi', 'cav'): setattr(c, q, red(getattr(c, q)))
             ao = np.ones((h, w), np.float32)
             if p.ao:
                 from scipy.ndimage import zoom, map_coordinates
@@ -254,7 +269,7 @@ class Outfit:
                     pos.append(fl); nor.append(gn2.reshape(-1, 3)); uv.append(UV2.reshape(-1, 2)); wt.append(ww2.reshape(-1, ww2.shape[-1])); ind.append(t + n); n += len(fl)
             P, N, U, W, I = map(np.concatenate, (pos, nor, uv, wt, ind)); W = skel.split_twist(P, W, body.J); J, W4 = top4(W)
             out.append(dict(position=P.astype(np.float32), normal=N.astype(np.float32), uv=U.astype(np.float32), joints=J, weights=W4, index=I.astype(np.uint32)))
-        ch = [dict(name=c.name, parent=c.parent, closed=c.closed, segs=c.segs, stiff=c.stiff, radius=c.radius, collide=c.collide, joints=(c.joints if same else warp(c.joints)).round(5).tolist()) for c in s.chains]
+        ch = [dict(name=c.name, parent=c.parent, closed=c.closed, segs=c.segs, stiff=c.stiff, radius=c.radius, collide=c.collide, dev=c.dev, joints=(c.joints if same else warp(c.joints)).round(5).tolist()) for c in s.chains]
         return out, ch, names
 
 

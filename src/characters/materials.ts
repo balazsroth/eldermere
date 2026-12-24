@@ -115,15 +115,19 @@ export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0
 }
 
 export interface OutfitTex { albedo: Texture; normal: Texture; arm: Texture; mask: Texture; detail?: Texture }
-export function outfitMaterial(t: OutfitTex, dyeA: Color, dyeB: Color, emissive: Color, fx: FxUniforms): MeshStandardMaterial {
+/** texel: metres covered by one unit of uv, scales the weave */
+export function outfitMaterial(t: OutfitTex, dyeA: Color, dyeB: Color, emissive: Color, fx: FxUniforms, texel = 3): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, metalnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 1, side: DoubleSide }); m.normalScale.set(1, -1);
-  const u = { tMask: { value: t.mask }, uDyeA: { value: dyeA }, uDyeB: { value: dyeB }, uEmi: { value: emissive } }; m.userData.u = u;
-  hook(m, fx, 'outfit', {
+  const u = { tMask: { value: t.mask }, uDyeA: { value: dyeA }, uDyeB: { value: dyeB }, uEmi: { value: emissive }, tWeave: { value: t.detail ?? null }, uWeave: { value: texel / 0.115 } }; m.userData.u = u; const wv = !!t.detail;
+  hook(m, fx, `outfit${wv ? 1 : 0}`, {
     uniforms: u,
     frag: (s) => direct((c) => `float gCloth=0.;\n${c.replace('reflectedLight.directDiffuse += irradiance', '{float f=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.);reflectedLight.directDiffuse+=directLight.color*saturate(dot(geometryNormal,directLight.direction)*.7+.3)*f*gCloth*(material.diffuseContribution*.9+.012);}\n	reflectedLight.directDiffuse += irradiance')}`)(s)
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tMask;uniform vec3 uDyeA,uDyeB,uEmi;')
+      .replace('#include <common>', `#include <common>\nuniform sampler2D tMask;uniform vec3 uDyeA,uDyeB,uEmi;${wv ? 'uniform sampler2D tWeave;uniform float uWeave;' : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-	vec3 oM=texture2D(tMask,vMapUv).rgb;{float sum=max(oM.r+oM.g,1e-3);vec3 dye=(uDyeA*oM.r+uDyeB*oM.g)/sum;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*4.6*dye,clamp(sum,0.,1.));}`)
+	vec3 oM=texture2D(tMask,vMapUv).rgb;{float sum=max(oM.r+oM.g,1e-3);vec3 dye=(uDyeA*oM.r+uDyeB*oM.g)/sum;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*4.6*dye,clamp(sum,0.,1.));}
+	${wv ? 'float wvK=smoothstep(.35,.8,oM.r+oM.g);vec3 wv=texture2D(tWeave,vMapUv*uWeave).rgb;wv.b=mix(.5,wv.b,wvK);diffuseColor.rgb*=.45+1.1*wv.b;' : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+	${wv ? 'normal=normalize(normal+(tbn[0]*(wv.r*2.-1.)-tbn[1]*(wv.g*2.-1.))*.55*wvK);' : ''}`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\ngCloth=smoothstep(.62,.85,roughnessFactor)*(1.-metalnessFactor);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uEmi*smoothstep(.18,.95,oM.b)*uGlow;'),
   });

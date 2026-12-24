@@ -166,6 +166,9 @@ class Builder:
         T = TILE[mat]; nc = max(2, int(round(lv / course))); nc = max(2, nc // [1, 2, 4][s.lod])
         eps = 1e-3
         def nor(u, v): a = S(np.clip(u + eps, 0, 1.01), v) - S(np.clip(u - eps, -.01, 1), v); b = S(u, np.minimum(v + eps, 1)) - S(u, np.maximum(v - eps, 0)); return nrm(np.cross(a, b))
+        nu = s.lod and 12 or 30     # dark boarding under the courses, closes the joints
+        def under(u, v): m = np.clip(v, 0, .985); return S(u, m) - nor(np.clip(u, .002, .998), np.full(len(u), .5)) * (.10 if cone else .035), np.stack([u * lu, v * lv], -1)
+        s.surf(mat, under, nu if cone else max(2, nu // 6), [0, .04, .08, .12, .16, .3, .65, 1] if cone else 5 if s.lod == 0 else 3, tint=np.array(tint) * .3)
         for k in range(nc):
             v0, v1 = k / nc, min(1, (k + 1.25) / nc); mid = (k + .5) / nc; Lk = np.linalg.norm(S(np.array([1.]), np.array([mid])) - S(np.array([0.]), np.array([mid]))) if not cone else lu * (1 - mid)
             n = max(3 if not cone else 8, int(round(Lk / (width if s.lod == 0 else 1.0 if s.lod == 1 else 2.5)))); e = np.linspace(0, 1, n + 1)

@@ -9,19 +9,21 @@ import { Trees, canopyMap } from './veg/trees';
 import { WIND } from './veg/field';
 import { BENDERS, Grass } from './veg/grass';
 import { Scatter } from './veg/scatter';
+import { STONE, Statics, loadStone } from './build/stone';
+import { outdoor, prepareGround } from './places';
 import { REFLECT_LAYER, Water } from './water/water';
 
 const L = (hu: string, en: string): LText => ({ hu, en });
 
 export class World implements WorldApi {
   readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
-  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass;
+  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass; statics!: Statics;
   private time = 0; private loaded = false;
 
   constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
 
   async load(onProgress: (f: number, label: LText) => void): Promise<void> {
-    const r = this.render.renderer, scene = this.render.scene, T = terrain();
+    const r = this.render.renderer, scene = this.render.scene; prepareGround(); const T = terrain();
     onProgress(0.02, L('A tó medre mélyül', 'The lake bed deepens'));
     this.atmosphere = new Atmosphere(r, scene, this.quality, T.heights, GRID);
     this.terrain = new Terrain(this.quality, this.atmosphere.heightTex);
@@ -36,6 +38,8 @@ export class World implements WorldApi {
     this.scatter = new Scatter(scene, this.quality); await this.scatter.load();
     onProgress(0.6, L('Fű és virág nő a réteken', 'Grass and flowers cover the meadows'));
     const t = this.terrain; this.grass = new Grass(scene, this.quality, { height: this.atmosphere.heightTex, grass: t.grassTex, normal: t.normalTex, w0: t.weight0, w1: t.weight1 }); await this.grass.load();
+    onProgress(0.75, L('A vár falai kiemelkednek a ködből', 'Castle walls rise from the mist'));
+    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); this.statics.add(outdoor()); scene.add(this.statics.group);
     onProgress(1, L('Kész', 'Ready'));
     this.loaded = true;
   }
@@ -60,6 +64,7 @@ export class World implements WorldApi {
     this.terrain.update(camera);
     const w = WIND.uWindV.value, a = this.atmosphere; w.z = 0.25 + a.wind; w.w = this.time; const wa = 0.7 + 0.25 * Math.sin(this.time * 0.03); w.x = Math.cos(wa); w.y = Math.sin(wa);
     this.trees.field.update(camera, a.sun, !a.info.interior);
+    STONE.uLamp.value = a.lampOn; this.statics.update(camera, a.info.interior);
     this.scatter.field.update(camera, a.sun, !a.info.interior); this.grass.update(camera, !a.info.interior);
     this.water.update(camera);
   }

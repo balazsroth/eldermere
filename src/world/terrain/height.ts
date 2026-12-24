@@ -5,7 +5,7 @@
  */
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { TERRAIN_B64, TERRAIN_N } from '../data/terrain-data';
-import { clamp, fbm2, lerp, noise2, rand2, ridged2, sat, smooth } from '../core/noise';
+import { clamp, fbm2, hash2, lerp, noise2, rand2, ridged2, sat, smooth } from '../core/noise';
 import { samplePath, type PathPoint } from '../core/spline';
 import { BRIDGE, CASTLE_Y, CURTAIN, HALF, ROADS, SIZE, STREAM, type Pad, type Road } from '../layout/layout';
 import { PADS } from '../layout/pads';
@@ -73,8 +73,16 @@ function compose(): TerrainData {
     const v = j >> 1;
     H[j * N + i] = j & 1 ? cubic(T[c(v - 1) * N + i], T[v * N + i], T[c(v + 1) * N + i], T[c(v + 2) * N + i], 0.5) : T[v * N + i];
   }
-  // rock ledges on steep ground, small bumps elsewhere
-  const S = H.slice();
+  // steep rock: the soft pleats left by the erosion are flattened, then broken into tilted blocks along joints
+  const S = blurred(H, N, 6), R0 = H.slice();
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+    const k = j * N + i, sx = (S[k + 1] - S[k - 1]) / 2, sz = (S[k + N] - S[k - N]) / 2, sl = Math.sqrt(sx * sx + sz * sz); if (sl < 0.5) continue;
+    const x = i - HALF, z = j - HALF, st = smooth(0.55, 1.05, sl), hi = lerp(0.42, 1, smooth(25, 70, S[k]));
+    const wx = x + 7 * noise2(x / 34, z / 34, 241), wz = z + 7 * noise2(x / 34, z / 34, 243);
+    const f = 15 * facet(wx / 52, wz / 52, 251) + 7.5 * facet(wx / 23 + 0.3, wz / 23, 253) + 3.2 * facet(wx / 9.5, wz / 9.5 + 0.6, 257);
+    H[k] = lerp(R0[k], S[k], 0.8 * st) + f * st * hi;
+  }
+  S.set(H);
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
     const k = j * N + i, x = i - HALF, z = j - HALF;
     const sx = (S[k + 1] - S[k - 1]) / 2, sz = (S[k + N] - S[k - N]) / 2, sl = Math.sqrt(sx * sx + sz * sz);
@@ -140,6 +148,22 @@ function compose(): TerrainData {
   // bank under both ends of the bridge stays clear of the deck
   const stream = carveStream(H);
   return { heights: H, roadDist, roadPaved, flow, sediment: sed, stream, roads };
+}
+
+/** Tilted plane per Worley cell, about -0.5..0.5. */
+function facet(x: number, y: number, seed: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y); let f1 = 9, v = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const h = hash2(xi + i, yi + j, seed), dx = x - xi - i - (h & 0xffff) / 65536, dy = y - yi - j - (h >>> 16) / 65536, d = dx * dx + dy * dy;
+    if (d < f1) { f1 = d; const q = hash2(xi + i, yi + j, seed + 1); v = ((q & 255) / 255 - 0.5) * 0.9 + dx * (((q >>> 8) & 255) / 255 - 0.5) * 1.5 + dy * (((q >>> 16) & 255) / 255 - 0.5) * 1.5; }
+  }
+  return v;
+}
+function blurred(A: Float32Array, n: number, r: number): Float32Array {
+  const T = new Float32Array(n * n), O = new Float32Array(n * n), w = 1 / (2 * r + 1);
+  for (let j = 0; j < n; j++) { let s = 0; for (let i = -r; i <= r; i++) s += A[j * n + clamp(i, 0, n - 1)]; for (let i = 0; i < n; i++) { T[j * n + i] = s * w; s += A[j * n + Math.min(n - 1, i + r + 1)] - A[j * n + Math.max(0, i - r)]; } }
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = -r; j <= r; j++) s += T[clamp(j, 0, n - 1) * n + i]; for (let j = 0; j < n; j++) { O[j * n + i] = s * w; s += T[Math.min(n - 1, j + r + 1) * n + i] - T[Math.max(0, j - r) * n + i]; } }
+  return O;
 }
 
 function flatten(H: Float32Array, p: Pad): void {

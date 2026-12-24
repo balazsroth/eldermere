@@ -10,7 +10,7 @@ import { Mesher, type AnyMat, type Op, type V2, type V3 } from '../build/mesher'
 const Y = CASTLE_Y, PI = Math.PI;
 const PALE: V3 = [1.12, 1.07, 0.97], WARM: V3 = [1.02, 0.96, 0.86], GREY: V3 = [0.92, 0.92, 0.92], ROOF: V3 = [0.72, 0.74, 0.76], ROOF2: V3 = [0.62, 0.68, 0.72];
 export const GATE = { x: -63, z: -171, yaw: Math.atan2(BRIDGE.ax - BRIDGE.bx, BRIDGE.az - BRIDGE.bz) };
-export const HALL = { x: 3, z: -145.6, len: 46, w: 16, eave: 15.5, ridge: 13.5 };
+export const HALL = { x: 3, z: -145.6, len: 46, w: 16, eave: 17, ridge: 15 };
 export const KEEP = { x: 34, z: -196 };
 export const ARCHIVE = { x: -13, z: -223, len: 40, w: 13, yaw: 0.12 };
 
@@ -71,27 +71,27 @@ export function buildCastle(m: Mesher): void {
   // ---------------------------------------------------------------- curtain and towers
   const T: (TowerOpts & { i: number })[] = [
     { i: 0, r: 4.2, y0: 0, y1: Y + 17, roof: 15, rows: [{ y: Y + 3, w: 0.4, h: 1.8, kind: 'slit', every: 3 }, { y: Y + 10.5, w: 1.1, h: 2.8, kind: 'lancet', every: 3, off: 1 }], courses: [Y + 9], luc: [0.2] },
-    { i: 1, r: 5.1, y0: 0, y1: Y + 33, roof: 23, n: 14, rows: [{ y: Y - 6, w: 0.45, h: 2, kind: 'slit', every: 4 }, { y: Y + 4, w: 1.1, h: 3, kind: 'lancet', every: 3 }, { y: Y + 12.5, w: 1.1, h: 3, kind: 'lancet', every: 3, off: 1 }, { y: Y + 20.5, w: 1.1, h: 3, kind: 'lancet', every: 3, off: 2 }, { y: Y + 26.6, w: 1.35, h: 4, kind: 'two', every: 2, lit: 0.95 }], courses: [Y + 2, Y + 10.5, Y + 18.5, Y + 25.6], luc: [0.14, 0.42] },
-    { i: 2, r: 4.4, y0: 0, y1: Y + 22, roof: 11, n: 8, top: 'both', rows: [{ y: Y - 5, w: 0.45, h: 2, kind: 'slit', every: 2 }, { y: Y + 5, w: 1.3, h: 3.4, kind: 'lancet', every: 2 }, { y: Y + 13.5, w: 1.7, h: 4.8, kind: 'two' }], courses: [Y + 3, Y + 12] },
+    { i: 1, r: 5.1, y0: 0, y1: Y + 37, roof: 25, n: 14, rows: [{ y: Y - 6, w: 0.45, h: 2, kind: 'slit', every: 4 }, { y: Y + 4, w: 1.1, h: 3, kind: 'lancet', every: 3 }, { y: Y + 12.5, w: 1.1, h: 3, kind: 'lancet', every: 3, off: 1 }, { y: Y + 20.5, w: 1.1, h: 3, kind: 'lancet', every: 3, off: 2 }, { y: Y + 28.6, w: 1.4, h: 5.6, kind: 'two', every: 2, lit: 0.95 }], courses: [Y + 2, Y + 10.5, Y + 18.5, Y + 27.4], luc: [0.14, 0.42] },
+    { i: 2, r: 4.6, y0: 0, y1: Y + 9, n: 8, top: 'battlement', rows: [{ y: Y - 6, w: 0.45, h: 2, kind: 'slit', every: 2 }, { y: Y + 3, w: 1.5, h: 3.6, kind: 'two', every: 1 }], courses: [Y + 1.6] },
     { i: 4, r: 5.4, y0: 0, y1: Y + 13, roof: 9, top: 'both', rows: [{ y: Y + 2.5, w: 0.4, h: 1.8, kind: 'slit', every: 3 }, { y: Y + 8, w: 1, h: 2.4, kind: 'lancet', every: 4 }], courses: [Y + 6.5] },
     { i: 5, r: 4.4, y0: 0, y1: Y + 20, roof: 16, rows: [{ y: Y + 4, w: 0.4, h: 1.8, kind: 'slit', every: 3 }, { y: Y + 13, w: 1.1, h: 3, kind: 'lancet', every: 2 }], courses: [Y + 11], luc: [0.2] },
-    { i: 6, r: 7, y0: 0, y1: Y + 19, roof: 13, n: 16, top: 'both', rows: [{ y: Y + 3, w: 0.45, h: 2, kind: 'slit', every: 4 }, { y: Y + 11, w: 1.3, h: 3.2, kind: 'lancet', every: 3 }], courses: [Y + 9] },
+    { i: 6, r: 6.8, y0: 0, y1: Y + 36, roof: 22, n: 16, flare: 0.6, rows: [{ y: Y + 3, w: 0.45, h: 2, kind: 'slit', every: 4 }, { y: Y + 11, w: 1.3, h: 3.2, kind: 'lancet', every: 3 }, { y: Y + 20, w: 1.4, h: 3.8, kind: 'lancet', every: 3, off: 1 }, { y: Y + 28.6, w: 1.7, h: 5.4, kind: 'two', every: 2, lit: 0.9 }], courses: [Y + 9, Y + 18, Y + 27.2], luc: [0.14, 0.4] },
     { i: 7, r: 4, y0: 0, y1: Y + 15, roof: 13, rows: [{ y: Y + 9, w: 1, h: 2.6, kind: 'lancet', every: 3 }], courses: [Y + 8] },
     { i: 8, r: 4.3, y0: 0, y1: Y + 21, roof: 17, rows: [{ y: Y + 4, w: 0.4, h: 1.8, kind: 'slit', every: 3 }, { y: Y + 14, w: 1.1, h: 3, kind: 'lancet', every: 3 }], courses: [Y + 12], luc: [0.2] },
   ];
   const foot = (x: number, z: number, r: number) => { let y = 1e9; for (let a = 0; a < 8; a++) y = Math.min(y, heightAt(x + Math.sin(a * 0.785) * r, z + Math.cos(a * 0.785) * r)); return y - 2.5; };
   for (const t of T) { const [x, z] = CURTAIN[t.i]; tower(m, x, z, { ...t, y0: Math.max(foot(x, z, t.r * 1.2), Y - 24), batter: 7, tint: t.i % 3 ? GREY : 1, roofTint: t.i % 2 ? ROOF2 : ROOF }); }
   for (let i = 0; i < CURTAIN.length; i++) {
-    const a = CURTAIN[i], b = CURTAIN[(i + 1) % CURTAIN.length], s = along(a, b), top = Y + (i === 1 ? 7 : i === 4 || i === 5 ? 10 : 8.5); let lo = 1e9; for (let t = 0.12; t < 0.9; t += 0.08) for (const d of [0, 2.5]) lo = Math.min(lo, heightAt(a[0] + (b[0] - a[0]) * t + Math.sin(s.yaw + PI) * d, a[1] + (b[1] - a[1]) * t + Math.cos(s.yaw + PI) * d)); const y0 = Math.max(lo - 2, Y - 20);
+    const a = CURTAIN[i], b = CURTAIN[(i + 1) % CURTAIN.length], s = along(a, b), top = Y + (i === 1 ? 1.2 : i === 4 || i === 5 ? 10 : 8.5); let lo = 1e9; for (let t = 0.12; t < 0.9; t += 0.08) for (const d of [0, 2.5]) lo = Math.min(lo, heightAt(a[0] + (b[0] - a[0]) * t + Math.sin(s.yaw + PI) * d, a[1] + (b[1] - a[1]) * t + Math.cos(s.yaw + PI) * d)); const y0 = Math.max(lo - 2, Y - 20);
     if (i === 8) continue; // gatehouse side, built below
     const gate = i === 3; // postern
     m.at(s.x, 0, s.z, s.yaw + PI, () => {
-      m.use('castle_wall', 1.05); const w = s.len, ops: Op[] = gate ? [{ x: 0, y: Y, w: 3, h: 4, kind: 'gate', d: 3, glass: null }] : []; const c = Math.max(2, Math.round(w / 9)); for (let k = 0; k < c; k++) { const x = -w / 2 + (w * (k + 0.5)) / c; if (!(gate && Math.abs(x) < 3.5)) ops.push({ x, y: Y + 3.2, w: 0.3, h: 1.9, kind: 'slit', d: 0.7 }); }
+      m.use('castle_wall', 1.05); const w = s.len, ops: Op[] = gate ? [{ x: 0, y: Y, w: 3, h: 4, kind: 'gate', d: 3, glass: null }] : []; const c = Math.max(2, Math.round(w / 9)); if (i !== 1) for (let k = 0; k < c; k++) { const x = -w / 2 + (w * (k + 0.5)) / c; if (!(gate && Math.abs(x) < 3.5)) ops.push({ x, y: Y + 3.2, w: 0.3, h: 1.9, kind: 'slit', d: 0.7 }); }
       m.at(0, 0, 1.5, 0, () => {
-        m.panel(w, y0, top, ops); m.with('ashlar', GREY, () => { m.quad([-w / 2, y0, 1.5], [w / 2, y0, 1.5], [w / 2, y0 + 7, 0.02], [-w / 2, y0 + 7, 0.02]); m.course(w, Y + 1.2, 0.18, 0.4); }); m.battlement(w, top, { out: 0.5 });
-        if (!gate) for (let k = 1; k < c; k++) m.at(-w / 2 + (w * k) / c, 0, 0, 0, () => m.with('ashlar', GREY, () => m.buttress(y0, top - 2.4, 1.3, 1.9)));
+        m.panel(w, y0, top, ops); m.with('ashlar', GREY, () => { m.quad([-w / 2, y0, 1.5], [w / 2, y0, 1.5], [w / 2, y0 + 7, 0.02], [-w / 2, y0 + 7, 0.02]); m.course(w, Math.min(Y + 1.2, top - 2.2), 0.18, 0.4); }); m.battlement(w, top, { out: 0.5 });
+        if (!gate && i !== 1) for (let k = 1; k < c; k++) m.at(-w / 2 + (w * k) / c, 0, 0, 0, () => m.with('ashlar', GREY, () => m.buttress(y0, top - 2.4, 1.3, 1.9)));
       });
-      m.at(0, 0, -1.5, PI, () => { m.use('castle_wall', 1.02); m.panel(w, Y - 0.6, top, gate ? [{ x: 0, y: Y, w: 3, h: 4, kind: 'gate', d: 0.05, glass: null }] : []); m.with('planks', 0.7, () => { m.box(0, top - 0.12, 0.7, w / 2, 0.12, 0.75, 0, true); for (let x = -w / 2 + 1; x < w / 2; x += 2.6) m.detail('fine', () => m.beam([x, top - 1.5, 0.05], [x, top - 0.2, 1.3], 0.09)); }); });
+      m.at(0, 0, -1.5, PI, () => { m.use('castle_wall', 1.02); m.panel(w, Y - 0.6, top, gate ? [{ x: 0, y: Y, w: 3, h: 4, kind: 'gate', d: 0.05, glass: null }] : []); if (i !== 1) m.with('planks', 0.7, () => { m.box(0, top - 0.12, 0.7, w / 2, 0.12, 0.75, 0, true); for (let x = -w / 2 + 1; x < w / 2; x += 2.6) m.detail('fine', () => m.beam([x, top - 1.5, 0.05], [x, top - 0.2, 1.3], 0.09)); }); });
       m.with('floor_tiles', 0.85, () => m.quad([-w / 2, top, 1.6], [w / 2, top, 1.6], [w / 2, top, -1.5], [-w / 2, top, -1.5]));
       if (gate) for (const q of [-1, 1]) m.solid(q * (w / 4 + 0.75), (y0 + top + 2) / 2, 0, w / 4 - 0.75, (top + 2 - y0) / 2, 1.6); else m.solid(0, (y0 + top + 2) / 2, 0, w / 2, (top + 2 - y0) / 2, 1.6);
       if (gate) m.solid(0, (Y + 4.4 + top) / 2, 0, 1.6, (top - Y - 4.4) / 2, 1.6);
@@ -125,8 +125,8 @@ export function buildCastle(m: Mesher): void {
   for (const [a, b] of [[CURTAIN[8], [GATE.x - 1.2, GATE.z - 7] as P2], [[GATE.x + 1.2, GATE.z + 7] as P2, CURTAIN[0]]] as [P2, P2][]) { const s = along(a, b); m.at(s.x, 0, s.z, s.yaw + PI, () => { const y0 = Y - 12, top = Y + 9.5, w = s.len; m.use('castle_wall', 1.05); m.at(0, 0, 1.4, 0, () => { m.panel(w, y0, top, [{ x: 0, y: Y + 3, w: 0.35, h: 2, kind: 'slit', d: 0.7 }]); m.battlement(w, top); }); m.at(0, 0, -1.4, PI, () => { m.use('castle_wall', 1); m.panel(w, Y - 1, top); }); m.with('floor_tiles', 0.85, () => m.quad([-w / 2, top, 1.5], [w / 2, top, 1.5], [w / 2, top, -1.4], [-w / 2, top, -1.4])); m.solid(0, (y0 + top + 1.5) / 2, 0, w / 2, (top + 1.5 - y0) / 2, 1.5); }); }
   // ---------------------------------------------------------------- great hall
   m.at(HALL.x, Y, HALL.z, 0, () => {
-    const L = HALL.len, bays = 8, p = L / bays, H = HALL.eave, win = (x: number): Op => ({ x, y: 4.2, w: 2.7, h: 9.2, kind: 'two', d: 0.7, lit: 1, glass: 'stained' }); const S: Op[] = [], N: Op[] = [];
-    for (let i = 0; i < bays; i++) { const x = -L / 2 + p * (i + 0.5); S.push(win(x)); if (i !== 2) N.push({ ...win(-x), y: 6.4, h: 7 }); } N.push({ x: L / 2 - p * 2.5, y: 0.15, w: 3.2, h: 5, kind: 'door', d: 1.1, glass: null });
+    const L = HALL.len, bays = 8, p = L / bays, H = HALL.eave, win = (x: number): Op => ({ x, y: 4.2, w: 2.9, h: 10.6, kind: 'two', d: 0.7, lit: 1, glass: 'stained' }); const S: Op[] = [], N: Op[] = [];
+    for (let i = 0; i < bays; i++) { const x = -L / 2 + p * (i + 0.5); S.push(win(x)); if (i !== 2) N.push({ ...win(-x), y: 6.8, h: 8 }); } N.push({ x: L / 2 - p * 2.5, y: 0.15, w: 3.2, h: 5, kind: 'door', d: 1.1, glass: null });
     range(m, { len: L, w: HALL.w, eave: H, ridge: HALL.ridge, base: -13, front: S, back: N, gable: [{ x: 0, y: 7, w: 5.4, h: 11, kind: 'three', d: 0.7, lit: 1, glass: 'stained' }, { x: 0, y: 20.5, w: 2.2, h: 2.2, kind: 'oculus', d: 0.4, lit: 1 }], tint: WARM, courses: [3.4], crest: true, th: 1.2, roofTint: ROOF });
     for (let i = 0; i <= bays; i++) { const x = -L / 2 + p * i; m.with('ashlar', WARM, () => { m.at(x, 0, HALL.w / 2, 0, () => m.buttress(-12.5, H - 0.6, 1.25, 2.9, 5.6)); if (i !== 5 && i !== 6) m.at(x, 0, -HALL.w / 2, PI, () => m.buttress(-0.5, H - 0.6, 1.1, 1.9, 4.6)); }); }
     m.with('ashlar', PALE, () => m.at(0, 0, HALL.w / 2, 0, () => { for (let i = 0; i < bays; i++) m.at(-L / 2 + p * (i + 0.5), 0, 0, 0, () => m.battlement(p - 1.3, H + 0.4, { out: 0.35, ph: 0.7, mh: 0.5, pitch: 1.1, th: 0.3 })); }));
@@ -137,20 +137,20 @@ export function buildCastle(m: Mesher): void {
   bartizan(m, HALL.x - 27.6, Y + 24, HALL.z + 12.6, 1.9, 13, 9.5, GREY);
   // ---------------------------------------------------------------- the Lantern
   m.at(KEEP.x, Y, KEEP.z, 0, () => {
-    const h = 9.5, H = 30;
+    const h = 9.5, H = 34;
     for (let s = 0; s < 4; s++) m.at(0, 0, 0, (s * PI) / 2, () => m.at(0, 0, h, 0, () => {
-      m.use('ashlar', 1); m.panel(2 * h, -1.5, H, [...(s === 3 ? [{ x: 0, y: 0.1, w: 2.8, h: 4.6, kind: 'door', d: 0.9, glass: null } as Op] : []), { x: -4.6, y: 6.8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.8 }, { x: 4.6, y: 6.8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.7 }, { x: 0, y: 8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.8 }, { x: -3.4, y: 16, w: 2.4, h: 8.6, kind: 'two', d: 0.7, lit: 0.95 }, { x: 3.4, y: 16, w: 2.4, h: 8.6, kind: 'two', d: 0.7, lit: 0.95 }]);
-      m.with('ashlar', PALE, () => { m.course(2 * h, 5.8, 0.2, 0.4); m.course(2 * h, 14.6, 0.22, 0.4); m.course(2 * h, 26.4, 0.2, 0.4); }); m.battlement(2 * h, H, { out: 0.6, pitch: 1.75 }); m.with('ashlar', GREY, () => { m.at(0, 0, 0, 0, () => m.buttress(-1.5, 24, 1.3, 1.7)); for (const q of [-1, 1]) m.at(q * (h - 0.8), 0, 0, 0, () => m.buttress(-1.5, 20, 1.6, 1.9)); });
+      m.use('ashlar', 1); m.panel(2 * h, -1.5, H, [...(s === 3 ? [{ x: 0, y: 0.1, w: 2.8, h: 4.6, kind: 'door', d: 0.9, glass: null } as Op] : []), { x: -4.6, y: 6.8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.8 }, { x: 4.6, y: 6.8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.7 }, { x: 0, y: 8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.8 }, { x: -3.4, y: 16.6, w: 2.4, h: 11, kind: 'two', d: 0.7, lit: 0.95 }, { x: 3.4, y: 16.6, w: 2.4, h: 11, kind: 'two', d: 0.7, lit: 0.95 }]);
+      m.with('ashlar', PALE, () => { m.course(2 * h, 5.8, 0.2, 0.4); m.course(2 * h, 14.6, 0.22, 0.4); m.course(2 * h, 30.2, 0.2, 0.4); }); m.battlement(2 * h, H, { out: 0.6, pitch: 1.75 }); m.with('ashlar', GREY, () => { m.at(0, 0, 0, 0, () => m.buttress(-1.5, 28, 1.3, 1.7)); for (const q of [-1, 1]) m.at(q * (h - 0.8), 0, 0, 0, () => m.buttress(-1.5, 25, 1.6, 1.9)); });
     }));
     m.with('floor_tiles', 0.8, () => m.quad([-h, H, h], [h, H, h], [h, H, -h], [-h, H, -h]));
     for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bartizan(m, sx * h, H - 5.5, sz * h, 2.3, 13.5, 11);
     // octagon with tall lights, the beacon behind them
-    const r = 7.3, n = 8, ap = r * Math.cos(PI / n), w = 2 * r * Math.sin(PI / n), T0 = H, T1 = H + 23;
-    m.use('ashlar', PALE); for (let i = 0; i < n; i++) m.at(0, 0, 0, ((i + 0.5) / n) * PI * 2, () => m.at(0, 0, ap, 0, () => { m.use('ashlar', PALE); m.panel(w * 1.001, T0, T1, [{ x: 0, y: T0 + 5.2, w: 3.1, h: 13.4, kind: 'three', d: 0.8, lit: 1 }]); m.course(w, T0 + 4.4, 0.24, 0.4, 0.1); m.course(w, T1 - 2.4, 0.2, 0.4, 0.08); m.battlement(w, T1, { out: 0.55, pitch: 1.4, ph: 0.8, mh: 0.8 }); }));
+    const r = 7.3, n = 8, ap = r * Math.cos(PI / n), w = 2 * r * Math.sin(PI / n), T0 = H, T1 = H + 26;
+    m.use('ashlar', PALE); for (let i = 0; i < n; i++) m.at(0, 0, 0, ((i + 0.5) / n) * PI * 2, () => m.at(0, 0, ap, 0, () => { m.use('ashlar', PALE); m.panel(w * 1.001, T0, T1, [{ x: 0, y: T0 + 5.4, w: 3.1, h: 16, kind: 'three', d: 0.8, lit: 1 }]); m.course(w, T0 + 4.4, 0.24, 0.4, 0.1); m.course(w, T1 - 2.4, 0.2, 0.4, 0.08); m.battlement(w, T1, { out: 0.55, pitch: 1.4, ph: 0.8, mh: 0.8 }); }));
     for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2; m.at(0, 0, 0, a, () => m.at(0, 0, r - 0.15, 0, () => m.with('ashlar', PALE, () => { m.buttress(T0, T1 - 1.4, 1.1, 1.9, 6.4); }))); }
     // flying arches from the corner turrets
     for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; m.at(0, T0, 0, a - PI / 2, () => m.with('ashlar', PALE, () => { const P: V2[] = []; for (let k = 0; k <= 7; k++) { const t = k / 7; P.push([r + 1.2 + t * 4.4, 9.6 - 5.2 * t * t]); } m.sweep(P, 0.38, 0.4, -0.4); m.sweep([[r + 1, 11], [r + 5.8, 5.6]], 0.2, 0.32, -0.32); })); }
-    m.at(0, T1 + 0.2, 0, 0, () => m.spire(r + 0.2, 34, 8, { tint: ROOF, luc: [0.1, 0.3, 0.52], fin: 4 }));
+    m.at(0, T1 + 0.2, 0, 0, () => m.spire(r + 0.2, 40, 8, { tint: ROOF, luc: [0.1, 0.3, 0.52], fin: 4 }));
     m.solid(0, H / 2, 0, h, H / 2 + 2, h);
   });
   // ---------------------------------------------------------------- archive range on the north side

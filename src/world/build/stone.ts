@@ -8,8 +8,8 @@ import { MAT_IDS, type Bucket, type Mesher } from './mesher';
 export const STONE = { uLamp: { value: 0 }, tBA: { value: null as DataArrayTexture | null }, tBN: { value: null as DataArrayTexture | null }, tGround: { value: null as Texture | null } };
 
 export async function loadStone(r: WebGLRenderer, q: QualityConfig, ground: Texture): Promise<void> {
-  STONE.tGround.value = ground; const man = await json<{ materials: LayerSource[] }>('textures/manifest.json'); if (!man) return;
-  const by = new Map(man.materials.map((m) => [m.id, m])), list = MAT_IDS.map((id) => by.get(id) ?? man.materials[0]);
+  STONE.tGround.value = ground; const man = await json<{ materials: LayerSource[] | Record<string, LayerSource> }>('textures/manifest.json'); if (!man) return;
+  const all = Array.isArray(man.materials) ? man.materials : Object.entries(man.materials).map(([id, e]) => ({ ...e, id })), by = new Map(all.map((m) => [m.id, m])), list = MAT_IDS.map((id) => by.get(id) ?? all[0]);
   const s = await packLayers(r, list, q.level === 'low' ? 512 : 1024, q.level === 'low' ? 4 : 8); STONE.tBA.value = s.ah; STONE.tBN.value = s.nra;
 }
 export function stoneMaterial(): MeshStandardMaterial {

@@ -81,7 +81,7 @@ export function buildSplat(): { w0: Uint8Array; w1: Uint8Array; nrm: Uint8Array;
     dirt = Math.max(dirt, 0.55 * smooth(0.55, 0.85, flow) * smooth(0.25, 0.6, sl) * (1 - forest));
     let shore = smooth(1.5 + 0.8 * n1, 0.35, h) * (1 - cobble);
     let scree = smooth(0.62, 0.95, sl + 0.12 * n2) * 0.85 + 0.35 * smooth(0.25, 0.6, n3) * smooth(60, 110, h);
-    const snow = smooth(118, 158, h + 22 * n3 + 10 * n1) * smooth(1.5, 0.85, sl);
+    const snow = smooth(96, 138, h + 22 * n3 + 10 * n1 - 14 * smooth(-300, 100, z)) * smooth(2.0, 1.0, sl + 0.3 * n2);
     let moss = 0.8 * sat(b.old * smooth(0.1, 0.5, n1)) + 0.5 * smooth(0.7, 0.95, flow) * smooth(0.5, 0.2, sl) * smooth(20, 4, h);
     let meadow = smooth(-0.05, 0.35, n3 + 0.35 * n1) * (1 - 0.8 * forest);
     // stronger layers push weaker ones away
