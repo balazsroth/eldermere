@@ -120,7 +120,7 @@ export function Stepper({ value, count, onChange, label, format }: { value: numb
 }
 
 /** Colour swatches as wax drops. The chosen one carries a check mark, so colour is never the only sign. */
-export function Swatches({ value, colors, names, onChange, label }: { value: number; colors: string[]; names?: string[]; onChange: (i: number) => void; label: string }) {
+export function Swatches({ value, colors, names, onChange, label }: { value: number; colors: string[]; names?: (string | undefined)[]; onChange: (i: number) => void; label: string }) {
   return (
     <div class="swatches" role="radiogroup" aria-label={label} data-group>
       {colors.map((c, i) => (

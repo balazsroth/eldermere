@@ -86,15 +86,27 @@ const heading = computed(() => Math.round(bearing(st.hud.heading.value) * 4) / 4
 const ROSE: [number, LText][] = [[0, S.north], [45, L('ÉK', 'NE')], [90, S.east], [135, L('DK', 'SE')], [180, S.south], [225, L('DNy', 'SW')], [270, S.west], [315, L('ÉNy', 'NW')]];
 const SPAN = 75, PIN_ICON: Partial<Record<UiMapPin['kind'], string>> = { shop: 'ui/shop', travel: 'ui/anchor', npc: 'ui/quest', enemy: 'ui/skull' };
 
+/** Who keeps its place when marks would cover each other. */
+const RANK: Record<string, number> = { quest: 0, ally: 1, enemy: 2, travel: 3, shop: 4, npc: 5, place: 6 };
+/** Spreads compass marks over two rows, clear of each other and of the letters; the least important ones give way. */
+function rows<T extends { p: { kind: string }; a: number; d: number }>(list: T[], x: (a: number) => number): (T & { row: 0 | 1 })[] {
+  const taken: [number, number][][] = [ROSE.map(([a]) => [x(a) - 1.9, x(a) + 1.9]), []], out: (T & { row: 0 | 1 })[] = [];
+  for (const o of [...list].sort((a, b) => (RANK[a.p.kind] ?? 9) - (RANK[b.p.kind] ?? 9) || a.d - b.d)) {
+    const c = x(o.a), quest = o.p.kind === 'quest', half = o.p.kind === 'enemy' ? 0.8 : 2.1, span: [number, number] = [c - half, c + (quest ? 11 : half)];   // a quest carries its distance beside it
+    const row = (quest ? [1] : o.p.kind === 'ally' ? [1, 0] : [0, 1]).find(r => !taken[r]!.some(([l, h]) => span[0] < h && span[1] > l)); if (row === undefined) continue;
+    taken[row]!.push(span); out.push({ ...o, row: row as 0 | 1 });
+  }
+  return out;
+}
 function Compass() {
   const h = heading.value, me = self.value, wrap = (a: number) => ((a + 540) % 360) - 180, x = (a: number) => (wrap(a - h) / SPAN) * 50;
-  const pins = me ? st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'npc' && (p.kind !== 'place' || p.discovered !== false)).map(p => { const dx = p.x - me.x, dz = p.z - me.z; return { p, a: (deg(Math.atan2(dx, -dz)) + 360) % 360, d: Math.hypot(dx, dz) }; }).filter(o => Math.abs(x(o.a)) < 48 && (o.p.kind === 'quest' || o.p.kind === 'ally' || (o.d < (o.p.kind === 'enemy' ? 45 : 420) && o.d > 12))).sort((a, b) => b.d - a.d).slice(-9) : [];
+  const pins = me ? rows(st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'npc' && (p.kind !== 'place' || p.discovered !== false)).map(p => { const dx = p.x - me.x, dz = p.z - me.z; return { p, a: (deg(Math.atan2(dx, -dz)) + 360) % 360, d: Math.hypot(dx, dz) }; }).filter(o => Math.abs(x(o.a)) < 48 && (o.p.kind === 'quest' || o.p.kind === 'ally' || (o.d < (o.p.kind === 'enemy' ? 45 : 420) && o.d > 12))), x).slice(0, 10) : [];
   return (
     <div class="compass">
       <div class="compass-strip" role="img" aria-label={`${Math.round(h)}°`}>
         <svg viewBox="-50 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path d={Array.from({ length: 24 }, (_, i) => i * 15).filter(a => a % 45 && Math.abs(x(a)) < 50).map(a => `M${x(a).toFixed(2)} 2.4V6`).join('')} stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" /></svg>
         {ROSE.filter(([a]) => Math.abs(x(a)) < 49).map(([a, n]) => <span key={a} class={cx('rose', a % 90 === 0 && 'is-main')} style={{ left: `${50 + x(a)}%` }}>{t(n)}</span>)}
-        {pins.map(({ p, a, d }) => <span key={p.id} class={cx('cpin', `is-${p.kind}`)} style={{ left: `${50 + x(a)}%`, opacity: p.kind === 'quest' ? 1 : Math.max(0.45, 1 - d / 600) }}>
+        {pins.map(({ p, a, d, row }) => <span key={p.id} class={cx('cpin', `is-${p.kind}`, row === 1 && 'is-up')} style={{ left: `${50 + x(a)}%`, opacity: p.kind === 'quest' ? 1 : Math.max(0.45, 1 - d / 600) }}>
           {p.kind === 'quest' ? <Bell s={1.35} /> : p.kind === 'ally' ? <Arrow s={1} /> : p.kind === 'enemy' ? <i class="dot" /> : <Icon id={p.kind === 'place' ? `place/${p.id.replace(/^place[:_-]?/, '')}` : PIN_ICON[p.kind] ?? 'ui/compass'} size={1.35} />}
           {p.kind === 'quest' && <small class="num">{t(S.metres, { n: fmt(d) })}</small>}</span>)}
         <i class="compass-needle" />
@@ -109,7 +121,8 @@ const R = 96;                                                      // metres sho
 const RING = <svg class="minimap-ring" viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="97" stroke="#c6cfc6" stroke-width="1.6" /><circle cx="100" cy="100" r="92" stroke="#c6cfc6" stroke-opacity=".4" />{Array.from({ length: 36 }, (_, i) => <path key={i} d={`M100 ${i % 9 ? 5 : 3}V${i % 9 ? 8 : 12}`} stroke="#c6cfc6" stroke-opacity={i % 9 ? 0.5 : 1} stroke-width={i % 9 ? 1 : 2.4} transform={`rotate(${i * 10} 100 100)`} />)}</svg>;
 function MiniMap() {
   const me = self.value; if (!me) return null;
-  const k = 50 / R, pins = st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'place');
+  const k = 50 / R, pins: UiMapPin[] = [];
+  for (const p of st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'place').sort((a, b) => RANK[a.kind]! - RANK[b.kind]!)) if ((RANK[p.kind] ?? 9) < 3 || !pins.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 14)) pins.push(p);
   return (
     <div class="minimap" aria-hidden="true">
       <div class="minimap-water"><i style={{ width: `${(1024 / (R * 2)) * 100}%`, height: `${(1024 / (R * 2)) * 100}%`, left: '50%', top: '50%', transform: `translate(${(-(me.x + 512) / 10.24).toFixed(3)}%, ${(-(me.z + 512) / 10.24).toFixed(3)}%)` }} /></div>

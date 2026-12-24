@@ -51,8 +51,9 @@ export function randomName(race: RaceId, body: BodyType, not = ''): string {
 }
 
 /** Option lists of the character manifest, with safe defaults until it has loaded. */
-export interface LookOptions { skins: string[]; hairColors: string[]; eyes: string[]; dyes: string[]; faces: number; hairs: number; beards: number }
+export type LookList = 'skins' | 'hairColors' | 'eyes' | 'dyes' | 'faces' | 'hairs' | 'beards';
+export interface LookOptions { skins: string[]; hairColors: string[]; eyes: string[]; dyes: string[]; faces: number; hairs: number; beards: number; /** Spoken and written names, by index, where the manifest has them. */ names: Partial<Record<LookList, (LText | null)[]>> }
 export const DEFAULT_LOOK: LookOptions = {
   skins: ['#f1d3bd', '#dfb08d', '#c08c64', '#96633f', '#6a432b', '#432a1d'], hairColors: ['#1d1a1a', '#4a3021', '#7a4b28', '#a8732f', '#d3b06f', '#8d3a20', '#8f9391', '#e4e2da'],
-  eyes: ['#5b3d28', '#3f6a8a', '#4c7a55', '#7c7f84', '#a0702c'], dyes: ['#2f4a4c', '#6c2f2a', '#3e4a2d', '#59513f', '#2e3550'], faces: 4, hairs: 6, beards: 4,
+  eyes: ['#5b3d28', '#3f6a8a', '#4c7a55', '#7c7f84', '#a0702c'], dyes: ['#2f4a4c', '#6c2f2a', '#3e4a2d', '#59513f', '#2e3550'], faces: 4, hairs: 6, beards: 4, names: {},
 };

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Appearance, ClassId, RaceId } from '../../core/contracts';
+import type { Appearance, ClassId, LText, RaceId } from '../../core/contracts';
 import { CLASSES, RACES } from '../../core/contracts';
 import { act, sound, st } from '../store';
 import { L, fmtSigned, t } from '../../core/i18n';
@@ -7,8 +7,8 @@ import { S } from '../strings';
 import { Button, Confirm, Field, IconButton, Layer, Notches, Scroll, Stepper, Swatches, Tabs, cx } from '../components/controls';
 import { Icon } from '../icons/Icon';
 import { Dice, Turn, WaveRule } from '../icons/marks';
-import { CLASS_STYLE, RACE_EPITHET, classAbilities, classDef, className, raceDef, raceName, randomName } from '../content/identity';
-import { lookOptions, raceLook } from '../content/look';
+import { type LookList, CLASS_STYLE, RACE_EPITHET, classAbilities, classDef, className, raceDef, raceName, randomName } from '../content/identity';
+import { fitLook, lookOptions, raceLook } from '../content/look';
 
 type Step = 'race' | 'class' | 'look' | 'name';
 const STEPS: Step[] = ['race', 'class', 'look', 'name'];
@@ -70,14 +70,15 @@ export function Creator() {
   const [step, setStep] = useState<Step>('race'), [cls, setCls] = useState<ClassId>('wizard');
   const [look, setLook] = useState<Appearance>(() => randomLook('human', Math.random() < 0.5 ? 'm' : 'f')), [name, setName] = useState(''), [touched, setTouched] = useState(false), [ask, setAsk] = useState(false);
   const stage = useRef<HTMLDivElement>(null), i = STEPS.indexOf(step), o = raceLook(look.race, look.body, cls);
-  void lookOptions.value;
+  const lists = lookOptions.value;
+  useEffect(() => { setLook(l => fitLook(l, cls)); }, [lists]);
+  const names = (k: LookList) => o.names[k]?.map(n => (n ? t(n) : undefined)), named = (k: 'faces' | 'hairs' | 'beards', none?: LText) => (v: number) => { const n = o.names[k]?.[v]; return n ? t(n) : v === 0 && none ? t(none) : `${v + 1} / ${o[k]}`; };
   useEffect(() => { act.previewCharacter(cls, look); }, [cls, look]);
   useEffect(() => { previewEl = stage.current; return () => { previewEl = null; }; }, []);
   useEffect(() => { if (!touched) setName(randomName(look.race, look.body, name)); }, [look.race, look.body]);
   const clean = name.trim().replace(/\s+/g, ' '), bad = [...clean].length < 2 ? S.nameShort : !/^[\p{L}][\p{L} '\u2019-]*$/u.test(clean) ? S.nameBad : null;
-  const patch = (p: Partial<Appearance>) => setLook(l => ({ ...l, ...p }));
-  const race = (id: RaceId) => setLook(l => { const n = raceLook(id, l.body); return { ...l, race: id, skin: l.skin % n.skins.length, face: l.face % n.faces, hair: l.hair % n.hairs, hairColor: l.hairColor % n.hairColors.length, beard: l.beard % n.beards, eyes: l.eyes % n.eyes.length, dye: l.dye % n.dyes.length }; });
-  const pickClass = (id: ClassId) => { setCls(id); setLook(l => ({ ...l, dye: l.dye % raceLook(l.race, l.body, id).dyes.length })); };
+  const patch = (p: Partial<Appearance>) => setLook(l => fitLook({ ...l, ...p }, cls));
+  const race = (id: RaceId) => patch({ race: id }), pickClass = (id: ClassId) => { setCls(id); setLook(l => fitLook(l, id)); };
   const leave = () => act.navigate(st.profiles.peek().length ? 'characters' : 'title');
   const go = (d: number) => { const n = i + d; if (n < 0) { if (touched) setAsk(true); else leave(); } else if (n < STEPS.length) setStep(STEPS[n]!); };
   const finish = () => { if (bad) { sound('error'); return; } act.createCharacter(clean, cls, look); };
@@ -103,13 +104,13 @@ export function Creator() {
             </>}
             {step === 'class' && <Rows label={t(S.stepClass)} items={classes} value={cls} onPick={pickClass} />}
             {step === 'look' && <div class="look">
-              <label class="look-row"><span>{t(S.face)}</span><Stepper label={t(S.face)} value={look.face} count={o.faces} onChange={face => patch({ face })} /></label>
-              <div class="look-row"><span>{t(S.skin)}</span><Swatches label={t(S.skin)} colors={o.skins} value={look.skin} onChange={skin => patch({ skin })} /></div>
-              {o.hairs > 1 && <label class="look-row"><span>{t(S.hair)}</span><Stepper label={t(S.hair)} value={look.hair} count={o.hairs} onChange={hair => patch({ hair })} /></label>}
-              <div class="look-row"><span>{t(S.hairColor)}</span><Swatches label={t(S.hairColor)} colors={o.hairColors} value={look.hairColor} onChange={hairColor => patch({ hairColor })} /></div>
-              {o.beards > 1 && look.body === 'm' && <label class="look-row"><span>{t(S.beard)}</span><Stepper label={t(S.beard)} value={look.beard} count={o.beards} onChange={beard => patch({ beard })} format={v => (v === 0 ? t(S.beardNone) : `${v} / ${o.beards - 1}`)} /></label>}
-              <div class="look-row"><span>{t(S.eyes)}</span><Swatches label={t(S.eyes)} colors={o.eyes} value={look.eyes} onChange={eyes => patch({ eyes })} /></div>
-              {o.dyes.length > 1 && <div class="look-row"><span>{t(S.dye)}</span><Swatches label={t(S.dye)} colors={o.dyes} value={look.dye} onChange={dye => patch({ dye })} /></div>}
+              <label class="look-row"><span>{t(S.face)}</span><Stepper label={t(S.face)} value={look.face} format={named('faces')} count={o.faces} onChange={face => patch({ face })} /></label>
+              <div class="look-row"><span>{t(S.skin)}</span><Swatches label={t(S.skin)} colors={o.skins} names={names('skins')} value={look.skin} onChange={skin => patch({ skin })} /></div>
+              {o.hairs > 1 && <label class="look-row"><span>{t(S.hair)}</span><Stepper label={t(S.hair)} value={look.hair} format={named('hairs', S.hairNone)} count={o.hairs} onChange={hair => patch({ hair })} /></label>}
+              <div class="look-row"><span>{t(S.hairColor)}</span><Swatches label={t(S.hairColor)} colors={o.hairColors} names={names('hairColors')} value={look.hairColor} onChange={hairColor => patch({ hairColor })} /></div>
+              {o.beards > 1 && look.body === 'm' && <label class="look-row"><span>{t(S.beard)}</span><Stepper label={t(S.beard)} value={look.beard} count={o.beards} onChange={beard => patch({ beard })} format={named('beards', S.beardNone)} /></label>}
+              <div class="look-row"><span>{t(S.eyes)}</span><Swatches label={t(S.eyes)} colors={o.eyes} names={names('eyes')} value={look.eyes} onChange={eyes => patch({ eyes })} /></div>
+              {o.dyes.length > 1 && <div class="look-row"><span>{t(S.dye)}</span><Swatches label={t(S.dye)} colors={o.dyes} names={names('dyes')} value={look.dye} onChange={dye => patch({ dye })} /></div>}
               <Button size="s" icon={<Dice />} onClick={() => setLook({ ...randomLook(look.race, look.body), dye: rnd(o.dyes.length) })}>{t(S.randomLook)}</Button>
             </div>}
             {step === 'name' && <div class="naming">
