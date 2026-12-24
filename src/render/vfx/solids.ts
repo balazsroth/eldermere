@@ -81,7 +81,7 @@ export class Solids {
       this.meshes[k] = o; scene.add(o);
     };
     const crystal = crystalGeometry();
-    make('crystal', crystal, ice, 72); make('shard', crystal, ice, 64); make('rock', rockGeometry(), stone, 72); make('arrow', arrowGeometry(), wood, 64); make('root', rootGeometry(), wood, 24);
+    make('crystal', crystal, ice, 72); make('shard', crystal, ice, 64); make('rock', rockGeometry(), stone, 72); make('arrow', arrowGeometry(), wood, 160); make('root', rootGeometry(), wood, 24);
     this.meshes.plank = this.meshes.rock;
   }
   add(kind: SolidKind, pos: Vector3, set: Partial<Solid> = {}): Solid {

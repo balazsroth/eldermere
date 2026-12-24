@@ -26,7 +26,7 @@ export const charge = (school: School): Script => (c, f) => {
   };
 };
 
-const STYLE: Record<TrailStyle, { ramp: RampId; glow: number }> = { steel: { ramp: 'steel', glow: 0.32 }, ember: { ramp: 'ember', glow: 0.75 }, frost: { ramp: 'frost', glow: 0.7 }, shadow: { ramp: 'shadow', glow: 0.75 }, holy: { ramp: 'holy', glow: 0.65 }, nature: { ramp: 'nature', glow: 0.65 }, storm: { ramp: 'storm', glow: 0.7 } };
+const STYLE: Record<TrailStyle, { ramp: RampId; glow: number }> = { steel: { ramp: 'steel', glow: 0.5 }, ember: { ramp: 'ember', glow: 0.75 }, frost: { ramp: 'frost', glow: 0.7 }, shadow: { ramp: 'shadow', glow: 0.75 }, holy: { ramp: 'holy', glow: 0.65 }, nature: { ramp: 'nature', glow: 0.65 }, storm: { ramp: 'storm', glow: 0.7 } };
 export const weaponTrail = (view: CharacterView, style: TrailStyle): Script => (c, f) => {
   const st = STYLE[style], tr = new BladeTrail({ kind: 'blade', ramp: st.ramp, width: 1, glow: st.glow }, 0.16, c.rand()), T = f.duration ?? 0.5, hand = view.socket('handR'), h = new Vector3(), t = new Vector3();
   return (dt) => {

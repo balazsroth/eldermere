@@ -81,7 +81,8 @@ function hall(): { stone: BufferGeometry; windows: { p: Vector3; yaw: number }[]
   return { stone: mergeGeometries(parts)!, windows };
 }
 
-const BODY = 1.16, FACE = 0.4;
+/** Visible height in body heights: the whole figure with hat and staff, and the face. */
+const BODY = 1.42, FACE = 0.42;
 
 export function createPreview(renderApi: RenderApi): Preview {
   const render = renderApi as EldermereRender, renderer = render.renderer, low = () => render.quality.level === 'low';
@@ -135,6 +136,7 @@ export function createPreview(renderApi: RenderApi): Preview {
   spot(0x9dbcff, 11, 3.6, 1.7, 3.4, 0.5, 1);                      // fill, cool, opposite
   spot(0xa9c6ff, 290, 2.7, 3.7, -3.5, 0.42, 0.8);                 // rim, moonlight from behind
   spot(0xffa35c, 120, -3.1, 2.5, -3.1, 0.42, 0.9);                 // kicker, firelight from behind
+  spot(0xffe6cc, 9, -0.5, 1.15, 5.2, 0.4, 1);                     // low beauty light: reaches the face under hats and hoods
   scene.add(new HemisphereLight(0x39507c, 0x231a12, 0.4));
   const grazing = new DirectionalLight(0x4a68a4, 0.12); grazing.position.set(-3, 6, -5); scene.add(grazing);
 
@@ -176,13 +178,13 @@ export function createPreview(renderApi: RenderApi): Preview {
   const dust = new Points(dustGeo, dustMat); dust.frustumCulled = false; scene.add(dust);
 
   // ---- state
-  let view: CharacterView | null = null, on = false, yaw = 0.35, spin = 0, near = 0, nearTo = 0, t = 0, rect: Parameters<Preview['setRect']>[0] = null; const rectNow = { x: 0, y: 0, h: 0, set: false };
+  let view: CharacterView | null = null, on = false, yaw = 0.12, spin = 0, near = 0, nearTo = 0, t = 0, rect: Parameters<Preview['setRect']>[0] = null; const rectNow = { x: 0, y: 0, h: 0, set: false };
   const holder = new Mesh() as Object3D; holder.position.y = TOP; scene.add(holder);
   const place = (dt: number) => {
     const c = renderer.domElement, W = c.clientWidth || 1, Hh = c.clientHeight || 1, k = 1 - Math.exp(-dt * 9), h = view?.height ?? 1.8;
     const x = rect ? rect.left + rect.width / 2 : W / 2, y = rect ? rect.top + rect.height / 2 : Hh / 2, rh = Math.max(0.35, Math.min(1, (rect ? Math.min(rect.height, rect.width * 1.9) : Hh) / Hh));
     if (!rectNow.set) Object.assign(rectNow, { x, y, h: rh, set: true }); else { rectNow.x += (x - rectNow.x) * k; rectNow.y += (y - rectNow.y) * k; rectNow.h += (rh - rectNow.h) * k; }
-    const span = h * (BODY + (FACE - BODY) * near) / rectNow.h, focus = h * (0.5 + 0.4 * near), dist = span / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    const span = h * (BODY + (FACE - BODY) * near) / rectNow.h, focus = h * (0.6 + 0.32 * near), dist = span / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const sway = Math.sin(t * 0.21) * 0.035; camera.position.set(Math.sin(sway) * dist, TOP + focus + dist * (0.055 - 0.03 * near), Math.cos(sway) * dist); camera.lookAt(0, TOP + focus, 0);
     camera.setViewOffset(W, Hh, Math.round(W / 2 - rectNow.x), Math.round(Hh / 2 - rectNow.y), W, Hh);
     if (on) render.setFocus(dist, { range: 0.55 + 0.3 * (1 - near), strength: 0.55, seconds: 0.05 });

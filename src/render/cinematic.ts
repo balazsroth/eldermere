@@ -34,9 +34,9 @@ function shots(world: WorldApi): Shot[] {
     list.push({ seconds: 26, fov: [38, 34], keys: [
       { p: ring(castle, to + 13, 330, 3.2), look: look(26) }, { p: ring(castle, to + 9, 285, 5), look: look(27) }, { p: ring(castle, to + 4, 235, 11), look: look(28) }, { p: ring(castle, to - 1, 195, 21), look: look(28) }] });
     // 2. half circle around the towers from high up
-    list.push({ seconds: 28, fov: [42, 42], keys: [0, 1, 2, 3].map((i) => ({ p: ring(castle, to + 95 - i * 19, 205 - i * 6, 58 - i * 6), look: look(20 + i) })) });
+    list.push({ seconds: 28, fov: [44, 44], keys: [0, 1, 2, 3].map((i) => ({ p: ring(castle, to + 95 - i * 19, 205 - i * 6, 58 - i * 6), look: look(39 - i) })) });
     // 3. long lens across the lake, sliding sideways: the castle over its reflection
-    list.push({ seconds: 24, fov: [28, 26], keys: [0, 1, 2].map((i) => ({ p: ring(castle, to - 22 + i * 7, 345, 4.5 + i * 0.8), look: look(-8, i * 4 - 4) })) });
+    list.push({ seconds: 24, fov: [31, 29], keys: [0, 1, 2].map((i) => ({ p: ring(castle, to - 22 + i * 7, 345, 4.5 + i * 0.8), look: look(5, i * 4 - 4) })) });
   }
   if (village) {
     const from = lake ? bearing(village, lake) : 0, look = (h: number): Key['look'] => [village.x, h, village.z];

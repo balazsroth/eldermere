@@ -81,7 +81,7 @@ export function createRender(canvas: HTMLCanvasElement, quality: QualityConfig):
 
   // ---------------------------------------------------------------- size and dynamic resolution
   let cssW = 0, cssH = 0, userScale = 1, dyn = 1, targetFps = 55;
-  const minDyn = () => (q.level === 'low' ? 0.6 : 0.62);
+  const minDyn = () => (q.level === 'high' || q.level === 'ultra' ? 0.7 : 0.65);
   const applySize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // The canvas has the sharpness of the screen (capped); the scene inside is drawn at `internal` and upscaled.
