@@ -70,22 +70,22 @@ class Builder:
         g = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float) * np.array(h, float); 
         if jit: g = g + (s.rng.random((8, 3)) - .5) * 2 * jit
         s.hexa(mat, (g if R is None else g @ np.asarray(R).T) + np.array(c, float), bevel, **k)
-    def beam(s, a, b, w, d, out=(0, 0, 1), mat='timber', warp=.006, seg=None, bevel=.012, tint=None, caps=True):
+    def beam(s, a, b, w, d, out=(0, 0, 1), mat='timber', warp=.004, seg=None, bevel=.012, tint=None, caps=True):
         """Hewn beam from a to b, width w, depth d along `out`; octagonal section with wavering edges."""
         a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a)
         if L < .02: return
         t = (b - a) / L; o = np.array(out, float); o = nrm((o - t * o.dot(t))[None])[0]; sd = np.cross(o, t); tint = s.var(.13) if tint is None else tint; T = TILE[mat]; off = s.rng.random(2) * 5
         if s.lod > 0: n, warp = 1, 0
-        else: n = seg or max(1, min(6, int(L / .7)))
+        else: n = seg or max(1, min(3, int(L / 1.1)))
         if s.lod > 1: bevel = 0
         q = np.linspace(0, 1, n + 1); P, N, U, I = [], [], [], []; nz = s.rng.normal(0, warp, (n + 1, 4)); hw, hd = w / 2, d / 2
         # 4 faces x 2 verts per ring
-        fc = [(sd, o, hw, hd), (o, -sd, hd, hw), (-sd, -o, hw, hd), (-o, sd, hd, hw)]; per = 0
+        fc = [(-sd, o, hw, hd), (-o, -sd, hd, hw), (sd, -o, hw, hd), (o, sd, hd, hw)]; per = 0
         for r in range(n + 1):
             cen = a + t * L * q[r] + sd * nz[r, 0] + o * nz[r, 1] * .5; kw, kd = 1 + nz[r, 2] / max(hw, .02), 1 + nz[r, 3] / max(hd, .02); per = 0
-            for (ax, nn, ha, hb) in fc:
-                ka, kb = (kw, kd) if ax is sd or ax is fc[2][0] else (kd, kw)
-                for sg in (-1, 1): P.append(cen + ax * sg * (ha * ka - bevel) + nn * hb * kb); N.append(nn); U.append(((per + (0 if sg < 0 else 2 * ha)) / T + off[0], L * q[r] / T + off[1]))
+            for fi, (ax, nn, ha, hb) in enumerate(fc):
+                ka, kb = (kw, kd) if fi % 2 == 0 else (kd, kw)
+                for sg in (-1, 1): P.append(cen + ax * sg * (ha * ka - bevel) + nn * hb * kb); N.append(nn); uv = ((per + (0 if sg < 0 else 2 * ha)) / T + off[0], L * q[r] / T + off[1]); U.append(uv)
                 per += 2 * ha
         for r in range(n):
             for k in range(8):

@@ -25,9 +25,9 @@ const KEYS: Key[] = [
   K(12.5, 0.95, 1.0,  0.90, [1, 1, 1],          [0.48, 0.009], [0.0, 0.25], 0.84, 0.28, [1.03, 1, 0.95],    1.5,  [0.03, 0.035, 0.04],  [0.03, 0.035, 0.04]),
   K(16,   1.08, 1.12, 0.92, [1.01, 0.98, 0.95], [0.58, 0.009], [0.4, 0.25], 0.90, 0.55, [1.07, 0.99, 0.88], 1.7,  [0.16, 0.11, 0.06],   [0.05, 0.045, 0.045]),
   K(17.7, 1.32, 1.3,  0.98, [1.02, 0.90, 0.84], [0.78, 0.010], [1.6, 0.20], 1.0,  1.1,  [1.12, 0.93, 0.70], 2.0,  [0.60, 0.33, 0.12],   [0.16, 0.10, 0.09]),
-  K(18.7, 1.50, 1.35, 1.05, [1.02, 0.80, 0.84], [0.88, 0.011], [2.6, 0.20], 1.0,  1.3,  [1.12, 0.84, 0.62], 2.0,  [0.95, 0.38, 0.12],   [0.25, 0.11, 0.14]),
-  K(19.6, 1.50, 1.2,  1.05, [0.98, 0.80, 1.0],  [0.88, 0.011], [3.0, 0.20], 1.0,  0.9,  [1.05, 0.84, 0.76], 1.8,  [0.62, 0.20, 0.13],   [0.15, 0.065, 0.13]),
-  K(20.7, 1.35, 1.0,  1.05, [0.95, 0.95, 1.1],  [0.82, 0.012], [3.0, 0.20], 1.0,  0.5,  [1, 1, 1],          1.7,  [0.08, 0.035, 0.045], [0.02, 0.015, 0.035]),
+  K(18.7, 1.50, 1.35, 1.05, [1.0, 0.87, 0.90], [0.88, 0.011], [1.5, 0.20], 0.95,  1.1,  [1.12, 0.84, 0.62], 2.0,  [0.95, 0.38, 0.12],   [0.14, 0.095, 0.15]),
+  K(19.6, 1.55, 1.2,  1.0, [0.92, 0.94, 1.08],  [0.88, 0.011], [1.7, 0.20], 0.92, 0.8,  [1.05, 0.84, 0.76], 1.8,  [0.70, 0.25, 0.12],   [0.055, 0.060, 0.125]),
+  K(20.7, 1.55, 1.0,  1.05, [0.95, 0.98, 1.1],  [0.82, 0.012], [3.0, 0.20], 1.0,  0.5,  [1, 1, 1],          1.7,  [0.08, 0.035, 0.045], [0.02, 0.015, 0.035]),
   K(24,   1.00, 1.0,  0.95, [0.92, 1.0, 1.1],   [0.75, 0.012], [3.0, 0.20], 0.95, 0.5,  [1, 1, 1],          1.6),
 ];
 interface WeatherState { cov: number; dens: number; over: number; dark: number; sun: number; fog: number; mist: number; wind: number; rain: number; wet: number; storm: number }
@@ -68,7 +68,7 @@ export class Atmosphere {
   private st: SkyState;
 
   constructor(private r: WebGLRenderer, private scene: Scene, private q: QualityConfig, heights: Float32Array, n: number) {
-    WFX.uNoiseTex.value = tileNoise();
+    WFX.uWfxNoise.value = tileNoise();
     r.shadowMap.enabled = q.shadows; r.shadowMap.type = PCFShadowMap;
     this.sun = new WorldSun(clamp(q.shadowCascades, 1, 4), q.shadowMapSize);
     this.sun.shadow.distance = q.shadowDistance; this.sun.castShadow = q.shadows;
@@ -83,7 +83,7 @@ export class Atmosphere {
     this.worldMap = new WebGLRenderTarget(512, 512, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter });
     const blank = new DataTexture(new Uint8Array([0, 255, 0, 255]), 1, 1); blank.needsUpdate = true;
     this.mShadow = new ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: SHADOW_PASS, uniforms: { tH: { value: this.heightTex }, tStatic: { value: blank }, uDir: { value: new Vector3(0, 1, 0) } }, depthTest: false, depthWrite: false, blending: NoBlending });
-    WFX.uWorldMap.value = this.worldMap.texture;
+    WFX.uWfxWorldMap.value = this.worldMap.texture;
     const c = () => new Color(0, 0, 0);
     this.st = { sunDir: this.sunDir, moonDir: this.moonDir, sunE: c(), moonE: c(), night: c(), tint: c(), sat: 1, haze: 1, overcast: new Vector4(), coverage: 0.4, cloudDensity: 1, stars: 0, sunDisk: c(), moonDisk: c(), ground: c(), glow: c(), glow2: c(), flash: 0, cloudSun: c(), cloudDir: new Vector3() };
     this.info = { sunDir: this.lightDir, sunColor: new Color(), sunVisible: 1, ambient: new Color(), fogDensity: 0, night: 0, rain: 0, interior: false, hour: 9, wind: 0 };
@@ -158,7 +158,7 @@ export class Atmosphere {
     const k3 = (f: 'tint' | 'sunTint' | 'glow' | 'glow2', out: Color) => out.setRGB(lerp(A[f][0], B[f][0], tt), lerp(A[f][1], B[f][1], tt), lerp(A[f][2], B[f][2], tt));
     this.lastSun.copy(this.sunDir);
     const el = Math.asin(this.sunDir.y), mel = Math.asin(this.moonDir.y), day = smooth(-0.16, 0.05, el), gain = k('gain');
-    this.night = 1 - smooth(-0.13, 0.06, el); this.fill = 1.12 + 0.55 * (1 - smooth(0.08, 0.55, el)) * day; // low sun: the open sky fills the shadows
+    this.night = 1 - smooth(-0.13, 0.06, el); this.fill = 1.12 + 0.55 * (1 - smooth(0.08, 0.55, el)) * day + 1.0 * this.night; // low sun: the open sky fills the shadows
     const s = this.st, E = 7.4 * gain;
     k3('tint', s.tint); k3('glow', s.glow).multiplyScalar(1 - w.over); k3('glow2', s.glow2).multiplyScalar(1 - w.over); s.sat = k('sat') * (1 - 0.35 * w.over); s.haze = k('haze') * (1 + w.over);
     s.sunE.setRGB(E, E, E); s.moonE.setRGB(0.045, 0.06, 0.095).multiplyScalar(gain * smooth(-0.05, 0.2, mel) * this.night);
@@ -180,7 +180,7 @@ export class Atmosphere {
     s.cloudDir.copy(this.lightDir); s.cloudSun.copy(useMoon ? moonC.multiplyScalar(0.5) : sunC).multiplyScalar(lerp(1, 0.25, over) * lerp(1, 0.58, smooth(0.1, 0.45, el)));
     if (!useMoon && el < 0.05) s.cloudSun.add(new Color(1.0, 0.36, 0.14).multiplyScalar(0.9 * gain * smooth(-0.05, 0.03, el)));
     this.sun.color.copy(L); const mx = Math.max(L.r, L.g, L.b, 1e-5); this.sun.color.multiplyScalar(1 / mx); this.sun.intensity = this.crypt ? 0 : mx;
-    WFX.uCloudSh.value.z = w.cov; WFX.uCloudSh.value.w = (useMoon ? 0.45 : 0.72) * (1 - over);
+    WFX.uWfxCloud.value.z = w.cov; WFX.uWfxCloud.value.w = (useMoon ? 0.45 : 0.72) * (1 - over);
     // ground bounce seen by the environment map
     this.sky.set(s);
     const amb = this.sky.ambient;
@@ -189,22 +189,23 @@ export class Atmosphere {
     this.sky.set(s);
     this.info.sunColor.copy(L); this.info.sunVisible = smooth(0.0, 0.05, this.lightDir.y) * (1 - over) * (useMoon ? 0.6 : 1); this.info.ambient.copy(this.sky.ambient);
 
-    const f = WFX.uFogA.value, m = WFX.uFogB.value, dens = k('fog') * 1e-3 * w.fog;
+    const f = WFX.uWfxFogA.value, m = WFX.uWfxFogB.value, dens = k('fog') * 1e-3 * w.fog;
     if (this.crypt) {
       f.set(0.012, 0.0, -300, 2); m.set(0.006, 0.35, -319, 0.8);
-      WFX.uFogSky.value.set(0, 0, 0, 0); WFX.uFogAdd.value.setRGB(0.010, 0.026, 0.030); WFX.uFogSun.value.setRGB(0, 0, 0);
-      WFX.uAmbient.value.set(0.052, 0.088, 0.098, 1);
+      WFX.uWfxFogSky.value.set(0, 0, 0, 0); WFX.uWfxFogAdd.value.setRGB(0.010, 0.026, 0.030); WFX.uWfxFogSun.value.setRGB(0, 0, 0);
+      WFX.uWfxAmbient.value.set(0.052, 0.088, 0.098, 1);
     } else {
       f.set(dens, k('fall') * (1 - 0.55 * smooth(1, 14, w.fog)), 0, 18);
+      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); WFX.uWfxAmbient.value.set(0.30 * du, 0.44 * du, 0.74 * du, 1);
       m.set(k('mist') * 1e-3 * w.mist, k('mistFall'), 0.4, 0.75);
-      WFX.uFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uFogAdd.value.setRGB(0, 0, 0);
-      WFX.uFogSun.value.copy(L).multiplyScalar(k('fogSun') * 0.55);
+      WFX.uWfxFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uWfxFogAdd.value.setRGB(0, 0, 0);
+      WFX.uWfxFogSun.value.copy(L).multiplyScalar(k('fogSun') * 0.55);
     }
-    WFX.uSunDirW.value.copy(this.lightDir);
+    WFX.uWfxSunDir.value.copy(this.lightDir);
     WFX.uWfx.value.y = this.crypt; WFX.uWfx.value.z = this.night; WFX.uWfx.value.w = this.wet;
     this.info.fogDensity = f.x;
     (this.scene.fog as FogExp2).color.copy(this.sky.horizon);
-    this.lampOn = Math.max(smooth(0.26, 0.05, el), 0.75 * smooth(0.6, 0.95, over) * smooth(0.6, 0.4, w.dark + 0.1));
+    this.lampOn = Math.max(smooth(0.34, 0.12, el), 0.75 * smooth(0.6, 0.95, over) * smooth(0.6, 0.4, w.dark + 0.1));
     if (this.crypt) this.lampOn = 1;
     this.mShadow.uniforms.uDir.value.copy(this.lightDir); runPass(this.r, this.mShadow, this.worldMap);
     if (now || this.envDue <= 0) {

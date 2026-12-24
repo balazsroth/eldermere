@@ -5,6 +5,7 @@
 import { Matrix4 } from 'three';
 import { BRIDGE, CASTLE_Y, CURTAIN, type P2 } from '../layout/layout';
 import { heightAt } from '../terrain/height';
+import { CANDLE } from '../fx/lamps';
 import { Mesher, type AnyMat, type Op, type V2, type V3 } from '../build/mesher';
 
 const Y = CASTLE_Y, PI = Math.PI;
@@ -118,6 +119,7 @@ export function buildCastle(m: Mesher): void {
     m.with('ashlar', PALE, () => { for (const z of [2.2, -0.8, -3.8]) m.at(0, 0, z, 0, () => m.sweep(V.slice(1).concat([V[0]]), 0.22, 0.25, -0.25)); });
     m.with('floor_tiles', 0.9, () => m.quad([-6.4, Y - 0.04, 5], [6.4, Y - 0.04, 5], [6.4, Y - 0.04, -5], [-6.4, Y - 0.04, -5]));
     m.at(0, top + 0.6, -0.5, PI / 2, () => m.roof(8.4, 11.4, 9.5, { hip: 2.6, tint: ROOF, over: 0.1, crest: true })); m.with('ashlar', 1, () => m.box(0, top + 0.2, -0.5, 5.6, 0.7, 4.2));
+    for (const s of [-1, 1]) { m.at(s * 3.2, 0, 5, 0, () => m.torch(Y + 2.5, 0, 26, 17)); m.at(s * 3.4, 0, -5, PI, () => m.torch(Y + 2.5, 0, 22, 16)); }
     for (const s of [-1, 1]) m.solid(s * 4.35, (y0 + top) / 2, 0, 2.05, (top - y0) / 2, 5); m.solid(0, (Y + 6 + top) / 2, 0, 2.4, (top - Y - 6) / 2, 5);
   });
   for (const s of [-1, 1]) { const c = Math.cos(GATE.yaw), n = Math.sin(GATE.yaw), x = GATE.x + c * s * 6.6 + n * 4.2, z = GATE.z - n * s * 6.6 + c * 4.2; tower(m, x, z, { r: 4, y0: Math.max(foot(x, z, 5), Y - 22), y1: Y + 19 + (s > 0 ? 2.5 : 0), batter: 9, roof: 15.5 + (s > 0 ? 2 : 0), roofTint: ROOF, rows: [{ y: Y + 2.4, w: 0.35, h: 2, kind: 'slit', every: 3 }, { y: Y + 9, w: 1, h: 2.8, kind: 'lancet', every: 3, off: 1 }, { y: Y + 14.6, w: 1, h: 2.8, kind: 'lancet', every: 2, lit: 0.9 }], courses: [Y + 7.2, Y + 13.4], luc: [0.18] }); }
@@ -134,6 +136,8 @@ export function buildCastle(m: Mesher): void {
     m.at(-4, H + HALL.ridge - 1.4, 0, 0, () => { m.use('timber', 0.62); m.lathe([[1.35, 0], [1.3, 3.6]], 8); for (let i = 0; i < 8; i++) m.at(0, 0, 0, ((i + 0.5) / 8) * PI * 2, () => m.at(0, 0, 1.23, 0, () => m.with('glow', [0.9, 0.5, 0.2], () => m.quad([-0.28, 1.4, 0.03], [0.28, 1.4, 0.03], [0.28, 3, 0.03], [-0.28, 3, 0.03]), 0.0))); m.at(0, 3.6, 0, 0, () => m.spire(1.6, 11, 8, { tint: ROOF2, fin: 1.6 })); });
     for (const z of [HALL.w / 2 - 0.6, -HALL.w / 2 + 0.6]) { const door = z < 0; if (!door) m.solid(0, H / 2 - 6, z, L / 2, H / 2 + 6, 0.62); else { const dx = -(L / 2 - p * 2.5), a = -L / 2, b = L / 2; m.solid((a + dx - 1.6) / 2, H / 2, z, (dx - 1.6 - a) / 2, H / 2, 0.62); m.solid((b + dx + 1.6) / 2, H / 2, z, (b - dx - 1.6) / 2, H / 2, 0.62); m.solid(dx, (H + 5) / 2, z, 1.6, (H - 5) / 2, 0.62); } } for (const s of [-1, 1]) m.solid(s * (L / 2 - 0.6), H / 2, 0, 0.62, H / 2 + 4, HALL.w / 2);
   });
+  m.at(HALL.x + 8.6, Y, HALL.z - 8, PI, () => { for (const s of [-1, 1]) m.torch(2.6, s * 2.6, 18, 15); });
+  for (let i = 0; i < 4; i++) m.at(HALL.x - 17 + i * 11.5, Y, HALL.z + 12, 0, () => m.lamp(0, 3.5, 0, 16, 26, { c: CANDLE, halo: 0 }));
   bartizan(m, HALL.x - 27.6, Y + 24, HALL.z + 12.6, 1.9, 13, 9.5, GREY);
   // ---------------------------------------------------------------- the Lantern
   m.at(KEEP.x, Y, KEEP.z, 0, () => {
@@ -142,7 +146,7 @@ export function buildCastle(m: Mesher): void {
       m.use('ashlar', 1); m.panel(2 * h, -1.5, H, [...(s === 3 ? [{ x: 0, y: 0.1, w: 2.8, h: 4.6, kind: 'door', d: 0.9, glass: null } as Op] : []), { x: -4.6, y: 6.8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.8 }, { x: 4.6, y: 6.8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.7 }, { x: 0, y: 8, w: 1.5, h: 4.2, kind: 'lancet', lit: 0.8 }, { x: -3.4, y: 16.6, w: 2.4, h: 11, kind: 'two', d: 0.7, lit: 0.95 }, { x: 3.4, y: 16.6, w: 2.4, h: 11, kind: 'two', d: 0.7, lit: 0.95 }]);
       m.with('ashlar', PALE, () => { m.course(2 * h, 5.8, 0.2, 0.4); m.course(2 * h, 14.6, 0.22, 0.4); m.course(2 * h, 30.2, 0.2, 0.4); }); m.battlement(2 * h, H, { out: 0.6, pitch: 1.75 }); m.with('ashlar', GREY, () => { m.at(0, 0, 0, 0, () => m.buttress(-1.5, 28, 1.3, 1.7)); for (const q of [-1, 1]) m.at(q * (h - 0.8), 0, 0, 0, () => m.buttress(-1.5, 25, 1.6, 1.9)); });
     }));
-    m.with('floor_tiles', 0.8, () => m.quad([-h, H, h], [h, H, h], [h, H, -h], [-h, H, -h]));
+    m.with('floor_tiles', 0.8, () => m.quad([-h, H, h], [h, H, h], [h, H, -h], [-h, H, -h])); m.at(-h, 0, 0, -PI / 2, () => { for (const s of [-1, 1]) m.torch(2.6, s * 2.3, 18, 15); }); for (let i = 0; i < 4; i++) { const a = (i * PI) / 2 + PI / 4; m.lamp(Math.sin(a) * 9, H + 6, Math.cos(a) * 9, 26, 120, { c: CANDLE, halo: 0 }); }
     for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bartizan(m, sx * h, H - 5.5, sz * h, 2.3, 13.5, 11);
     // octagon with tall lights, the beacon behind them
     const r = 7.3, n = 8, ap = r * Math.cos(PI / n), w = 2 * r * Math.sin(PI / n), T0 = H, T1 = H + 26;
@@ -157,6 +161,7 @@ export function buildCastle(m: Mesher): void {
   m.at(ARCHIVE.x, Y, ARCHIVE.z, ARCHIVE.yaw, () => {
     const L = ARCHIVE.len, W: Op[] = [], B: Op[] = []; for (let i = 0; i < 9; i++) { const x = -L / 2 + (L * (i + 0.5)) / 9; if (i !== 4) W.push({ x, y: 1.4, w: 1.6, h: 3.4, kind: 'two', lit: 0.8 }); W.push({ x, y: 7.2, w: 1.8, h: 5.4, kind: 'two', lit: 0.9 }); B.push({ x, y: 7.2, w: 1.5, h: 4.4, kind: 'lancet', lit: 0.7 }); } W.push({ x: 0, y: 0.1, w: 2.4, h: 4, kind: 'door', glass: null });
     range(m, { len: L, w: ARCHIVE.w, eave: 14.5, ridge: 12, front: W, back: B, gable: [{ x: 0, y: 6.6, w: 3.4, h: 7.4, kind: 'three', lit: 1 }, { x: 0, y: 17.6, w: 1.4, h: 3.4, kind: 'lancet', lit: 1 }], step: true, tint: GREY, courses: [5.9], dormers: 5, th: 1, roofTint: ROOF2 }); for (let i = 1; i < 9; i++) if (i !== 4 && i !== 5) m.at(-L / 2 + (L * i) / 9, 0, ARCHIVE.w / 2, 0, () => m.with('ashlar', GREY, () => m.buttress(-0.5, 12.6, 0.9, 1.2)));
+    m.at(0, 0, ARCHIVE.w / 2, 0, () => { for (const s of [-1, 1]) m.torch(2.5, s * 2, 16, 14); });
     for (const x of [-13, -2, 11]) m.at(x, 14.5 + 9, x > 5 ? 2 : -2, 0, () => m.with('ashlar', GREY, () => m.chimney(6.4)));
     const z = ARCHIVE.w / 2 - 0.5; m.solid(-(L / 4 + 0.6), 7, z, L / 4 - 0.6, 7.5, 0.52); m.solid(L / 4 + 0.6, 7, z, L / 4 - 0.6, 7.5, 0.52); m.solid(0, 9.2, z, 1.2, 5, 0.52); m.solid(0, 7, -z, L / 2, 7.5, 0.52); for (const s of [-1, 1]) m.solid(s * (L / 2 - 0.5), 7, 0, 0.52, 7.5, ARCHIVE.w / 2);
   });
@@ -164,6 +169,7 @@ export function buildCastle(m: Mesher): void {
   m.at(33.5, Y, -170, PI / 2, () => {
     const L = 33, W: Op[] = [], B: Op[] = []; for (let i = 0; i < 6; i++) { const x = -L / 2 + (L * (i + 0.5)) / 6; for (const A of [W, B]) { A.push({ x, y: 0, w: 3.6, h: 5.2, kind: 'gate', d: 0.9, glass: null, k: 0.7 }); A.push({ x, y: 7.4, w: 2, h: 3.8, kind: 'two', lit: 0.9 }); } }
     range(m, { len: L, w: 6.4, eave: 12.6, ridge: 6.2, front: W, back: B, tint: WARM, courses: [6.4], th: 0.9, roofTint: ROOF2, dormers: 3 }); m.with('planks', 0.7, () => { m.quad([-L / 2, 5.9, -2.4], [L / 2, 5.9, -2.4], [L / 2, 5.9, 2.4], [-L / 2, 5.9, 2.4]); for (let i = 0; i < 14; i++) m.box(-L / 2 + (L * (i + 0.5)) / 14, 5.75, 0, 0.12, 0.16, 2.4, 0.02, true); });
+    for (const x of [-11, 0, 11]) m.lamp(x, 4.4, 0, 12, 10, { c: CANDLE, flame: 0.2, halo: 0.8 });
     for (let i = 0; i <= 6; i++) for (const s of [-1, 1]) m.solid(-L / 2 + (L * i) / 6, 2.8, s * 2.75, 0.95, 2.8, 0.46); for (const s of [-1, 1]) m.solid(0, 9, s * 2.75, L / 2, 3.4, 0.46);
   });
   bridge(m);
@@ -183,7 +189,7 @@ function bridge(m: Mesher): void {
     for (let i = 0; i <= n; i++) { const w = m.world(p * i, 0, 0), g = heightAt(w.x, w.z) - 2.5, e = W + 0.25, c = 2.0; if (g > spring) continue;
       m.use('ashlar', 0.95); m.at(p * i, 0, 0, 0, () => { m.prism([[-1.7, -e], [0, -e - c], [1.7, -e], [1.7, e], [0, e + c], [-1.7, e]], g, spring - 2.4, { grow: 0.5, top: false }); m.with('ashlar', PALE, () => m.prism([[-1.85, -e - 0.1], [0, -e - c - 0.2], [1.85, -e - 0.1], [1.85, e + 0.1], [0, e + c + 0.2], [-1.85, e + 0.1]], spring - 2.7, spring - 2.2, { cap: 0.12, bottom: true }));
         // refuges above the cutwaters
-        for (const s of [0, PI]) m.at(0, 0, 0, s, () => { m.use('ashlar', 1); m.prism([[-1.5, e - 0.1], [1.5, e - 0.1], [1.1, e + 1.5], [-1.1, e + 1.5]], y - 2.6, y + 1.1, { cap: 0.06, grow: -0.5, bottom: true }); m.at(0, y + 1.1, e + 1.0, 0, () => { m.use('ashlar', PALE); m.box(0, 0.5, 0, 0.32, 0.5, 0.32, 0.05); m.box(0, 1.05, 0, 0.42, 0.08, 0.42, 0.05, true); lantern(m, 1.12); }); });
+        for (const s of [0, PI]) m.at(0, 0, 0, s, () => { m.use('ashlar', 1); m.prism([[-1.5, e - 0.1], [1.5, e - 0.1], [1.1, e + 1.5], [-1.1, e + 1.5]], y - 2.6, y + 1.1, { cap: 0.06, grow: -0.5, bottom: true }); m.at(0, y + 1.1, e + 1.0, 0, () => { m.use('ashlar', PALE); m.box(0, 0.5, 0, 0.32, 0.5, 0.32, 0.05); m.box(0, 1.05, 0, 0.42, 0.08, 0.42, 0.05, true); lantern(m, 1.12); m.lamp(0, 1.5, 0, 15, 17, { c: CANDLE, halo: 1.3 }); }); });
         m.solid(0, (g + spring) / 2, 0, 1.8, (spring - g) / 2, e + 1); }); }
     m.with('floor_tiles', 0.95, () => { for (let i = 0; i < 14; i++) m.quad([-1.5 + ((L + 3) * i) / 14, y, W], [-1.5 + ((L + 3) * (i + 1)) / 14, y, W], [-1.5 + ((L + 3) * (i + 1)) / 14, y, -W], [-1.5 + ((L + 3) * i) / 14, y, -W]); });
     m.solid(L / 2, y - 0.5, 0, L / 2 + 1.5, 0.5, W + 0.25); for (const s of [-1, 1]) m.solid(L / 2, y + 0.7, s * (W + 0.25), L / 2, 0.7, 0.24);

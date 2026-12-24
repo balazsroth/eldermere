@@ -28,6 +28,21 @@ function warpHair(g: BufferGeometry, a: number[] | undefined): BufferGeometry {
   o.computeBoundingSphere(); return o;
 }
 
+const told = new Set<string>();
+export function warnOnce(key: string, text: string) { if (!told.has(key)) { told.add(key); console.warn(`[characters] ${text}`); } }
+/** Height of a race next to a human, for a stand-in body */
+const STATURE: Record<string, number> = { human: 1, elf: 1.05, dwarf: 0.76, halfling: 0.66, orc: 1.12 };
+/** Which outfits come closest when one is not finished */
+const NEAR: Record<string, string[]> = { wizard: ['warlock', 'cleric'], warlock: ['wizard', 'cleric'], cleric: ['wizard', 'warrior', 'warlock'], warrior: ['cleric', 'ranger', 'rogue'], ranger: ['rogue', 'warrior'], rogue: ['ranger', 'warrior'] };
+/** Swaps parts that are not on disk yet for the nearest finished ones */
+export function finished(m: Manifest, rigs: Record<string, Rig>, spec: HumanSpec): HumanSpec {
+  const s = { ...spec }, has = (r: string, b: string) => m.bodies.includes(`${r}_${b}`) && `${r}_${b}` in rigs;
+  if (!has(s.race, s.body)) { const race = has('human', s.body) ? 'human' : m.bodies[0].split('_')[0], body = has(race, s.body) ? s.body : (m.bodies[0].split('_')[1] as 'm' | 'f'); warnOnce(`body ${s.race}_${s.body}`, `body ${s.race}_${s.body} is not finished, using ${race}_${body}`); s.scale = ((s.scale ?? 1) * (STATURE[s.race] ?? 1)) / (STATURE[race] ?? 1); s.race = race; s.body = body; }
+  const key = `${s.race}_${s.body}`, wears = (o: string) => m.wears[o]?.includes(key);
+  if (s.outfit !== 'bare' && !wears(s.outfit)) { const o = [...(NEAR[s.outfit] ?? []), ...Object.keys(m.wears)].find(wears) ?? ''; warnOnce(`outfit ${s.outfit} ${key}`, `outfit ${s.outfit} for ${key} is not finished, using ${o || 'underclothes'}`); s.outfit = o; }
+  return s;
+}
+
 export class Human implements CharacterView {
   readonly root = new Group(); height = 1.8;
   readonly fx: FxUniforms = makeFx(); protected anim!: Animator; protected rig!: Rig;
@@ -45,14 +60,14 @@ export class Human implements CharacterView {
     for (const n of ['handR', 'handL', 'back', 'hip', 'head', 'chest'] as const) { const o = new Object3D(); o.name = n; o.matrixAutoUpdate = false; this.sockets[n] = o; this.root.add(o); }
   }
 
-  async build(spec: HumanSpec): Promise<this> {
-    const { m } = this, key = `${spec.race}_${spec.body}`, rig = this.rigs[key], outfit = m.outfits[spec.outfit], n = NB;
+  async build(wanted: HumanSpec): Promise<this> {
+    const { m } = this, spec = finished(m, this.rigs, wanted), key = `${spec.race}_${spec.body}`, rig = this.rigs[key], outfit = m.outfits[spec.outfit], n = NB;
     const sets = m.skinSet[key], set = sets[Math.min(spec.age ?? (spec.face === 1 ? sets.length - 1 : 0), sets.length - 1)], sex = spec.body, tx = (p: string, s = false) => loadTexture(p, s);
     const hairId = m.hair[sex][spec.hair % m.hair[sex].length], beardId = sex === 'm' ? m.beards.m[spec.beard % m.beards.m.length] : 'none', hasHair = hairId !== 'none', hasBeard = beardId !== 'none' && beardId !== 'stubble';
     const [body, og, oTex, sTex, mask, eyeT, fringeT, hairG, beardG, hairT, weave] = await Promise.all([
       loadGeometries(`body/body_${key}.glb`), outfit ? loadGeometries(`outfit/${outfit.id}_${key}.glb`) : null, outfit ? Promise.all([tx(`outfit/${outfit.tex}_albedo.webp`, true), tx(`outfit/${outfit.tex}_normal.webp`), tx(`outfit/${outfit.tex}_arm.webp`), tx(`outfit/${outfit.tex}_mask.webp`)]) : null,
       Promise.all([tx(`skin/${set}_albedo.webp`, true), tx(`skin/${set}_normal.webp`), tx(`skin/${set}_arm.webp`)]), tx(`skin/${sex}_mask.webp`), tx('skin/eye.webp', true), tx('skin/fringe.webp'),
-      hasHair ? loadGeometries(`hair/${hairId}.glb`) : null, hasBeard ? loadGeometries(`hair/${beardId}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null, outfit ? tx('outfit/weave.webp') : null]);
+      hasHair ? loadGeometries(`hair/${hairId}.glb`) : null, hasBeard ? loadGeometries(`hair/beard_${beardId}_${key}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null, outfit ? tx('outfit/weave.webp') : null]);
     if (this.disposed) return this;
     // ---- rig
     this.clearMeshes(); this.spec = spec; this.rig = rig; this.scale = spec.scale ?? 1; this.height = rig.height * this.scale; this.root.scale.setScalar(this.scale);
@@ -65,9 +80,9 @@ export class Human implements CharacterView {
     // ---- materials
     const sk = m.skins[spec.race], tone = sk[spec.skin % sk.length], hc = hex(m.hairColors[spec.hairColor % m.hairColors.length].color), bald = !hasHair, dye = (outfit?.dyes[spec.dye % outfit.dyes.length] ?? ['#777777', '#555555']) as [string, string];
     const skin = skinMaterial({ albedo: sTex[0], normal: sTex[1], arm: sTex[2], mask }, { tone: new Vector3().fromArray(tone.tone), gamma: tone.gamma, hair: hc, scalp: bald ? 0.25 : 1, stubble: beardId === 'stubble' ? 0.85 : hasBeard ? 0.7 : spec.body === 'm' && spec.race !== 'elf' && spec.race !== 'orc' ? 0.18 : 0 }, this.fx);
-    const eye = eyeMaterial(eyeT, hex(m.eyes[spec.eyes % m.eyes.length].color), this.fx, spec.eyeGlow ?? 0), mats: Material[] = [skin, eye];
+    skin.normalScale.multiplyScalar(/old/.test(set) ? 0.45 : /mid/.test(set) ? 0.65 : 0.8); const eye = eyeMaterial(eyeT, hex(m.eyes[spec.eyes % m.eyes.length].color), this.fx, spec.eyeGlow ?? 0), mats: Material[] = [skin, eye];
     const oMat = outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3], detail: weave ?? undefined }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(1.6), this.fx, outfit.texel) : null; if (oMat) mats.push(oMat);
-    const c = outfit?.crush?.[key]; if (c) { this.fx.uCrushC.value.set(c[0], c[1], c[2], c[3]); this.fx.uCrushR.value.set(c[4], c[5], c[6], outfit!.headgear === 'hood' ? 1 : 1); } else this.fx.uCrushR.value.w = 0;
+    const c = outfit?.crush?.[key]; if (c) { this.fx.uChrCrushC.value.set(c[0], c[1], c[2], c[3]); this.fx.uChrCrushR.value.set(c[4], c[5], c[6], outfit!.headgear === 'hood' ? 1 : 1); } else this.fx.uChrCrushR.value.w = 0;
     // ---- meshes
     const plain = depthFor(this.fx, null, 0); mats.push(plain);
     const add = (l: number, g: BufferGeometry | undefined, mat: Material, order = 0, depth: Material | null = plain) => { if (!g) return null; const me = skinned(g, mat, this.skel, h); me.renderOrder = order; if (depth) me.customDepthMaterial = depth; else me.castShadow = false; if (g.userData.morphs) { me.updateMorphTargets(); if (l === 0) this.morphs.push(me); } this.lods[l].push(me); this.root.add(me); return me; };
@@ -210,8 +225,8 @@ export class Human implements CharacterView {
   }
   setWeaponDrawn(drawn: boolean): void { if (drawn === this.drawn) return; this.drawn = drawn; this.attach(); }
   weaponTip(out: Vector3): Vector3 { const w = this.main; if (!w || !this.drawn) return this.sockets.handR.getWorldPosition(out); w.group.updateWorldMatrix(true, false); return out.copy(w.tip).applyMatrix4(w.group.matrixWorld); }
-  setEffect(kind: 'flash' | 'dissolve' | 'stealth' | 'frozen' | 'burning', a: number): void { this.fx[`u${kind[0].toUpperCase()}${kind.slice(1)}`].value = a; }
-  tick(time: number) { this.fx.uTime.value = time; }
+  setEffect(kind: 'flash' | 'dissolve' | 'stealth' | 'frozen' | 'burning', a: number): void { this.fx[`uChr${kind[0].toUpperCase()}${kind.slice(1)}`].value = a; }
+  tick(time: number) { this.fx.uChrTime.value = time; }
   async setAppearance(a: Appearance, classId: ClassId): Promise<void> { await this.build({ ...a, outfit: classId }); this.attach(); }
   dispose(): void { this.disposed = true; this.clearMeshes(); this.main?.dispose(); this.offW?.dispose(); this.pair?.dispose(); this.root.removeFromParent(); }
 }

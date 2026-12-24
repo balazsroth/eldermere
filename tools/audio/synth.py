@@ -297,7 +297,7 @@ def finalize_loop(x, level, ceiling=-3.0):
     """Level a loop without fades so the seam stays intact."""
     spec_hp = hp(np.concatenate([x, x, x]), 28)[len(x):2 * len(x)]
     loud = block_loudness(np.tile(spec_hp, max(1, n_(0.5) // len(x) + 1))[:, None], win=0.4, hop=0.1)
-    y = spec_hp * lin(level - float(np.median(loud)))
+    y = spec_hp * lin(level - float(np.percentile(loud, 80)))
     c = lin(ceiling)
     k = c * 0.6
     a = np.abs(y)

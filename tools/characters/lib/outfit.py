@@ -104,7 +104,7 @@ def drape_normals(p, th, tw):
         rx = np.interp((np.arange(tw) + .5) / tw * nu if c else np.linspace(0, nu - 1, tw), cidx, np.arange(len(cidx)))
         from scipy.ndimage import map_coordinates
         cc = np.stack(np.meshgrid(ry, rx, indexing='ij')); return np.stack([map_coordinates(A2[..., k], cc, order=1, mode='nearest') for k in range(3)], -1)
-    N, T = up(Nl), up(Tl); N /= np.linalg.norm(N, axis=-1, keepdims=True); T -= (T * N).sum(-1, keepdims=True) * N; T /= np.maximum(np.linalg.norm(T, axis=-1, keepdims=True), 1e-9)
+    N, T = up(np.nan_to_num(Nl)), up(np.nan_to_num(Tl)); N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9); T -= (T * N).sum(-1, keepdims=True) * N; T /= np.maximum(np.linalg.norm(T, axis=-1, keepdims=True), 1e-9)
     Bt = np.cross(N, T)
     dv = up(np.gradient(LL, axis=0)); s = np.sign((Bt * dv).sum(-1, keepdims=True)); Bt = -Bt * s        # up in the image
     hi /= np.maximum(np.linalg.norm(hi, axis=-1, keepdims=True), 1e-9)
@@ -208,7 +208,7 @@ class Outfit:
         from scipy.ndimage import distance_transform_edt
         idx = distance_transform_edt(~filled, return_distances=False, return_indices=True)
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        def save(a, n, q): Image.fromarray((np.clip(a[idx[0], idx[1]], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}_{n}.webp', quality=q, method=6)
+        def save(a, n, q): Image.fromarray((np.clip(np.nan_to_num(a[idx[0], idx[1]], nan=.5), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}_{n}.webp', quality=q, method=6)
         save(alb, 'albedo', quality); save(nor * .5 + .5, 'normal', min(95, quality + 4)); save(arm, 'arm', quality); save(msk, 'mask', 95)
         if verbose: print(s.name, 'baked', round(time.time() - t0, 1), 's, density', round(s.dens), 'px/m', [round(os.path.getsize(f'{out}_{n}.webp') / 1024) for n in ('albedo', 'normal', 'arm', 'mask')], 'KB')
 

@@ -1,3 +1,6 @@
+/** Effect sprites are decoded at this rate: two thirds of the memory of 48 kHz, full range up to 16 kHz. */
+const SFX_RATE = 32000;
+
 /** Manifest and sample loading. Bytes can be fetched before the context exists; decoding waits for it. */
 import type { AudioManifest, GroupId } from './types';
 
@@ -45,13 +48,20 @@ export class Bank {
       const ctx = this.ctx;
       if (!ctx) return Promise.resolve(null);
       p = this.prefetch(file)
-        .then((b) => ctx.decodeAudioData(b.slice(0)))
+        .then((b) => this.decoder(file, ctx).decodeAudioData(b.slice(0)))
         .then((buf) => { this.decoded.set(file, buf); return buf as AudioBuffer | null; })
         .catch((e) => { console.warn('[audio] could not load', file, e); return null; })
         .finally(() => { this.pending.delete(file); this.bytes.delete(file); });
       this.pending.set(file, p);
     }
     return p;
+  }
+
+  private small: BaseAudioContext | null = null;
+
+  private decoder(file: string, ctx: AudioContext): BaseAudioContext {
+    if (!file.startsWith('sfx/') || typeof OfflineAudioContext === 'undefined') return ctx;
+    try { return (this.small ??= new OfflineAudioContext(1, 1, SFX_RATE)); } catch { return ctx; }
   }
 
   /** Free decoded samples (long beds and music loops). */

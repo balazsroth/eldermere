@@ -1,0 +1,219 @@
+"""Hair and beards from grown strand cards: python build_hair.py [style | beard-style | race_m ...]. Roots are scattered on the painted scalp or beard area, strands follow a comb field, gravity and the head shape."""
+import sys, os, json, subprocess
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, 'lib'))
+import numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter
+from scipy.spatial import cKDTree
+import bpy, mh, races, skinuv, garment as G, shapes as S
+from texkit import ss
+from writer import Writer
+RAW = os.environ.get('CHAR_RAW', '/tmp/claude-0/s/076306337769/scratchpad/characters/work/raw'); OUT = os.path.join(HERE, '../../public/assets/characters')
+B = G.B; UP = np.array([0, 1., 0]); STRIPS = 8
+unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+
+def texture():
+    """8 strips of strands: 0-3 full locks, 4-5 loose, 6 wisps, 7 solid. R brightness, G tip, B root shadow, A coverage"""
+    W, H = 128, 1024; im = np.zeros((H, W * STRIPS, 4), np.float32); r = np.random.default_rng(11); y = (np.arange(H) + .5) / H
+    for k in range(STRIPS):
+        n = [120, 120, 110, 110, 70, 60, 26, 170][k]; x = (np.arange(W * 2) + .5) / (W * 2); a = np.zeros((H, W * 2), np.float32); lum = np.zeros_like(a); z = np.full_like(a, -1.)
+        for i in range(n):
+            x0 = .5 + (r.uniform(-.48, .48) if k == 7 else np.clip(r.normal(0, .23), -.44, .44)); end = 1.3 if k == 7 else 1 - r.beta(1.2, 3.2) * (.55 if k < 4 else .7) - .02
+            c = x0 + (x0 - .5) * (-.55 * y ** 2 * (k < 7)) + .012 * np.sin(y * r.uniform(3, 9) + r.uniform(0, 6)) + .020 * np.sin(y * r.uniform(1, 3) + r.uniform(0, 6)); w = r.uniform(.008, .017) * (1 - .65 * np.clip(y / end, 0, 1) ** 3) * (y < end)
+            d = np.abs(x[None] - c[:, None]) / np.maximum(w, 1e-4)[:, None]; cov = np.clip(1.4 - d, 0, 1) * (y < end)[:, None]; zz = r.uniform(); l = r.uniform(.45, 1.) * (1 - .35 * np.clip(d, 0, 1)); m = (cov > .3) & (zz > z); lum[m] = l[m]; z[m] = zz; a = np.maximum(a, cov)
+        if k == 7: a[:] = 1; lum = np.maximum(lum, .28)
+        a = a.reshape(H, W, 2).mean(-1); lum = lum.reshape(H, W, 2).mean(-1); f = gaussian_filter(lum * a, (4, 3)) / np.maximum(gaussian_filter(a, (4, 3)), 1e-3); lum = np.where(a > .5, lum, f); Y = y[:, None] * np.ones(W)
+        im[:, k * W:(k + 1) * W] = np.stack([lum, ss(.45, 1., Y), .30 + .70 * ss(0, .22, Y) if k < 7 else np.ones_like(Y), a], -1)
+    Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).save(OUT + '/hair/strands.tmp', format='WEBP', quality=92, method=6, exact=True); os.replace(OUT + '/hair/strands.tmp', OUT + '/hair/strands.webp')
+
+
+class Head:
+    def __init__(s, race='human', sex='m', face=0):
+        v = races.build(race, sex, face); s.v = v; b = mh.base(); s.body = G.Body(v); s.H = s.body.height / 1.8; W = s.body.W; keep = v[:G.NB, 1] > s.body.J['spine_03'][1] + .05
+        t = s.body.t[keep[s.body.t].all(1)]; sm = G.surface_samples(v[:G.NB], t, .0035, s.body.n); s.sdf = G.Sdf([sm], h=.0065, lo=sm[0].min(0) - .06, hi=sm[0].max(0) + .06)
+        s.eye = S.eye_y(s.body); s.c = np.array([0, s.eye + .035 * s.H, s.body.J['head'][2] - .010 * s.H]); s.top = S.skull_top(s.body)
+        m = np.asarray(Image.open(f'{OUT}/skin/{sex}_mask.webp').convert('RGB'), np.float32) / 255; n = m.shape[0]; tuv = mh.tri(b['fuv']); uv = skinuv.atlas() / skinuv.S; reg = np.concatenate([skinuv.regions()] * 2); ht = np.nonzero((reg == 0) & keep[s.body.t].all(1))[0]; T = s.body.t[ht]; U = uv[tuv[ht]]
+        p, nn, idx, bc = G.surface_samples(v[:G.NB], T, .0022, s.body.n); q = (U[idx] * bc[..., None]).sum(1); px = np.clip((q * n).astype(int), 0, n - 1); s.p, s.n, s.mask = p, nn, m[px[:, 1], px[:, 0]]; s.near = T[idx, bc.argmax(1)]
+
+    def roots(s, weight, n, seed=0, gap=None):
+        r = np.random.default_rng(seed); w = weight * (weight > .05); i = r.choice(len(w), min(int((w > 0).sum()) - 1, n * 7), replace=False, p=w / w.sum()); P = s.p[i]; keep = []; gap = gap or np.sqrt(.045 / n) * .55; t = cKDTree(P); bad = np.zeros(len(P), bool)
+        for a in range(len(P)):
+            if bad[a]: continue
+            keep.append(a); bad[t.query_ball_point(P[a], gap)] = True
+            if len(keep) >= n: break
+        return i[np.array(keep)]
+
+
+def grow(h, idx, L, field, steps=9, gap=.006, lift=.35, stiff=.55, grav=0., wave=0., curl=0., seed=0, clothes=.022, hug=.75):
+    """Strand paths (n, steps + 1, 3). field(x, t, root) gives the comb direction"""
+    r = np.random.default_rng(seed); x = h.p[idx] - h.n[idx] * .001; root = h.p[idx]; n = len(idx); L = np.broadcast_to(L, (n,)).astype(float); gap = np.broadcast_to(gap, (n,)) * r.uniform(.55, 1.25, n); d = unit(unit(field(x, 0., root)) * (1 - lift) + h.n[idx] * lift); out = [x.copy()]; ph = r.uniform(0, 6.3, (n, 3)); fr = r.uniform(.7, 1.4, (n, 1)); sub = 3; up0 = h.c[1] - .10 * h.H
+    for s in range(steps * sub):
+        t = (s + 1) / (steps * sub); f = unit(field(x, t, root)); k = 1 - (1 - stiff) ** (1 / sub); d = unit(d * (1 - k) + f * k - UP * grav * t / sub)
+        if wave: d = unit(d + wave * np.sin(ph + fr * np.array([9., 7., 11.]) * t * 1.6))
+        if s > 1: d0, n0 = h.sdf(x); near = ss(2.6, 1.2, d0 / np.maximum(gap, .004)); far = ss(1.5, 4., d0 / np.maximum(gap, .004)) * (x[:, 1] > up0 - .02); k = ss(.10, .35, t) * hug; d = unit(d - n0 * (np.maximum(0, (d * n0).sum(1)) * k * near + .50 * k * far)[:, None])
+        if curl: a = ph[:, :1] + t * 2 * np.pi * curl; e1 = unit(np.cross(d, UP + .01)); dd = unit(d + .95 * (np.cos(a) * e1 + np.sin(a) * np.cross(d, e1)))
+        else: dd = d
+        x = x + dd * (L / steps / sub)[:, None]; dist, nn = h.sdf(x); below = ss(up0, up0 - .06, x[:, 1]); g = gap * ss(0, .30, t) * (1 - below) + clothes * h.H * below + gap * below * .8; x = x + nn * np.clip(g - dist, 0, .02)[:, None]
+        if (s + 1) % sub == 0: out.append(x.copy())
+    return np.stack(out, 1)
+
+
+def cards(h, P, width, strips, seed=0, roll=.35, segs=None, taper=(.75, 1., .55), scale=1., round_=.20, frame=None):
+    """Turns paths into ribbon meshes that lie on the head"""
+    if segs and segs + 1 < P.shape[1]: P = np.stack([P[:, int(round(i))] for i in np.linspace(0, P.shape[1] - 1, segs + 1)], 1)
+    r = np.random.default_rng(seed); n, m = P.shape[:2]; T = unit(np.gradient(P, axis=1)); _, N = h.sdf(P); C = unit(P - h.c); N = unit(N * .5 + C * .5) if frame is None else frame(P); a = r.normal(0, roll, n)[:, None, None]; b = unit(np.cross(T, N)); nn = np.cross(b, T); b = b * np.cos(a) + nn * np.sin(a); nc = unit(np.cross(b, T)); t = np.linspace(0, 1, m); w = np.interp(t, [0, .35, 1], taper)[None] * np.broadcast_to(width, (n,))[:, None] * r.uniform(.8, 1.2, n)[:, None] * scale
+    q = np.stack([P - b * w[..., None] / 2, P + b * w[..., None] / 2], 2); nb = unit(N * .88 + nc * .12); no = np.stack([unit(nb - b * round_), unit(nb + b * round_)], 2)
+    s = np.asarray(strips)[r.integers(0, len(strips), n)]; fl = r.integers(0, 2, n); u0 = (s + .03) / STRIPS; u1 = (s + .97) / STRIPS; u = np.stack([np.where(fl, u1, u0), np.where(fl, u0, u1)], -1); v0 = r.uniform(0, .04, n)
+    uv = np.stack([np.broadcast_to(u[:, None], (n, m, 2)), np.broadcast_to((v0[:, None] + (1 - v0[:, None]) * t)[..., None], (n, m, 2))], -1); i = np.arange(n)[:, None] * m * 2 + np.arange(m - 1) * 2; k = np.stack([i, i + 1, i + 2, i + 2, i + 1, i + 3], -1).reshape(-1, 3)
+    return dict(position=q.reshape(-1, 3), normal=no.reshape(-1, 3), uv=uv.reshape(-1, 2), index=k, card=np.repeat(np.arange(n), m * 2))
+
+
+def tube_mesh(P, strip=7, vrep=1., u=(.05, .95)):
+    """Grid (rows along the hair, columns around) as a solid hair surface"""
+    m, n = P.shape[:2]; Q = np.concatenate([P, P[:, :1]], 1); N = G.grid_normals(P, True); c = P.mean(1, keepdims=True); N = N if ((P - c) * N).sum() > 0 else -N; N = np.concatenate([N, N[:, :1]], 1); n += 1; U = (strip + u[0] + (u[1] - u[0]) * np.linspace(0, 1, n)) / STRIPS; V = np.linspace(0, vrep, m)
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij'); k = i * n + j; t = np.stack([k, k + n, k + 1, k + 1, k + n, k + n + 1], -1).reshape(-1, 3); X = Q.reshape(-1, 3); fn = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); t = t if (fn * N.reshape(-1, 3)[t[:, 0]]).sum() > 0 else t[:, ::-1]
+    return dict(position=X, normal=N.reshape(-1, 3), uv=np.stack(np.broadcast_arrays(U[None], np.abs((V % 2) - 1 if vrep > 1 else V)[:, None]), -1).reshape(-1, 2), index=t, card=np.zeros(len(X), int))
+
+
+def join(ms):
+    n = 0; o = {k: [] for k in ('position', 'normal', 'uv', 'index')}
+    for m in ms:
+        for k in o: o[k].append(m[k] + n if k == 'index' else m[k])
+        n += len(m['position'])
+    return {k: np.concatenate(a) for k, a in o.items()}
+
+
+def braid(path, r0, r1, turns, nu=9, n=70, flat=.8, ref=(0, 0, 1)):
+    """Three interwoven strands along a path"""
+    p = G.spline(path, n); t, a, b = G.frames(p, ref); q = np.linspace(0, 1, n); R = r0 + (r1 - r0) * q; out = []
+    for k in range(3):
+        ph = q * turns * 2 * np.pi + k * 2 * np.pi / 3; c = p + b * (np.sin(ph) * R * .95)[:, None] + a * (np.sin(2 * ph) * R * .42)[:, None]; out.append(tube_mesh(S.tube(c, R * .72, nu, ref=ref, flat=flat), vrep=max(2., turns * .5)))
+    return out
+
+
+# --------------------------------------------------------------------- styles
+def whorl(h): c = np.array([.008, h.top, h.c[2] - .055 * h.H]); return lambda x, t, r: unit((x - c) * [1, .8, 1]) + [0, -.15, .12]
+
+
+def flow_part(h, xp, back=.35, down=.55, close=.0):
+    def f(x, t, r):
+        s = np.where(r[:, 0] > xp, 1., -1.); high = ss(h.eye + .01, h.top - .01, x[:, 1]); d = np.stack([s * (.25 + .95 * high), -down * (1.25 - high) - .5 * t, np.full(len(x), -back) + .25 * ss(h.c[2], h.c[2] + .09, r[:, 2]) * (1 - t)], 1); d[:, 0] *= 1 - ss(.22, .55, t) * .92; d[:, 0] -= close * x[:, 0] / .1 * t; return d
+    return f
+
+
+def lengths(h, idx, top, side, back, r):
+    """Length by region: crown, temples, nape"""
+    p = h.p[idx]; hi = ss(h.eye + .02 * h.H, h.top - .03 * h.H, p[:, 1]); bk = ss(h.c[2] + .02, h.c[2] - .06, p[:, 2]); return (hi * top + (1 - hi) * (bk * back + (1 - bk) * side)) * r.uniform(.78, 1.12, len(p))
+
+
+def style(name, h, lod):
+    """List of meshes for one level of detail"""
+    r = np.random.default_rng(5); q = [1., .42, .15][lod]; ws = [1., 1.55, 2.5][lod]; sg = lambda n: max(2, int(round(n * [1, .6, .4][lod]))); M = h.mask[:, 0]; H = h.H
+    def layer(n, L, field, w=.018, strips=(0, 1, 2, 3), seed=1, weight=None, segs=8, **k):
+        idx = h.roots(M if weight is None else weight, max(12, int(n * q)), seed); Lx = L(idx) if callable(L) else L; ck = {a: k.pop(a) for a in ('roll', 'taper', 'round_') if a in k}; return cards(h, grow(h, idx, Lx, field, steps=segs, seed=seed, **k), w, strips, seed, segs=sg(segs), scale=ws, **ck)
+    if name == 'crop':
+        f = whorl(h); L = lambda i: lengths(h, i, .030, .015, .016, r); return [layer(620, L, f, .017, (0, 1, 2, 3), 1, segs=3, gap=.004, lift=.30), layer(420, lambda i: L(i) * 1.15, f, .014, (4, 5), 2, segs=3, gap=.008, lift=.42)]
+    if name == 'parted':
+        f = flow_part(h, .032 * H, .30, .55); L = lambda i: lengths(h, i, .110, .036, .034, r); return [layer(360, L, f, .022, (0, 1, 2, 3), 1, segs=6, gap=.006, lift=.38), layer(260, L, f, .018, (2, 3, 4), 2, segs=6, gap=.011, lift=.46, wave=.08), layer(70, lambda i: L(i) * 1.05, f, .012, (5, 6), 3, segs=6, gap=.014, lift=.5, wave=.13)]
+    if name == 'swept':
+        def f(x, t, rt): hi = ss(h.eye + .03, h.top, x[:, 1])[:, None]; return np.array([0, .12, -1.]) * hi + np.array([0, -.75, -.8]) * (1 - hi) + [0, -.5 * t, 0]
+        L = lambda i: lengths(h, i, .125, .060, .040, r); return [layer(360, L, f, .022, (0, 1, 2, 3), 1, segs=6, gap=.007, lift=.42), layer(260, L, f, .018, (2, 3, 4), 2, segs=7, gap=.013, lift=.52, wave=.10), layer(70, lambda i: L(i) * 1.1, f, .011, (5, 6), 3, segs=7, gap=.016, lift=.55, wave=.16)]
+    if name in ('shoulder', 'long', 'bob'):
+        xp = {'shoulder': .012, 'long': .02, 'bob': -.028}[name] * H; ln = {'shoulder': .32, 'long': .54, 'bob': .215}[name]; g0 = flow_part(h, xp, .28 if name != 'bob' else .10, .8); cl = .6 if name == 'bob' else .15
+        def f(x, t, rt):
+            d = g0(x, t, rt); side = ss(h.c[2] - .01, h.c[2] + .06, rt[:, 2]); d = d + np.stack([np.zeros(len(x)), -1.6 * ss(.12, .5, t) * np.ones(len(x)), -.55 * side * (1 - ss(.35, .7, t))], 1); d[:, 0] -= np.sign(x[:, 0]) * cl * ss(.6, 1, t); return d
+        def L(i): p = h.p[i]; hi = ss(h.eye - .02, h.top, p[:, 1]); return (ln * (.72 + .34 * hi) * H) * r.uniform(.86, 1.06, len(p))
+        wv = {'shoulder': .16, 'long': .13, 'bob': .05}[name]
+        return [layer(230, L, f, .032, (0, 1, 2, 3), 1, segs=9, gap=.006, lift=.25, grav=.5, wave=wv * .5, stiff=.65, hug=1.), layer(190, L, f, .027, (0, 1, 2, 3, 4), 2, segs=10, gap=.012, lift=.34, grav=.5, wave=wv * .8, stiff=.65, hug=1.), layer(60, lambda i: L(i) * 1.03, f, .014, (5, 6), 3, segs=10, gap=.015, lift=.36, grav=.5, wave=wv * 1.1, stiff=.6)]
+    if name in ('topknot', 'ponytail', 'bun', 'braid'):
+        T = h.c + np.array({'topknot': (0, .028, -.112), 'ponytail': (0, .055, -.112), 'bun': (0, .030, -.108), 'braid': (0, -.045, -.105)}[name]) * H; f0 = lambda x, t, r_: unit(T - x)
+        def L(i): p = h.p[i]; a = unit(p - h.c); b = unit(T - h.c)[None]; ang = np.arccos(np.clip((a * b).sum(1), -1, 1)); return np.maximum(.02, ang * .112 * H) * r.uniform(.93, 1.0, len(p))
+        ms = [layer(380, L, f0, .021, (0, 1, 2, 7), 1, segs=8, gap=.004, lift=.12, stiff=.85, roll=.15), layer(220, L, f0, .019, (0, 1, 2, 3), 2, segs=8, gap=.009, lift=.18, stiff=.8, roll=.2), layer(45, lambda i: L(i) * .9, f0, .010, (6,), 3, segs=7, gap=.013, lift=.3, stiff=.5, wave=.25)]
+        back = unit(np.array([0, .25, -1.]))
+        if name in ('topknot', 'ponytail'):
+            n = max(14, int((90 if name == 'topknot' else 170) * q)); ln = (.17 if name == 'topknot' else .40) * H; rr = np.random.default_rng(9); a = rr.uniform(0, 6.3, n); rad = np.sqrt(rr.uniform(0, 1, n)) * .014 * H; x = T + np.stack([np.cos(a) * rad, np.sin(a) * rad * .9, np.zeros(n)], 1) + back * .004; seg = 10; d = unit(back + np.stack([np.cos(a), np.sin(a) * .9, np.zeros(n)], 1) * .30); P = [x]; lens = ln * rr.uniform(.72, 1.05, n); ph = rr.uniform(0, 6.3, (n, 3))
+            for s in range(seg):
+                t = (s + 1) / seg; d = unit(d + UP * -.42 + .16 * np.sin(ph + t * 7) - np.stack([x[:, 0] * 4, np.zeros(n), np.zeros(n)], 1) * t); x = x + d * (lens / seg)[:, None]; ds, nn = h.sdf(x); x = x + nn * np.clip(.030 * H - ds, 0, .03)[:, None]; P.append(x)
+            ms.append(cards(h, np.stack(P, 1), .026, (0, 1, 2, 3, 4), 7, segs=sg(seg), scale=ws, roll=.5, frame=lambda P_: unit(P_ - P_.mean(0, keepdims=True) + 1e-6)))
+            th = np.linspace(0, 2 * np.pi, 15); ring = T + back * .006 + np.stack([np.cos(th) * .0165, np.sin(th) * .0165, np.zeros(15)], 1) * H
+            for z in (0, .007): ms.append(tube_mesh(S.tube(ring + back * z, .0055 * H, 7, ref=back, closed_path=True)))
+        if name == 'bun':
+            for k in range(3):
+                th = np.linspace(0, 2 * np.pi, 27); R = (.027 - .008 * k) * H; o = T + back * (.012 + .011 * k) * H; tilt = .25 * k; ring = o + np.stack([np.cos(th + k) * R, np.sin(th + k) * R * np.cos(tilt), np.sin(th + k) * R * np.sin(tilt)], 1); ms.append(tube_mesh(S.tube(ring, (.0175 - .002 * k) * H, 9, ref=back, closed_path=True, twist=2.), vrep=5.))
+            ms.append(layer(40, lambda i: L(i) * 1.3, f0, .012, (5, 6), 8, segs=8, gap=.012, lift=.35, stiff=.45, wave=.35))
+        if name == 'braid':
+            J = h.body.J; path = [T + back * .004, T + np.array([0, -.045, -.012]) * H, np.array([.02, J['neck_01'][1] - .03, J['neck_01'][2] - .125]), np.array([.035, J['neck_01'][1] - .16, J['neck_01'][2] - .155]), np.array([.045, J['neck_01'][1] - .32, J['neck_01'][2] - .150])]; ms += braid(path, .0165 * H, .0085 * H, 6.5, nu=[9, 6, 4][lod], n=[72, 34, 16][lod], ref=(0, 0, -1)); e = path[-1]
+            n = max(8, int(26 * q)); rr = np.random.default_rng(3); j0, j1 = rr.normal(0, .004, (n, 3)), rr.normal(0, .006, (n, 3)) * [1, 0, 1]; P = np.stack([e + j0 * (1 + 2 * t) + np.array([0, -.075 * t, 0]) + j1 * t for t in np.linspace(0, 1, 5)], 1); ms.append(cards(h, P, .016, (0, 1, 2), 4, segs=4, scale=ws, frame=lambda p: np.broadcast_to([0, 0, -1.], p.shape)))
+        return ms
+    if name == 'curly':
+        f = whorl(h); L = lambda i: lengths(h, i, .105, .085, .095, r); return [layer(420, L, f, .020, (2, 3, 4), 1, segs=8, gap=.010, lift=.5, curl=1.3, grav=.25), layer(420, L, f, .017, (3, 4, 5), 2, segs=9, gap=.022, lift=.7, curl=1.7, grav=.3)]
+    if name == 'crest':
+        c = ss(.034 * H, .024 * H, np.abs(h.p[:, 0])) * M * ss(h.eye - .02, h.eye + .02, h.p[:, 1])
+        def f(x, t, rt): return unit(rt - (h.c + [0, -.02, 0])) * [.2, 1, 1] * (1 - .6 * t) + np.array([0, -.1, -.9]) * (.25 + .8 * t)
+        L = lambda i: .085 * H * (1 - .45 * ss(h.eye + .06, h.eye - .02, h.p[i][:, 1])) * r.uniform(.8, 1.1, len(i)); return [layer(230, L, f, .020, (0, 1, 2, 3), 1, weight=c, segs=6, gap=.0, lift=.85, stiff=.35, roll=1.2), layer(120, lambda i: L(i) * 1.1, f, .015, (3, 4, 5), 2, weight=c, segs=6, gap=.0, lift=.9, stiff=.3, roll=1.4, wave=.12)]
+    raise KeyError(name)
+
+
+def beard(name, h, lod):
+    r = np.random.default_rng(6); q = [1., .42, .16][lod]; ws = [1., 1.55, 2.4][lod]; H = h.H; m = h.mask[:, 2]; p = h.p; lip = races.uv_mask('lips')[:G.NB] > .6; lv = h.v[:G.NB][lip]; mouth = lv.mean(0); mw = np.abs(lv[:, 0]).max(); chin = ss(mouth[1] - .008 * H, mouth[1] - .022 * H, p[:, 1]); front = ss(mouth[2] - .065 * H, mouth[2] - .030 * H, p[:, 2]); up = ss(mouth[1] + .001, mouth[1] + .006 * H, p[:, 1]) * (np.abs(p[:, 0]) < mw * 1.25) * front; near = np.abs(p[:, 0]) < mw * .95
+    zone = {'goatee': np.maximum(m * chin * near * front, m * up), 'moustache': m * up}.get(name, m)
+    ed = ss(.30, .95, m); zone = zone * (.25 + .75 * ed)
+    tache = lambda a: (a[:, 1] > mouth[1]) & (np.abs(a[:, 0]) < mw * 1.3) & (a[:, 2] > mouth[2] - .03 * H)
+    def f(x, t, rt):
+        s = np.sign(rt[:, 0] + 1e-6); mo = tache(rt); d = np.stack([s * .15 - rt[:, 0] * 5 * t, np.full(len(x), -1.), np.full(len(x), .28) - .5 * t], 1); d[mo] = np.stack([s * (.95 - .45 * t), np.full(len(x), -.35 - 1.0 * t), np.full(len(x), .18 - .5 * t)], 1)[mo]; return d
+    ln = {'short': .024, 'full': .062, 'long': .20, 'goatee': .050, 'moustache': .034, 'braided': .085}[name] * H
+    def L(i): a = h.p[i]; c = ss(mouth[1] + .01, mouth[1] - .035 * H, a[:, 1]) * ss(mouth[2] - .075 * H, mouth[2] - .02 * H, a[:, 2]); return np.where(tache(a), min(ln, .042 * H), ln * (.30 + .70 * c)) * r.uniform(.8, 1.12, len(i)) * (.35 + .65 * ed[i])
+    def layer(n, w, st, seed, segs, **k): idx = h.roots(zone if seed < 3 else np.where(ed < .75, zone * 3, zone), max(8, int(n * q)), seed, gap=.0015); P = grow(h, idx, L(idx), f, steps=segs, seed=seed, clothes=.012, **k); c = cards(h, P, w * H * (.45 + .55 * ed[idx]), st, seed, segs=max(2, int(segs * [1, .6, .5][lod])), scale=ws, taper=(.9, 1., .5)); c['root'] = h.near[idx]; return c
+    n = {'goatee': .36, 'moustache': .24, 'long': .62}.get(name, .68); sg = 4 if ln < .07 else 6; ms = [layer(int(420 * n), .013, (0, 1, 2, 3), 1, sg, gap=.0035, lift=.30, stiff=.5), layer(int(300 * n), .011, (2, 3, 4), 2, sg, gap=.008, lift=.45, stiff=.45, wave=.12), layer(int(150 * n), .009, (4, 5, 6), 3, sg, gap=.008, lift=.45, stiff=.4, wave=.25)]
+    if name == 'braided':
+        cv = h.v[:G.NB]; cz = cv[(np.abs(cv[:, 0]) < .01) & (np.abs(cv[:, 1] - (mouth[1] - .035 * H)) < .01 * H)][:, 2].max(); near_id = int(np.linalg.norm(cv - [0, mouth[1] - .035 * H, cz], axis=1).argmin())
+        for x0, l, w in ((0, .20, 1.), (.030, .13, .75), (-.030, .13, .75)):
+            a = np.array([x0 * H, mouth[1] - .055 * H, cz - .004 - abs(x0) * .5]); bs = braid([a, a + np.array([0, -.3 * l, .010]) * H, a + np.array([0, -.65 * l, .016]) * H, a + np.array([0, -l, .010]) * H], .0125 * w * H, .008 * w * H, 3.6 * l / .2, nu=[8, 6, 4][lod], n=[40, 20, 10][lod])
+            for x in bs: x['root'] = np.array([near_id])
+            ms += bs
+    return ms
+
+
+def skin_to(h, m):
+    n = len(m['position']); nk = h.body.J['neck_01'][1]; a = ss(nk - .05 * h.H, nk + .05 * h.H, m['position'][:, 1]); w = np.zeros((n, 4), np.float32); w[:, 0] = a; w[:, 1] = (1 - a) * .35; w[:, 2] = (1 - a) * .65; m['joints'] = np.tile(np.array([B['head'], B['neck_01'], B['spine_03'], 0], np.uint8), (n, 1)); m['weights'] = w; return m
+
+
+HAIR = ['crop', 'parted', 'swept', 'shoulder', 'long', 'bob', 'topknot', 'ponytail', 'bun', 'braid', 'curly', 'crest']
+BEARD = ['short', 'full', 'long', 'goatee', 'moustache', 'braided']
+M_HAIR = ['none', 'crop', 'parted', 'swept', 'shoulder', 'topknot', 'long', 'curly', 'braid', 'crest']; F_HAIR = ['none', 'bob', 'long', 'ponytail', 'bun', 'braid', 'shoulder', 'curly', 'crop', 'topknot', 'crest']
+
+
+def affine(src, dst):
+    """3x4 map between two skulls"""
+    W = races.weights()[:G.NB, B['head']]; fz = races.face_mask()[:G.NB]; i = np.nonzero((W > .9) & (fz < .3))[0]; i = i[src[i, 1] > S.eye_y(G.Body(src)) - .01]; A = np.concatenate([src[i], np.ones((len(i), 1))], 1); M = np.linalg.lstsq(A, dst[i], rcond=None)[0].T; M[0, 1:] = 0; M[1:, 0] = 0; return M.round(5).ravel().tolist()
+
+
+def pack(p, o): r = subprocess.run(['node', HERE + '/pack.mjs', p, o], capture_output=True, text=True); print((r.stdout.strip().splitlines() or [r.stderr[-400:]])[-1], flush=True)
+
+
+def main():
+    a = sys.argv[1:]; os.makedirs(OUT + '/hair', exist_ok=True); texture(); ref = Head(); rf = OUT + '/rigs.json'; rigs = json.load(open(rf))
+    for k in rigs: rigs[k]['hair'] = affine(ref.v, races.build(*k.split('_')))
+    json.dump(rigs, open(rf, 'w'), separators=(',', ':'))
+    for n in ([x for x in a if x in HAIR] if a else HAIR):
+        w = Writer()
+        for l in range(3): w.add(f'hair_LOD{l}', skin_to(ref, join(style(n, ref, l))))
+        w.save(f'{RAW}/{n}.glb'); pack(f'{RAW}/{n}.glb', f'{OUT}/hair/{n}.glb')
+    bs = [x[6:] for x in a if x.startswith('beard-')] if a else BEARD; keys = [x for x in a if x.endswith('_m')] or [k for k in rigs if k.endswith('_m')]
+    for k in keys if bs else []:
+        race = k.split('_')[0]; heads = [Head(race, 'm', f) for f in range(4)]
+        for n in bs:
+            w = Writer()
+            for f, h in enumerate(heads):
+                jaw = races.build(race, 'm', f, (('jawOpen', .75),)) - h.v
+                for l in range(3):
+                    ms = beard(n, h, l); m = skin_to(h, join(ms)); m['weights'][:] = [1, 0, 0, 0]
+                    if l == 0: m['morphs'] = dict(jaw=np.concatenate([jaw[x['root'][np.minimum(x['card'], len(x['root']) - 1)]] for x in ms]))
+                    w.add(f'{k}_{f}_LOD{l}', m)
+            w.save(f'{RAW}/beard_{n}_{k}.glb'); pack(f'{RAW}/beard_{n}_{k}.glb', f'{OUT}/hair/beard_{n}_{k}.glb')
+    have = lambda l, f: [x for x in l if x in ('none', 'stubble') or os.path.exists(f(x))]; hf = lambda x: f'{OUT}/hair/{x}.glb'; bf = lambda x: f'{OUT}/hair/beard_{x}_human_m.glb'
+    json.dump(dict(hair=dict(m=have(M_HAIR, hf), f=have(F_HAIR, hf)), beards=dict(m=have(['none', 'stubble', 'short', 'full', 'long', 'goatee', 'moustache', 'braided'], bf), f=['none'])), open(OUT + '/hair/index.json', 'w')); subprocess.run([sys.executable, HERE + '/build_manifest.py'])
+
+
+if __name__ == '__main__': main()

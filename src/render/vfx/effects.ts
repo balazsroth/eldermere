@@ -28,7 +28,7 @@ const ringDust = (c: Ctx, at: Vector3, r: number, n: number, speed: [number, num
   c.ps.emit(n, { sprite: 'smoke', at: above(at, 0.15), radius: r, ring: true, out: speed, dir: UP, cone: 0.4, speed: [0.1, 0.7], life, size, grow: 2.1, drag: 2.6, opacity, tint, tintVar: 0.2, loops: 0.6, spin: [0, 0.6], fadeOut: 0.12 });
 
 const fireball: Script = (c, f) => {
-  const s = f.scale, trail = new Trail({ kind: 'fire', ramp: 'ember', width: 0.4 * s, taper: 0.75, glow: 0.8 }, 0.34, c.rand());
+  const s = f.scale, trail = new Trail({ kind: 'fire', ramp: 'ember', width: 0.36 * s, taper: 1, glow: 0.7 }, 0.26, c.rand());
   const core = new Trail({ kind: 'glow', ramp: 'ember', width: 0.16 * s, taper: 1, glow: 0.55 }, 0.16, 0);
   const l = f.light(f.at, { color: LIGHT.ember, power: 26 * s, radius: 11, life: 1, attack: 0.08, flicker: 0.25 });
   const heat = f.bend(1, f.at, 1.5 * s), orb = f.surface('orb', 'ember');
@@ -54,7 +54,7 @@ const fireball: Script = (c, f) => {
     orb.mesh.position.copy(f.at); orb.mesh.scale.setScalar(0.24 * s * Math.max(0.05, grow)); orb.glow = 0.75;
     f.rate('halo', 30, dt, { sprite: 'glow', at: f.at, inherit: v2.copy(v).multiplyScalar(0.98), life: [0.07, 0.12], size: [1.5 * s, 1.9 * s], ramp: 'ember', glow: 0.14, fadeIn: 0.3 });
     // tongues torn off backwards
-    f.rate('tongue', 85, dt, { sprite: 'wispFire', at: f.at, radius: 0.16 * s, inherit: v2.copy(v).multiplyScalar(0.6), speed: [0.2, 1.1], cone: Math.PI, life: [0.12, 0.34], size: [0.5 * s, 0.9 * s], grow: 0.3, growPow: 1, loops: 0.7, gravity: 2.4, drag: 2, ramp: 'ember', glow: 0.5, opacity: 0.25, spin: [0, 3] });
+    f.rate('tongue', 85, dt, { sprite: 'wispFire', at: f.at, radius: 0.16 * s, inherit: v2.copy(v).multiplyScalar(0.6), speed: [0.2, 1.1], cone: Math.PI, life: [0.08, 0.26], size: [0.45 * s, 0.85 * s], grow: 0.15, growPow: 1, loops: 0.7, gravity: 2.4, drag: 2, ramp: 'ember', glow: 0.5, opacity: 0.25, spin: [0, 3] });
     f.rate('spark', 46, dt, { sprite: 'ember', at: f.at, radius: 0.2 * s, inherit: v2.copy(v).multiplyScalar(0.22), speed: [0.3, 1.8], cone: Math.PI, life: [0.35, 1.1], size: [0.03, 0.07], grow: 0.3, gravity: -1.2, drag: 1.2, noise: 0.5, ramp: 'ember', glow: 1.5 });
     f.rate('smoke', 22, dt, { sprite: 'wispy', at: f.at, radius: 0.15 * s, inherit: v2.copy(v).multiplyScalar(0.1), speed: [0.1, 0.5], cone: 1, life: [0.6, 1.2], size: [0.4 * s, 0.7 * s], grow: 2.2, gravity: 0.5, drag: 1.5, opacity: 0.2, tint: SMOKE, loops: 0.6, fadeIn: 0.3, fadeOut: 0.2 });
     l.at.copy(f.at); if (heat) { heat.mesh.position.copy(f.at); heat.p.x = 0; }

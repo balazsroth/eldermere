@@ -31,7 +31,7 @@ const VMAIN = /* glsl */ `
 	vec2 cc = iP + aC.xy; vec4 R = h42( floor( cc * 8.0 ) + 0.5 ), Q = h42( floor( cc * 8.0 ) + 71.5 ); vec2 huv = ( cc + 512.5 ) / 1025.0;
 	float den = texture2D( tGrass, huv ).r, dist = distance( cc, cameraPosition.xz );
 	vec4 wa = texture2D( tWA, huv ), wb = texture2D( tWB, huv ); vec3 gn = vec3( texture2D( tNrmG, huv ).xy * 2.0 - 1.0, 0.0 ).xzy; gn.y = sqrt( max( 0.05, 1.0 - dot( gn.xz, gn.xz ) ) );
-	float mA = texture2D( uNoiseTex, cc * 0.0047 ).r, mB = texture2D( uNoiseTex, cc * 0.021 + 0.3 ).g, mC = texture2D( uNoiseTex, cc * 0.00131 + 0.7 ).r, mD = texture2D( uNoiseTex, cc * 0.052 + 0.1 ).r, mE = texture2D( uNoiseTex, cc * 0.012 + 0.55 ).g;
+	float mA = texture2D( uWfxNoise, cc * 0.0047 ).r, mB = texture2D( uWfxNoise, cc * 0.021 + 0.3 ).g, mC = texture2D( uWfxNoise, cc * 0.00131 + 0.7 ).r, mD = texture2D( uWfxNoise, cc * 0.052 + 0.1 ).r, mE = texture2D( uWfxNoise, cc * 0.012 + 0.55 ).g;
 	float gy = groundH( cc );
 	// species by ground and by drifting noise
 	float meadow = clamp( wa.r * 1.4 + 0.35 * smoothstep( 0.45, 0.7, mC ), 0.0, 1.0 ), forest = wa.g; float tall = smoothstep( 0.42, 0.62, mE + 0.25 * ( meadow - 0.5 ) );
@@ -39,7 +39,7 @@ const VMAIN = /* glsl */ `
 	if ( R.x < 0.60 - 0.34 * tall ) { k = R.y < 0.5 ? 0 : 1; s = 0.78 + 0.35 * tall; }
 	else if ( R.x < 0.92 ) { k = meadow > R.y ? ( R.z < 0.5 ? 3 : 5 ) : ( R.z < 0.5 ? 2 : 4 ); s = 0.62 + 0.5 * tall; }
 	else k = 6;
-	float fl = texture2D( uNoiseTex, cc * 0.017 + 0.8 ).r, fk = texture2D( uNoiseTex, cc * 0.009 + 0.15 ).g;
+	float fl = texture2D( uWfxNoise, cc * 0.017 + 0.8 ).r, fk = texture2D( uWfxNoise, cc * 0.009 + 0.15 ).g;
 	if ( forest < 0.4 && Q.x < 0.55 * smoothstep( 0.55, 0.70, fl ) * ( 0.35 + meadow ) ) { k = fk < 0.46 ? 9 : fk < 0.56 ? 7 : 8; s = 0.9; }
 	if ( forest > 0.25 && Q.x > 0.86 ) { k = 10; s = 0.55; }
 	if ( gy < 0.95 && gy > 0.12 && Q.y < smoothstep( 0.45, 0.62, mD ) * 0.9 ) { k = 11; s = 0.75 + 0.3 * Q.z; den = 1.0; }
@@ -51,7 +51,7 @@ const VMAIN = /* glsl */ `
 	float an = aC.z + R.z * 6.283; vec2 ax = vec2( cos( an ), sin( an ) ), az = vec2( - ax.y, ax.x ); float up = position.y, up2 = up * up;
 	vec2 off = ax * position.x * 0.5 * dim.x + az * ( aC.w - 0.5 ) * 0.34 * dim.x + az * ( Q.z - 0.5 ) * 0.5 * up2 * dim.y;
 	// wind: a wave of gusts rolls over the field
-	float wave = texture2D( uNoiseTex, cc * 0.011 - uWindV.xy * uWindV.w * 0.045 ).r, gust = smoothstep( 0.35, 0.75, wave ) * uWindV.z;
+	float wave = texture2D( uWfxNoise, cc * 0.011 - uWindV.xy * uWindV.w * 0.045 ).r, gust = smoothstep( 0.35, 0.75, wave ) * uWindV.z;
 	vec2 bend = uWindV.xy * ( 0.10 * uWindV.z + 0.42 * gust ) + vec2( sin( uWindV.w * 2.7 + R.x * 40.0 ), cos( uWindV.w * 2.3 + R.y * 40.0 ) ) * ( 0.02 + 0.05 * gust );
 	float press = 1.0;
 	for ( int i = 0; i < 8; i ++ ) { vec2 d = cc + off - uBend[ i ].xy; float l = length( d ), p = uBend[ i ].w * ( 1.0 - smoothstep( uBend[ i ].z * 0.35, uBend[ i ].z, l ) ); bend += d / max( l, 0.05 ) * p * 0.75; press *= 1.0 - 0.55 * p; }
@@ -95,7 +95,7 @@ export class Grass {
     const M = this.maps, S = 2048;
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, WIND, { tH: { value: M.height }, tGrass: { value: M.grass }, tNrmG: { value: M.normal }, tWA: { value: M.w0 }, tWB: { value: M.w1 }, tG: { value: grass }, tF: { value: flora }, uCard: { value: CARD.map((q) => new Vector4(q[0] / S, (q[1] + 1) / S, q[2] / S, (q[3] - 3) / S)) }, uDim: { value: CARD.map((q) => new Vector2(q[4], q[5])) }, uBend: { value: BENDERS }, uRing: { value: ring }, uDens: { value: new Vector2(Math.min(1, 0.55 + 0.45 * dens) * 1.12, last ? 1 : 0) } });
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform sampler2D uNoiseTex;\n${VERT}`).replace('#include <beginnormal_vertex>', VMAIN).replace('#include <begin_vertex>', '');
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform sampler2D uWfxNoise;\n${VERT}`).replace('#include <beginnormal_vertex>', VMAIN).replace('#include <begin_vertex>', '');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG, tF; varying vec2 vGuv; varying float vFlora, vTip, vGust; varying vec3 vGcol; flat varying vec3 vGn;')
         .replace('#include <map_fragment>', `
 	vec4 leaf = vFlora > 0.5 ? texture2D( tF, vGuv ) : texture2D( tG, vGuv );

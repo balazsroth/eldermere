@@ -38,7 +38,7 @@ export function leavePlayer(S: Sim, p: PlayerState): void {
   for (const d of Object.values(S.s.drops)) if (d.owner === p.id) delete S.s.drops[d.id];
   S.emit({ t: 'left', id: p.id, name: p.name });
 }
-export function movePlayer(_S: Sim, p: PlayerState, c: Extract<SimCommand, { t: 'move' }>): void {
+export function movePlayer(_S: Sim | null, p: PlayerState, c: Extract<SimCommand, { t: 'move' }>): void {
   p.x = c.x; p.y = c.y; p.z = c.z; p.yaw = c.yaw; p.pitch = c.pitch; p.vx = c.vx; p.vy = c.vy; p.vz = c.vz; p.mv = c.mv;
 }
 /** After anything that changes numbers: level, gear, talents, staff, arena. */

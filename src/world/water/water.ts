@@ -58,7 +58,7 @@ vec2 ripples( vec2 p ) {
 	vec2 g = vec2( 0.0 );
 	for ( int o = 0; o < 2; o ++ ) {
 		vec2 q = p * ( o == 0 ? 1.7 : 2.9 ) + float( o ) * 7.3, c = floor( q );
-		float h = hash12( c ), t = fract( uTime * ( 0.9 + 0.5 * h ) + h * 9.0 );
+		float h = hash12( c ), t = fract( uWfxTime * ( 0.9 + 0.5 * h ) + h * 9.0 );
 		vec2 r = fract( q ) - 0.5 - ( vec2( hash12( c + 3.0 ), hash12( c + 5.0 ) ) - 0.5 ) * 0.5; float l = length( r );
 		float w = sin( ( l - t * 0.42 ) * 62.0 ) * smoothstep( 0.075, 0.0, abs( l - t * 0.42 ) ) * ( 1.0 - t ) * step( h, uRain * 0.95 );
 		g += r / max( l, 1e-3 ) * w;
@@ -83,14 +83,14 @@ void main() {
 	#ifdef STREAM
 		if ( vd < -0.25 ) discard;
 		vec2 f = vec2( vUv2.x * vFlow.y, vUv2.y ); float sp = vFlow.x;
-		vec3 a = texture2D( tWave, f * vec2( 0.30, 0.16 ) - vec2( 0.0, uTime * sp * 0.16 ) ).xyz, b = texture2D( tWave, f * vec2( 0.62, 0.35 ) - vec2( 0.03 * uTime, uTime * sp * 0.35 ) ).xyz;
+		vec3 a = texture2D( tWave, f * vec2( 0.30, 0.16 ) - vec2( 0.0, uWfxTime * sp * 0.16 ) ).xyz, b = texture2D( tWave, f * vec2( 0.62, 0.35 ) - vec2( 0.03 * uWfxTime, uWfxTime * sp * 0.35 ) ).xyz;
 		n = ( a.xy + b.xy - 1.0 ) * ( 0.35 + 0.22 * sp ); crest = a.z * 0.6 + b.z * 0.4;
 	#else
 		float wnd = 0.35 + 0.85 * uWind; vec2 p = vW.xz;
-		vec3 a = texture2D( tWave, p * 0.0151 + uTime * vec2( 0.0062, 0.0031 ) ).xyz, b = texture2D( tWave, p.yx * 0.0463 + uTime * vec2( -0.0101, 0.0127 ) ).xyz, c = texture2D( tWave, p * 0.171 + uTime * vec2( 0.031, -0.022 ) ).xyz, d = texture2D( tWave, p.yx * 0.53 - uTime * vec2( 0.052, 0.047 ) ).xyz;
+		vec3 a = texture2D( tWave, p * 0.0151 + uWfxTime * vec2( 0.0062, 0.0031 ) ).xyz, b = texture2D( tWave, p.yx * 0.0463 + uWfxTime * vec2( -0.0101, 0.0127 ) ).xyz, c = texture2D( tWave, p * 0.171 + uWfxTime * vec2( 0.031, -0.022 ) ).xyz, d = texture2D( tWave, p.yx * 0.53 - uWfxTime * vec2( 0.052, 0.047 ) ).xyz;
 		float nearK = exp( - dist * 0.03 ), midK = exp( - dist * 0.008 );
 		// calm streaks and rough patches
-		float patchy = 0.45 + 0.9 * smoothstep( 0.35, 0.7, texture2D( uNoiseTex, p * 0.0032 + uTime * 0.0011 ).r );
+		float patchy = 0.45 + 0.9 * smoothstep( 0.35, 0.7, texture2D( uWfxNoise, p * 0.0032 + uWfxTime * 0.0011 ).r );
 		n = ( ( a.xy - 0.5 ) * 0.42 + ( b.xy - 0.5 ) * 0.42 * midK + ( c.xy - 0.5 ) * 0.40 * midK + ( d.xy - 0.5 ) * 0.34 * nearK ) * wnd * patchy; crest = a.z * 0.4 + b.z * 0.35 + c.z * 0.25;
 		n *= smoothstep( -0.05, 0.9, vd ) * 0.75 + 0.25;
 	#endif
@@ -113,10 +113,10 @@ void main() {
 		edge = min( vd, max( 0.0, viewZ( texture2D( tDepth, suv ).r ) - z0 ) * dist / z0 * max( V.y, 0.25 ) * 1.4 );
 	}
 	vec3 T = exp( - vec3( 0.34, 0.098, 0.088 ) * path * WATERK );
-	float sunUp = max( uSunDirW.y, 0.0 );
+	float sunUp = max( uWfxSunDir.y, 0.0 );
 	vec3 scat = ( uAmb * 2.2 + uLight * sunUp * 0.30 ) * vec3( 0.010, 0.040, 0.043 );
 	// light through wave crests against the sun
-	scat += uLight * vec3( 0.006, 0.040, 0.030 ) * pow( clamp( dot( - V, uSunDirW ) * 0.5 + 0.5, 0.0, 1.0 ), 3.0 ) * smoothstep( 0.45, 0.95, crest );
+	scat += uLight * vec3( 0.006, 0.040, 0.030 ) * pow( clamp( dot( - V, uWfxSunDir ) * 0.5 + 0.5, 0.0, 1.0 ), 3.0 ) * smoothstep( 0.45, 0.95, crest );
 	scat += uGlow * exp( - 0.0011 * dot( vW.xz - vec2( 8.0, 70.0 ), vW.xz - vec2( 8.0, 70.0 ) ) );
 	vec3 col = below * T + scat * ( 1.0 - T );
 	// mirror
@@ -126,17 +126,17 @@ void main() {
 	} else refl = skyRefl( R );
 	col = mix( col, refl, F );
 	// sun glitter
-	vec3 H = normalize( V + uSunDirW ); float nh = max( dot( N, H ), 0.0 ); float rough = 0.045 + 0.05 * uWind + dist * 0.00010; float a2 = rough * rough; a2 *= a2 * 40.0; a2 = clamp( a2, 2e-5, 0.02 );
+	vec3 H = normalize( V + uWfxSunDir ); float nh = max( dot( N, H ), 0.0 ); float rough = 0.045 + 0.05 * uWind + dist * 0.00010; float a2 = rough * rough; a2 *= a2 * 40.0; a2 = clamp( a2, 2e-5, 0.02 );
 	float D = a2 / ( 3.14159 * pow( nh * nh * ( a2 - 1.0 ) + 1.0, 2.0 ) ); float so = 1.0;
-	{ vec4 m = textureLod( uWorldMap, vW.xz / 1024.0 + 0.5, 0.0 ); so = smoothstep( -4.0, 0.3, vW.y - m.r ); }
+	{ vec4 m = textureLod( uWfxWorldMap, vW.xz / 1024.0 + 0.5, 0.0 ); so = smoothstep( -4.0, 0.3, vW.y - m.r ); }
 	col += uLight * so * min( D * ( 0.02 + 0.98 * pow( 1.0 - max( dot( V, H ), 0.0 ), 5.0 ) ) * 0.25 / max( NV, 0.25 ), 14.0 );
 	// foam
-	float foam = 0.0; float fn = texture2D( uNoiseTex, vW.xz * 0.23 + n * 0.2 ).g, fn2 = texture2D( uNoiseTex, vW.xz * 0.61 - uTime * 0.01 ).r;
+	float foam = 0.0; float fn = texture2D( uWfxNoise, vW.xz * 0.23 + n * 0.2 ).g, fn2 = texture2D( uWfxNoise, vW.xz * 0.61 - uWfxTime * 0.01 ).r;
 	#ifdef STREAM
 		foam = smoothstep( 0.60, 0.95, crest * 0.55 + fn * 0.35 + 0.18 * vFlow.x * 0.5 - 0.10 ) * smoothstep( 0.6, 2.4, vFlow.x ) + smoothstep( 0.22, 0.0, edge ) * 0.5 * smoothstep( 0.35, 0.6, fn2 );
 		foam += smoothstep( 7.5, 1.0, distance( vW.xz, vec2( ${FALL.x.toFixed(1)}, ${(FALL.z + 7).toFixed(1)} ) ) ) * smoothstep( 0.25, 0.65, fn2 + 0.3 * crest );
 	#else
-		float w1 = sin( edge * 9.0 + uTime * 1.1 + fn * 5.0 + texture2D( uNoiseTex, vW.xz * 0.02 ).r * 9.0 );
+		float w1 = sin( edge * 9.0 + uWfxTime * 1.1 + fn * 5.0 + texture2D( uWfxNoise, vW.xz * 0.02 ).r * 9.0 );
 		foam = smoothstep( 0.55, 0.0, edge ) * smoothstep( 0.25, 0.95, w1 * 0.5 + 0.5 ) * smoothstep( 0.42, 0.62, fn2 ) * 0.75 + smoothstep( 0.10, 0.0, edge ) * smoothstep( 0.3, 0.5, fn ) * 0.7;
 		foam += smoothstep( 0.72, 0.95, crest ) * smoothstep( 0.6, 1.0, uWind ) * smoothstep( 0.5, 0.7, fn2 ) * 0.4;
 	#endif
@@ -155,15 +155,15 @@ ${WFX_PARS}
 varying vec3 vW; varying vec4 vClip; varying vec2 vUv2; varying vec2 vFlow; varying vec3 vNg;
 uniform vec3 uLight, uAmb; uniform float uLayer;
 void main() {
-	float y = vUv2.y; float t = uTime * ( 0.55 + 0.1 * uLayer );
+	float y = vUv2.y; float t = uWfxTime * ( 0.55 + 0.1 * uLayer );
 	vec2 q = vec2( vUv2.x * 1.25 + uLayer * 0.37, sqrt( y + 0.02 ) * 1.9 - t );
-	float a = texture2D( uNoiseTex, q * vec2( 1.0, 0.33 ) ).r, b = texture2D( uNoiseTex, q * vec2( 3.1, 0.55 ) + 0.3 ).g, c = texture2D( uNoiseTex, q * vec2( 6.5, 1.6 ) - 0.2 ).g;
+	float a = texture2D( uWfxNoise, q * vec2( 1.0, 0.33 ) ).r, b = texture2D( uWfxNoise, q * vec2( 3.1, 0.55 ) + 0.3 ).g, c = texture2D( uWfxNoise, q * vec2( 6.5, 1.6 ) - 0.2 ).g;
 	float s = a * 0.45 + b * 0.35 + c * 0.2;
 	float edge = 1.0 - pow( abs( vUv2.x * 2.0 - 1.0 ), 3.0 + 3.0 * a );
 	float al = smoothstep( 0.30 + 0.16 * y, 0.62, s + 0.16 * edge ) * smoothstep( 0.02, 0.45, edge ) * smoothstep( 0.0, 0.02, y );
 	al *= 1.0 - 0.35 * smoothstep( 0.85, 1.0, y );
-	vec4 m = textureLod( uWorldMap, vW.xz / 1024.0 + 0.5, 0.0 ); float so = smoothstep( -4.0, 0.3, vW.y - m.r );
-	vec3 V = normalize( cameraPosition - vW ); float back = pow( clamp( dot( - V, uSunDirW ), 0.0, 1.0 ), 4.0 );
+	vec4 m = textureLod( uWfxWorldMap, vW.xz / 1024.0 + 0.5, 0.0 ); float so = smoothstep( -4.0, 0.3, vW.y - m.r );
+	vec3 V = normalize( cameraPosition - vW ); float back = pow( clamp( dot( - V, uWfxSunDir ), 0.0, 1.0 ), 4.0 );
 	vec3 col = mix( vec3( 0.42, 0.55, 0.60 ), vec3( 0.96 ), smoothstep( 0.4, 0.75, s + y * 0.15 ) ) * ( uAmb * 2.3 + uLight * so * ( 0.22 + 0.9 * back ) ) * 0.40;
 	vec4 fg = wfxFogAt( vW ); col = mix( fg.rgb, col, fg.a );
 	gl_FragColor = vec4( col, al * 0.93 );
@@ -231,7 +231,7 @@ export class Water {
   update(cam: PerspectiveCamera): void {
     this.frame++;
     const U = this.uniforms, a = this.at; U.uRain.value = a.info.rain; U.uWind.value = a.wind; U.uFlash.value = a.flash;
-    U.uGlow.value.setRGB(0.004, 0.022, 0.017).multiplyScalar(a.night * (0.8 + 0.2 * Math.sin(WFX.uTime.value * 0.7)));
+    U.uGlow.value.setRGB(0.004, 0.022, 0.017).multiplyScalar(a.night * (0.8 + 0.2 * Math.sin(WFX.uWfxTime.value * 0.7)));
     const vis = !a.info.interior; for (const m of this.group) m.visible = vis;
     U.uHas.value.y = 0;
     if (!vis || !this.reflectionsOn || cam.position.y < 0.1) return;

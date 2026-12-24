@@ -14,20 +14,20 @@ PAD = 1.0
 
 # id: (state, source, options)
 TRACKS = {
-    'menu_illusionist':   ('menu',    'sb_the-illusionist.mp3', dict(cut=(0, 213), fade=(0.3, 4), lufs=-17)),
-    'explore_mountains':  ('explore', 'sb_path-through-the-mountains.mp3', dict(cut=(0, 139.6), fade=(0.3, 4.5), lufs=-18.5)),
+    'menu_illusionist':   ('menu',    'sb_the-illusionist.mp3', dict(cut=(1.8, 213), fade=(0.3, 4), lufs=-17)),
+    'explore_mountains':  ('explore', 'sb_path-through-the-mountains.mp3', dict(cut=(2, 139.6), fade=(0.3, 4.5), lufs=-18.5)),
     'explore_stone':      ('explore', 'sb_memories-of-stone.mp3', dict(cut=(0, 162), fade=(0.3, 10), lufs=-18.5)),
     'explore_invocation': ('explore', 'sb_invocation.mp3', dict(cut=(0, 214), fade=(0.3, 3), lufs=-18.5)),
     'village_ambiance':   ('village', 'cc_village-ambiance.mp3', dict(cut=(0, 128), fade=(0.8, 6), lufs=-20)),
-    'village_bard':       ('village', 'rm_bards_tale.wav', dict(repeat=2, fade=(0.1, 3), lufs=-20.5)),
-    'forest_dust':        ('forest',  'sb_shadows-and-dust.mp3', dict(cut=(20, 170), fade=(5, 9), lufs=-20)),
+    'village_bard':       ('village', 'rm_bards_tale.wav', dict(fade=(0.1, 2.5), lufs=-20.5)),
+    'forest_dust':        ('forest',  'sb_shadows-and-dust.mp3', dict(cut=(22, 170), fade=(2, 9), lufs=-20)),
     'forest_awakening':   ('forest',  'sb_awakening.mp3', dict(cut=(0, 98.3), fade=(0.3, 3), lufs=-20)),
-    'crypt_decoherence':  ('crypt',   'sb_decoherence.mp3', dict(cut=(0, 168), fade=(2, 10), lufs=-20)),
-    'combat_juggernaut':  ('combat',  'sb_juggernaut.mp3', dict(loop=((28, 60), (70, 100)), lufs=-16.5, kbps=72)),
-    'combat_hunted':      ('combat',  'sb_hunted.mp3', dict(loop=((8, 30), (55, 80)), lufs=-16.5, kbps=72)),
-    'boss_midnight':      ('boss',    'sb_march-of-midnight.mp3', dict(loop=((18, 40), (80, 118)), lufs=-15.5, kbps=72)),
-    'arena_forge':        ('arena',   'sb_song-of-the-forge.mp3', dict(loop=((22, 60), (80, 118)), lufs=-16, kbps=72)),
-    'victory_stars':      ('victory', 'sb_where-stars-fall.mp3', dict(cut=(243.0, 270.6), fade=(0.6, 2.5), lufs=-16, kbps=80)),
+    'crypt_decoherence':  ('crypt',   'sb_decoherence.mp3', dict(cut=(8, 168), fade=(3, 10), lufs=-20)),
+    'combat_juggernaut':  ('combat',  'sb_juggernaut.mp3', dict(loop=((28, 60), (70, 100)), lufs=-16.5, kbps=64)),
+    'combat_hunted':      ('combat',  'sb_hunted.mp3', dict(loop=((8, 30), (55, 80)), lufs=-16.5, kbps=64)),
+    'boss_midnight':      ('boss',    'sb_march-of-midnight.mp3', dict(loop=((18, 40), (80, 118)), lufs=-15.5, kbps=64)),
+    'arena_forge':        ('arena',   'sb_song-of-the-forge.mp3', dict(loop=((22, 60), (80, 118)), lufs=-16, kbps=64)),
+    'victory_stars':      ('victory', 'sb_where-stars-fall.mp3', dict(cut=(243.0, 270.6), fade=(0.6, 2.5), lufs=-16, kbps=72)),
 }
 
 SB = 'https://www.scottbuckley.com.au/library/'
@@ -35,7 +35,8 @@ CC = 'https://creatorchords.com/music/'
 def credit(src):
     name = os.path.splitext(src)[0]
     tag, slug = name.split('_', 1)
-    title = slug.replace('-2022', '').replace('-', ' ').title()
+    words = slug.replace('-2022', '').split('-')
+    title = ' '.join(w if i and w in ('of', 'and', 'the') else w.capitalize() for i, w in enumerate(words))
     if tag == 'sb': return dict(name=title, author='Scott Buckley', source=SB + slug + '/', license='CC BY 4.0')
     if tag == 'cc': return dict(name=title, author='Alexander Nakarada (CreatorChords)', source=CC + slug + '/', license='CC BY 4.0')
     return dict(name="Medieval: The Bard's Tale", author='RandomMind', source='https://opengameart.org/content/medieval-the-bards-tale', license='CC0')
@@ -139,7 +140,7 @@ def main(ids):
             y = level(fade(x, *o['fade']), o['lufs'])
         path = os.path.join(OUT, 'music', tid + '.webm')
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        encode(y, path, o.get('kbps', 64))
+        encode(y, path, o.get('kbps', 56))
         entry.update(file='music/%s.webm' % tid, duration=round(len(y) / SR, 3), bytes=os.path.getsize(path))
         lst = [t for t in m['music'].get(state, []) if t['id'] != tid] + [entry]
         m['music'][state] = sorted(lst, key=lambda t: t['id'])

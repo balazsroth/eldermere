@@ -106,7 +106,7 @@ vec4 imp( sampler2DArray t, vec2 cell, vec2 uv ) { return texture( t, vec3( ( ce
 		vec2 cc = vC01.xy, cu = vF0; if ( vWt.y > vWt.x && vWt.y > vWt.z ) { cc = vC01.zw; cu = vF1; } else if ( vWt.z > vWt.x ) { cc = vC2; cu = vF2; }
 		ia = imp( tIA, cc, cu ); if ( ia.a < 0.42 ) discard; in_ = imp( tIN, cc, cu );
 	#endif
-	diffuseColor.rgb = ia.rgb * mix( vec3( 0.80, 0.92, 0.72 ), vec3( 1.22, 1.08, 0.74 ), vB.z * vB.z ) * ( 0.86 + 0.28 * fract( vB.z * 7.13 ) ); gImpAo = in_.a;`)
+	diffuseColor.rgb = ia.rgb * mix( vec3( 0.72, 0.92, 0.78 ), vec3( 1.30, 1.10, 0.66 ), vB.z * vB.z ) * ( 0.74 + 0.50 * fract( vB.z * 7.13 ) ); gImpAo = in_.a;`)
         .replace('#include <normal_fragment_begin>', `float faceDirection = 1.0; vec3 on = normalize( in_.xyz * 2.0 - 1.0 + vec3( 0.0, 0.12, 0.0 ) ); float cy = cos( vB.y ), sy = sin( vB.y ); vec3 normal = normalize( ( viewMatrix * vec4( on.x * cy + on.z * sy, on.y, - on.x * sy + on.z * cy, 0.0 ) ).xyz ); vec3 nonPerturbedNormal = normal;`)
         .replace('#include <normal_fragment_maps>', '')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.3; material.specularColorBlended *= 0.3; material.specularF90 *= 0.2;')

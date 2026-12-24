@@ -59,7 +59,9 @@ class Kit:
     def drape(s, P, row, gather=.3, steps=70, thick=.012, sdf=None, closed=True, iters=8, soft=10, seed=3, cut=None, g=9.):
         """Cloth simulation of the rows below `row`"""
         nv, nu = P.shape[:2]; pin = np.zeros((nv, nu)); pin[:row] = 1; pin[row:row + soft] = np.linspace(1, 0, soft)[:, None]; su = np.ones(nv); su[row:] = 1 + gather * np.linspace(0, 1, nv - row) ** .6
-        return G.cloth(P, closed, pin, sdf or s.torso, stretch_u=su, steps=steps, iters=iters, thick=thick, seed=seed, g=g)
+        X = G.cloth(P, closed, pin, sdf or s.torso, stretch_u=su, steps=steps, iters=iters, thick=thick, seed=seed, g=g); L = np.linalg.norm(np.diff(P, axis=0), axis=-1, keepdims=True); d = np.diff(X, axis=0); d /= np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-9); Y = X.copy()
+        for r in range(row, nv): Y[r] = Y[r - 1] + d[r - 1] * L[r - 1]          # the solver stretches a little; the cut length counts
+        return Y
 
     def coat(s, over, waist_row, gap_top=.03, open_=(.07, .03, .07), nu=128, gather=.22, steps=60, thick=.010, drape=True, lift=.010, seed=5):
         """Open-fronted layer over a closed grid. open_: half opening in turns at the neck, the waist and the hem"""

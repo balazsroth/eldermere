@@ -41,7 +41,7 @@ export function placeTrees(): Tree[] {
     else if (u < (b.old * 0.40 + b.pine * 0.52) / den) { const q = rand2(i, j, 913), hi = smooth(60, 150, y); k = q < 0.36 ? K.fir_a : q < 0.66 ? K.fir_b : q < 0.80 ? K.pine_a : q < 0.92 ? K.pine_b : q < 0.95 ? K.dead_a : K.fir_sapling; s = (0.62 + 0.62 * r4) * (1 - 0.42 * hi); gap = 2.9; }
     else { const q = rand2(i, j, 917); k = q < 0.42 ? K.oak_a : q < 0.66 ? K.oak_b : q < 0.86 ? K.elm_a : q < 0.95 ? K.oak_c : K.fir_b; s = 0.68 + 0.5 * r4; gap = 4.5; }
     if (!free(x, z, gap * (0.7 + 0.5 * s))) continue;
-    add({ k, x, y: y - 0.12 - sl * 0.25, z, s, yaw: rand2(i, j, 919) * 6.283, t: sat(0.5 + 0.5 * noise2(x / 40, z / 40, 921) + 0.35 * (rand2(i, j, 923) - 0.5)), solid: sl < 0.95 && y < 110 && Math.max(Math.abs(x), Math.abs(z)) < 455 });
+    add({ k, x, y: y - 0.12 - sl * 0.25, z, s, yaw: rand2(i, j, 919) * 6.283, t: sat(0.5 + 0.5 * noise2(x / 40, z / 40, 921) + 0.75 * (rand2(i, j, 923) - 0.5)), solid: sl < 0.95 && y < 110 && Math.max(Math.abs(x), Math.abs(z)) < 455 });
   }
   return (placed = out);
 }
@@ -90,8 +90,8 @@ export class Trees {
       const D = i === K.fir_sapling ? [12, 26, 48] : [22, 48, 92]; const lods = lo ? L.slice(1) : L;
       kinds.push({ name: k.id, lods, dist: (lo ? D.slice(1) : D).slice(0, lods.length).map((d) => d * f), radius: k.r, height: k.h, castTo: i === K.fir_sapling ? 2 : 4, impostor: imp.length - 1, shadowLod: lo ? 1 : 1 });
     });
-    const up = new Vector3(0, 1, 0), dens = this.q.treeDensity;
-    const items = placeTrees().filter((t, i) => t.solid || (hash2(i, 5, 7) & 255) / 255 < dens).map((t) => ({ k: t.k, x: t.x, y: t.y, z: t.z, s: t.s, q: new Quaternion().setFromAxisAngle(up, t.yaw), t: t.t }));
+    const up = new Vector3(0, 1, 0), ax = new Vector3(), dens = this.q.treeDensity;
+    const items = placeTrees().filter((t, i) => t.solid || (hash2(i, 5, 7) & 255) / 255 < dens).map((t) => ({ k: t.k, x: t.x, y: t.y, z: t.z, s: t.s, q: new Quaternion().setFromAxisAngle(ax.set(Math.cos(t.yaw * 7), 0, Math.sin(t.yaw * 7)), 0.075 * Math.abs(Math.sin(t.yaw * 13))).multiply(new Quaternion().setFromAxisAngle(up, t.yaw)), t: t.t }));
     this.field = new Field(this.scene, kinds, items, Math.min(4, this.q.shadowCascades), (m) => instancedDepth(m, wind.has(m), leafy.has(m)));
     this.impostors = new Impostors(this.r, imp, items.length + 8, hi, REFLECT_LAYER);
     this.scene.add(this.impostors.mesh);

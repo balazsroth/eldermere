@@ -5,25 +5,30 @@ import { WFX } from './atmo/hooks';
 import { PLACES, SIZE, WATER } from './layout/layout';
 import { GRID, heightAt, terrain } from './terrain/height';
 import { Terrain } from './terrain/mesh';
-import { Trees, canopyMap } from './veg/trees';
+import { Trees, canopyMap, treeColliders } from './veg/trees';
 import { WIND } from './veg/field';
 import { BENDERS, Grass } from './veg/grass';
-import { Scatter } from './veg/scatter';
+import { Scatter, scatter } from './veg/scatter';
 import { STONE, Statics, loadStone } from './build/stone';
-import { outdoor, prepareGround } from './places';
+import { Lamps } from './fx/lamps';
+import { outdoor, placeColliders, placed, prepareGround } from './places';
+import { Models, loadManifest } from './places/models';
+import { allMarkers } from './layout/markers';
+import { keepOut, paintCobble, rasterAt } from './layout/biome';
+import { roadDistAt, slopeAt } from './terrain/height';
 import { REFLECT_LAYER, Water } from './water/water';
 
 const L = (hu: string, en: string): LText => ({ hu, en });
 
 export class World implements WorldApi {
   readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
-  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass; statics!: Statics;
+  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees; scatter!: Scatter; grass!: Grass; statics!: Statics; lamps!: Lamps; models!: Models;
   private time = 0; private loaded = false;
 
   constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
 
   async load(onProgress: (f: number, label: LText) => void): Promise<void> {
-    const r = this.render.renderer, scene = this.render.scene; prepareGround(); const T = terrain();
+    const r = this.render.renderer, scene = this.render.scene; prepareGround(); const T = terrain(); const man = loadManifest();
     onProgress(0.02, L('A tó medre mélyül', 'The lake bed deepens'));
     this.atmosphere = new Atmosphere(r, scene, this.quality, T.heights, GRID);
     this.terrain = new Terrain(this.quality, this.atmosphere.heightTex);
@@ -39,16 +44,27 @@ export class World implements WorldApi {
     onProgress(0.6, L('Fű és virág nő a réteken', 'Grass and flowers cover the meadows'));
     const t = this.terrain; this.grass = new Grass(scene, this.quality, { height: this.atmosphere.heightTex, grass: t.grassTex, normal: t.normalTex, w0: t.weight0, w1: t.weight1 }); await this.grass.load();
     onProgress(0.75, L('A vár falai kiemelkednek a ködből', 'Castle walls rise from the mist'));
-    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); this.statics.add(outdoor()); scene.add(this.statics.group);
+    this.statics = new Statics(this.quality, this.water.reflectionsOn ? REFLECT_LAYER : -1); await loadStone(r, this.quality, this.atmosphere.heightTex); this.statics.add(outdoor()); scene.add(this.statics.group); this.models = new Models(scene, this.quality, this.statics, this.water.reflectionsOn ? REFLECT_LAYER : -1); await man; await this.models.load(placed()); this.lamps = new Lamps(scene, this.quality.level === 'low' ? 2 : 4);
     onProgress(1, L('Kész', 'Ready'));
     this.loaded = true;
   }
   heightAt(x: number, z: number): number { return heightAt(x, z); }
   normalAt(x: number, z: number, out: Vector3): Vector3 { const e = 0.6; return out.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); }
-  surfaceAt(_x: number, _z: number): SurfaceKind { return 'grass'; }
-  marker(id: string): WorldMarker { throw new Error(`Unknown marker ${id}`); }
-  markers(_prefix: string): WorldMarker[] { return []; }
-  colliders(): readonly ColliderDesc[] { return []; }
+  surfaceAt(x: number, z: number): SurfaceKind {
+    const h = heightAt(x, z); if (h < -0.05) return 'water'; if (rasterAt(paintCobble, x, z) > 110) return 'stone';
+    const i = Math.max(0, Math.min(GRID - 1, Math.round(x + 512))), j = Math.max(0, Math.min(GRID - 1, Math.round(z + 512)));
+    if (roadDistAt(x, z) < 0.2) return terrain().roadPaved[j * GRID + i] > 80 ? 'stone' : 'dirt';
+    if (Math.hypot(x - 360, z - 350) < 21 || h < 0.9) return 'sand'; if (slopeAt(x, z) > 0.75) return 'stone';
+    return h > 118 ? 'snow' : rasterAt(keepOut, x, z) > 200 ? 'dirt' : 'grass';
+  }
+  marker(id: string): WorldMarker { prepareGround(); const m = allMarkers().get(id); if (!m) throw new Error(`Unknown marker ${id}`); return m; }
+  markers(prefix: string): WorldMarker[] { prepareGround(); return [...allMarkers().values()].filter((m) => m.id.startsWith(prefix)); }
+  private solids: ColliderDesc[] | null = null;
+  /** Complete after load(): the houses need their manifest. */
+  colliders(): readonly ColliderDesc[] {
+    return (this.solids ??= [...placeColliders(), ...treeColliders().map((t): ColliderDesc => ({ kind: 'cylinder', x: t.x, y: t.y + t.h / 2, z: t.z, radius: t.r, halfHeight: t.h / 2 })),
+      ...scatter().filter((r) => r.box).map((r): ColliderDesc => ({ kind: 'box', x: r.x, y: r.y + r.box![1] * r.s * 0.85, z: r.z, hx: r.box![0] * r.s, hy: r.box![1] * r.s, hz: r.box![2] * r.s, qx: r.q.x, qy: r.q.y, qz: r.q.z, qw: r.q.w }))]);
+  }
   heightfield(): { n: number; size: number; heights: Float32Array } { return { n: GRID, size: SIZE, heights: terrain().heights }; }
   setTime(h: number): void { this.atmosphere?.setTime(h); }
   setWeather(w: Weather, s?: number): void { this.atmosphere?.setWeather(w, s); }
@@ -58,14 +74,14 @@ export class World implements WorldApi {
   setProp(_id: string, _state: 'open' | 'closed' | 'active' | 'idle'): void { /* */ }
   update(dt: number, camera: PerspectiveCamera, _focus: Vector3): void {
     if (!this.loaded) return;
-    this.time += dt; WFX.uTime.value = this.time;
+    this.time += dt; WFX.uWfxTime.value = this.time;
     camera.updateMatrixWorld();
     this.atmosphere.update(dt, camera);
     this.terrain.update(camera);
     const w = WIND.uWindV.value, a = this.atmosphere; w.z = 0.25 + a.wind; w.w = this.time; const wa = 0.7 + 0.25 * Math.sin(this.time * 0.03); w.x = Math.cos(wa); w.y = Math.sin(wa);
-    this.trees.field.update(camera, a.sun, !a.info.interior);
-    STONE.uLamp.value = a.lampOn; this.statics.update(camera, a.info.interior);
-    this.scatter.field.update(camera, a.sun, !a.info.interior); this.grass.update(camera, !a.info.interior);
+    this.trees.field.update(camera, a.sun, !a.info.interior, dt);
+    STONE.uLamp.value = a.lampOn; WFX.uWfxLampCfg.value.set(1, 0, 0, Math.max(a.lampOn, 0.0001)); this.statics.update(camera, a.info.interior); this.models.update(camera, a.info.interior);
+    this.scatter.field.update(camera, a.sun, !a.info.interior, dt); this.grass.update(camera, !a.info.interior);
     this.water.update(camera);
   }
 }

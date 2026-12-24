@@ -2,7 +2,7 @@
 import json, os, struct, glob, sys, re
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '../../public/assets/env/')
 CAT = dict(trees='tree', rocks='rock', plants='plant', castle='castle', village='building', ruins='ruin', crypt='crypt', camp='camp', arena='arena', props='prop', water='prop')
-DIST = dict(tree=[35, 90, 190], rock=[30, 80, 260], plant=[14, 45, 80], building=[45, 110, 400], castle=[50, 140, 600], ruin=[45, 120, 400], crypt=[25, 60, 120], camp=[35, 90, 220], arena=[45, 120, 300], prop=[14, 35, 90])
+DIST = dict(tree=[35, 90, 190], rock=[30, 80, 260], plant=[14, 45, 80], building=[32, 90, 400], castle=[50, 140, 600], ruin=[45, 120, 400], crypt=[25, 60, 120], camp=[35, 90, 220], arena=[45, 120, 300], prop=[14, 35, 90])
 TRUNK = dict(fir_a=.42, fir_b=.32, fir_c=.5, fir_sapling=.08, pine_a=.33, pine_b=.26, pine_c=.38, oak_a=.95, oak_b=.75, oak_c=1.1, elm_a=.38, ash_a=1.1, dead_a=.95, dead_b=1.1)
 def glbjson(p):
     with open(p, 'rb') as f: f.read(12); n = struct.unpack('<I', f.read(4))[0]; f.read(4); return json.loads(f.read(n))

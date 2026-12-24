@@ -45,6 +45,8 @@ export class Music {
   private holdUntil = 0;
   private paused = false;
   private loopCache: string[] = [];
+  /** The fight piece that is already decoded and waiting, so combat starts without a gap. */
+  private queued = new Map<State, TrackDef>();
 
   constructor(private bank: Bank) {}
 
@@ -82,8 +84,8 @@ export class Music {
     if (state === prev) { this.holdUntil = 0; return; }
     this.shown = state;
 
-    // Coming straight back into a fight: keep the same loop going.
-    const revive = state !== 'none' ? this.fading.find((d) => d.state === state && !d.dead && FIGHT.has(state)) : undefined;
+    // Coming back before the last one has faded out: turn the same deck up again instead of starting over.
+    const revive = state !== 'none' && state !== 'victory' ? this.fading.find((d) => d.state === state && !d.dead) : undefined;
 
     const leavingFight = FIGHT.has(prev) && !FIGHT.has(state) && state !== 'none' && state !== 'victory';
     const fadeOut = state === 'combat' || state === 'boss' ? 1.4 : state === 'victory' ? 0.6 : leavingFight ? 5 : state === 'none' ? 2 : 4;
@@ -133,6 +135,8 @@ export class Music {
   }
 
   private choose(state: State): TrackDef | null {
+    const ready = this.queued.get(state);
+    if (ready) { this.queued.delete(state); return ready; }
     const list = this.bank.manifest?.music[state];
     if (!list?.length) return null;
     const last = this.lastTrack.get(state);
@@ -142,7 +146,21 @@ export class Music {
     return t;
   }
 
+  private prepareFight(): void {
+    if (this.queued.has('combat')) return;
+    const t = this.choose('combat');
+    if (!t) return;
+    this.queued.set('combat', t);
+    void this.bank.load(t.file).then((buf) => { if (buf) this.cacheLoop(t.file); });
+  }
+
+  private cacheLoop(file: string): void {
+    this.loopCache = [...this.loopCache.filter((f) => f !== file), file];
+    this.trimLoops();
+  }
+
   private start(state: State, track: TrackDef): void {
+    if (!FIGHT.has(state) && state !== 'menu' && state !== 'victory') this.prepareFight();
     const buses = this.buses!;
     const ctx = buses.ctx;
     const gain = ctx.createGain();
@@ -159,6 +177,7 @@ export class Music {
       deck.node = ctx.createMediaElementSource(el);
       deck.node.connect(gain);
       el.addEventListener('ended', () => this.finished(deck), { once: true });
+      el.addEventListener('error', () => { if (!deck.dead && this.current === deck) this.finished(deck); }, { once: true });
       el.addEventListener('playing', () => { if (this.current === deck) ramp(gain.gain, track.gain ?? 1, fadeIn, ctx); }, { once: true });
       el.play().catch((e) => {
         if (deck.dead || this.paused) return;
@@ -183,16 +202,14 @@ export class Music {
       deck.src = src;
       src.start(ctx.currentTime, loop ? track.loopStart ?? 0 : 0);
       if (this.current === deck) ramp(deck.gain.gain, track.gain ?? 1, fadeIn, ctx);
-      if (loop) {
-        this.loopCache = [...this.loopCache.filter((f) => f !== track.file), track.file];
-        this.trimLoops();
-      }
+      if (loop) this.cacheLoop(track.file);
     });
   }
 
   /** Decoded loops are large: keep only the ones in use plus the latest other one. */
   private trimLoops(): void {
     const used = new Set([this.current, ...this.fading].filter(Boolean).map((d) => d!.track.file));
+    for (const t of this.queued.values()) used.add(t.file);
     const idle = this.loopCache.filter((f) => !used.has(f));
     for (const f of idle.slice(0, Math.max(0, idle.length - 1))) {
       this.bank.evict(f);

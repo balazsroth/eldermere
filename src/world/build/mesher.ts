@@ -4,6 +4,7 @@
  */
 import { Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
 import type { ColliderDesc } from '../../core/contracts';
+import { FIRE, LAMPS, type Lamp } from '../fx/lamps';
 
 /** Order of the texture array; value = metres per repeat. */
 export const MATS = {
@@ -25,7 +26,7 @@ export class Mesher {
   readonly main = new Bucket(); readonly fine = new Bucket(); readonly tiny = new Bucket();
   readonly colliders: ColliderDesc[] = [];
   private B = this.main; private m = new Matrix4(); private yaw = 0;
-  private layer = 3; private tile = 2.4; private tint: V3 = [1, 1, 1]; private weather = 1; private rnd = 0.5; private seed = 1;
+  private layer = 3; private tile = 2.4; private tint: V3 = [1, 1, 1]; private weather = 1; private rnd = 0.5; /** candle light spilling onto the stone around a window */ private spill = 0; private seed = 1;
   rand(): number { this.seed = (Math.imul(this.seed, 1103515245) + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }
 
   // ------------------------------------------------------------------ state
@@ -46,7 +47,7 @@ export class Mesher {
     const e = this.m.elements, B = this.B, k = B.p.length / 3;
     B.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
     let X = e[0] * nx + e[4] * ny + e[8] * nz, Y = e[1] * nx + e[5] * ny + e[9] * nz, Z = e[2] * nx + e[6] * ny + e[10] * nz; const l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); X *= l; Y *= l; Z *= l;
-    B.n.push(X, Y, Z); B.uv.push(u, w); B.c.push(this.tint[0], this.tint[1], this.tint[2], this.weather); B.l.push(this.layer, this.rnd);
+    B.n.push(X, Y, Z); B.uv.push(u, w); B.c.push(this.tint[0], this.tint[1], this.tint[2], this.weather); B.l.push(this.layer, this.rnd, this.spill);
     return k;
   }
   tri(a: number, b: number, c: number): void { this.B.i.push(a, b, c); }
@@ -128,9 +129,9 @@ export class Mesher {
   /** Stone surround, reveal, tracery and glass of an opening that was left out of a face at z = 0. */
   opening(o: Op, trim: V3 = [1.16, 1.12, 1.03]): void {
     const F = Mesher.outline(o), d = o.d ?? 0.55, ground = o.kind === 'door' || o.kind === 'gate', sp = o.kind === 'slit' || o.kind === 'gate' ? 0 : Math.min(0.16, o.w * 0.12), I = Mesher.outline(o, sp), n = F.length, open = o.glass === null;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i === 0 && ground) continue; this.quad([F[i][0], F[i][1], 0], [F[j][0], F[j][1], 0], [I[j][0], I[j][1], -d], [I[i][0], I[i][1], -d]); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i === 0 && ground) continue; this.quad([F[i][0], F[i][1], 0], [F[j][0], F[j][1], 0], [I[j][0], I[j][1], -d], [I[i][0], I[i][1], -d]); if (!open && o.kind !== 'slit') { const l = this.B.l, e = l.length; l[e - 10] = l[e - 7] = 0.16; l[e - 4] = l[e - 1] = 0.75; } }
     if (o.kind === 'slit') { if (!open) this.with('iron', 0.12, () => this.face(I, [], -d)); return; }
-    const arch = F.length > 4 && o.kind !== 'oculus';
+    const arch = F.length > 4 && o.kind !== 'oculus'; if (!open) this.spill = 0.07;
     this.with('ashlar', trim, () => {
       const big = Math.min(0.17, 0.07 + o.w * 0.045), G = Mesher.outline({ ...o, w: o.w + big * 2, h: o.h + big * 1.4 }), jamb = o.kind === 'oculus' ? G : [...G.slice(1), G[0]];
       this.sweep(jamb, big, 0.05, -0.02, o.kind === 'oculus');
@@ -150,7 +151,7 @@ export class Mesher {
       } else if (o.kind === 'oculus') this.detail('fine', () => { for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4, r = W / 2; this.sweep([[o.x - Math.cos(a) * r, o.y + o.h / 2 - Math.sin(a) * r], [o.x + Math.cos(a) * r, o.y + o.h / 2 + Math.sin(a) * r]], 0.055, zf, zb); } });
       else if (o.kind === 'rect') this.with('timber', 0.8, () => { this.sweep([[o.x, y], [o.x, y + H]], 0.045, zf, zb); this.sweep([[o.x - W / 2, y + H * 0.58], [o.x + W / 2, y + H * 0.58]], 0.045, zf, zb); });
     });
-    if (open) return; const r = this.save(); this.use(o.glass ?? 'glass', [this.rand(), this.rand() < (o.lit ?? 0.75) ? 1 : 0, 0.5], 0); this.rnd = this.rand(); this.face(I, [], -d + 0.03); r();
+    this.spill = 0; if (open) return; const r = this.save(); this.use(o.glass ?? 'glass', [this.rand(), this.rand() < (o.lit ?? 0.75) ? 1 : 0, 0.5], 0); this.rnd = this.rand(); this.face(I, [], -d + 0.03); r();
   }
   /** Wall panel of width w centred on x = 0 with openings; `th` adds the inner face. */
   panel(w: number, y0: number, y1: number, ops: Op[] = [], o: { bulge?: number; th?: number; trim?: V3; inner?: () => void } = {}): void { const h = w / 2; this.wall([[-h, y0], [h, y0], [h, y1], [-h, y1]], ops, { ...o, half: h }); }
@@ -223,6 +224,11 @@ export class Mesher {
     if (o.crest) this.detail('fine', () => this.with('iron', 0.9, () => { const m = Math.round((2 * (L - hip)) / 0.8); for (let i = 0; i <= m; i++) { const q = i % 4 ? 0.42 : 0.8; this.at(-L + hip + (i / m) * 2 * (L - hip), h + 0.12, 0, 0, () => this.lathe([[0.05, 0], [0.03, q * 0.6], [0.09, q * 0.7], [0.01, q]], 4)); } }));
   }
   chimney(h: number, w = 0.75, d = 0.55): void { this.box(0, h / 2, 0, w, h / 2, d, 0.05); this.with('ashlar', 1.05, () => { this.box(0, h - 0.35, 0, w + 0.1, 0.1, d + 0.1, 0.04, true); this.box(0, h + 0.05, 0, w + 0.14, 0.1, d + 0.14, 0.05, true); }); this.with('fieldstone', [0.75, 0.55, 0.45], () => { for (const s of [-1, 1]) this.at(s * w * 0.48, h + 0.12, 0, 0, () => this.lathe([[0.2, 0], [0.17, 0.75], [0.12, 0.76], [0.12, 0.5]], 8, { round: true })); }); }
+
+  /** Registers a lamp at a point of the current frame. */
+  lamp(x: number, y: number, z: number, r: number, p: number, o: Partial<Lamp> = {}): void { const w = this.world(x, y, z); LAMPS.push({ x: w.x, y: w.y, z: w.z, r, p, c: FIRE, ...o }); }
+  /** Iron torch on a wall plane, facing +z, flame about 0.6 m above the foot of the bracket. */
+  torch(y: number, x = 0, p = 14, r = 13): void { this.detail('fine', () => this.with('iron', 0.8, () => { this.box(x, y, 0.04, 0.09, 0.2, 0.04, 0.02, true); this.beam([x, y - 0.1, 0.05], [x, y + 0.12, 0.34], 0.025, 0.025, 0); this.at(x, y + 0.05, 0.36, 0, () => this.lathe([[0.03, 0], [0.05, 0.2], [0.14, 0.34], [0.15, 0.46]], 7)); })); this.lamp(x, y + 0.5, 0.36, r, p, { flame: 0.62, halo: 1.5 }); }
 
   // ------------------------------------------------------------------ colliders, in the current frame (turned by yaw only)
   solid(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw = 0, pitch = 0): void {

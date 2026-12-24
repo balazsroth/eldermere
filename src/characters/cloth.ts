@@ -5,7 +5,7 @@ import { NB, NT } from './pose';
 import { type Arr, compose, qBetween, qMul, qRot } from './quat';
 
 export interface Capsule { a: number; b: number; r: number }
-const q = new Float32Array(16), t3 = new Float32Array(3);
+const q = new Float32Array(16), t3 = new Float32Array(3), tmp = new Float32Array(64);
 
 export class ClothSet {
   readonly bones: number; private readonly n: number; private readonly s: number; private readonly bind: Arr; private readonly len: Arr; private readonly pos: Arr; private readonly prev: Arr; private readonly rest: Arr; private fresh = true;
@@ -35,7 +35,7 @@ export class ClothSet {
     }
     if (this.fresh || !simulate || Math.hypot(rest[0] - pos[0], rest[1] - pos[1], rest[2] - pos[2]) > 1.5) { pos.set(rest); prev.set(rest); this.fresh = !simulate; }
     if (simulate) {
-      const dev = (this.info.dev ?? 0.32) * height / 1.8, steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, drag = Math.pow(0.12, h), g = -9.8 * h * h, k0 = 1 - Math.exp(-this.info.stiff * 60 * h);
+      const dev = (this.info.dev ?? 0.5) * height / 1.8, steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, drag = Math.pow(0.12, h), g = -9.8 * h * h, k0 = 1 - Math.exp(-this.info.stiff * 60 * h);
       for (let st = 0; st < steps; st++) {
         for (let c = 0; c < n; c++) for (let k = 0; k < s; k++) {
           const i = (c * s + k) * 3;
@@ -43,8 +43,9 @@ export class ClothSet {
           const soft = k0 * (1.15 - 0.75 * (k / (s - 1)));
           for (let a = 0; a < 3; a++) { const x = pos[i + a], v = (x - prev[i + a]) * drag; prev[i + a] = x; pos[i + a] = x + v + (a === 1 ? g : 0) + (a === 0 ? wind * h * h * (0.6 + 0.4 * Math.sin(c * 1.7 + k)) : 0); pos[i + a] += (rest[i + a] - pos[i + a]) * soft; }
         }
-        for (let it = 0; it < 2; it++) {
-          for (const cp of caps) {
+        for (let it = 0; it < 3; it++) {
+          if (it === 2) this.lengths(e[13] + 0.012 * height, dev);
+          if (info.collide !== 'none') for (const cp of caps) {
             const A = cp.a * 3, B = cp.b * 3, ax = e[0] * P[A] + e[4] * P[A + 1] + e[8] * P[A + 2] + e[12], ay = e[1] * P[A] + e[5] * P[A + 1] + e[9] * P[A + 2] + e[13], az = e[2] * P[A] + e[6] * P[A + 1] + e[10] * P[A + 2] + e[14];
             const bx = e[0] * P[B] + e[4] * P[B + 1] + e[8] * P[B + 2] + e[12] - ax, by = e[1] * P[B] + e[5] * P[B + 1] + e[9] * P[B + 2] + e[13] - ay, bz = e[2] * P[B] + e[6] * P[B + 1] + e[10] * P[B + 2] + e[14] - az, L = bx * bx + by * by + bz * bz, R = cp.r + this.info.radius;
             for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
@@ -59,14 +60,23 @@ export class ClothSet {
             const i = (c * s + k) * 3, j = (((c + 1) % n) * s + k) * 3, dx = pos[j] - pos[i], dy = pos[j + 1] - pos[i + 1], dz = pos[j + 2] - pos[i + 2], d = Math.hypot(dx, dy, dz) || 1e-6, r = this.side[c * s + k], f = d > r * 1.35 ? (d - r * 1.35) / d * 0.5 : d < r * 0.6 ? (d - r * 0.6) / d * 0.5 : 0;
             if (f) { pos[i] += dx * f; pos[i + 1] += dy * f; pos[i + 2] += dz * f; pos[j] -= dx * f; pos[j + 1] -= dy * f; pos[j + 2] -= dz * f; }
           }
-          for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
-            const i = (c * s + k) * 3, j = i - 3, dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, f = this.len[c * s + k] / d; 
-            const l = this.len[c * s + k], g2 = d > l ? f : d < l * 0.8 ? (l * 0.8) / d : 1; pos[i] = pos[j] + dx * g2; pos[i + 1] = Math.max(pos[j + 1] + dy * g2, e[13] + 0.012 * height); pos[i + 2] = pos[j + 2] + dz * g2;
-            // never further from the shape it was cut to than the garment allows
-            const lim = dev * Math.pow(k / (s - 1), 1.2), ex = pos[i] - rest[i], ey = pos[i + 1] - rest[i + 1], ez = pos[i + 2] - rest[i + 2], el = Math.hypot(ex, ey, ez); if (el > lim) { const w = lim / el; pos[i] = rest[i] + ex * w; pos[i + 1] = rest[i + 1] + ey * w; pos[i + 2] = rest[i + 2] + ez * w; }
-          }
+          if (it < 2) this.lengths(e[13] + 0.012 * height, dev);
+        }
+        // spreads a push from a knee over the neighbouring folds
+        if (n > 2 && info.closed) for (let k = 1; k < s; k++) for (let a = 0; a < 3; a++) {
+          const D = tmp; for (let c = 0; c < n; c++) D[c] = pos[(c * s + k) * 3 + a] - rest[(c * s + k) * 3 + a];
+          for (let c = 0; c < n; c++) pos[(c * s + k) * 3 + a] += ((D[(c + 1) % n] + D[(c + n - 1) % n]) / 2 - D[c]) * 0.22;
         }
       }
+    }
+  }
+  /** Keeps every segment at its length, above the ground, and near the cut of the garment */
+  private lengths(floor: number, dev: number): void {
+    const { pos, rest, n, s, len } = this;
+    for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
+      const i = (c * s + k) * 3, j = i - 3, dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, l = len[c * s + k], g = d > l ? l / d : d < l * 0.8 ? (l * 0.8) / d : 1;
+      pos[i] = pos[j] + dx * g; pos[i + 1] = Math.max(pos[j + 1] + dy * g, floor); pos[i + 2] = pos[j + 2] + dz * g;
+      const lim = dev * Math.pow(k / (s - 1), 0.6), ex = pos[i] - rest[i], ey = pos[i + 1] - rest[i + 1], ez = pos[i + 2] - rest[i + 2], el = Math.hypot(ex, ey, ez); if (el > lim) { const w = lim / el; pos[i] = rest[i] + ex * w; pos[i + 1] = rest[i + 1] + ey * w; pos[i + 2] = rest[i + 2] + ez * w; }
     }
   }
   /** Writes the bone matrices (character space) */

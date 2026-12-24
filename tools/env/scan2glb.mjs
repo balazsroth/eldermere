@@ -52,7 +52,7 @@ async function gradeTex(file, size, g = {}, alpha) {
   let A = null; if (alpha) A = (await sharp(alpha).resize(size, size, { fit: 'fill' }).extractChannel(0).raw().toBuffer());
   let cnt = 0; for (let i = 0; i < n; i++) { const r = data[i * c], G = data[i * c + 1 % c], b = data[i * c + 2 % c], l = .2126 * r + .7152 * G + .0722 * b; f[i * 3] = l + (r - l) * sat; f[i * 3 + 1] = l + (G - l) * sat; f[i * 3 + 2] = l + (b - l) * sat; if (!A || A[i] > 128) { cnt++; for (let k = 0; k < 3; k++) m[k] += f[i * 3 + k]; } }
   for (let k = 0; k < 3; k++) m[k] /= cnt; const t = g.mean || m, kk = g.k ?? 1, out = Buffer.alloc(n * (A ? 4 : 3)), C = A ? 4 : 3;
-  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { const s = 1 + kk * (t[k] / m[k] - 1), mu = m[k] * s; out[i * C + k] = Math.max(3, Math.min(252, mu + (f[i * 3 + k] * s - mu) * gain)); } if (A) out[i * C + 3] = A[i]; }
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { const s = (1 + kk * (t[k] / m[k] - 1)) * (g.bright ?? 1), mu = m[k] * s; out[i * C + k] = Math.max(3, Math.min(252, mu + (f[i * 3 + k] * s - mu) * gain)); } if (A) out[i * C + 3] = A[i]; }
   return sharp(out, { raw: { width: size, height: size, channels: C } }).webp({ quality: g.q ?? 76, alphaQuality: 70, smartSubsample: true, effort: 5, exact: true }).toBuffer();
 }
 const report = fs.existsSync(CFG + '.report.json') ? JSON.parse(fs.readFileSync(CFG + '.report.json')) : {};

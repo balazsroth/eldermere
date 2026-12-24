@@ -20,7 +20,7 @@ async function hero(cls: ClassId): Promise<CharacterView> {
   v = await people.createPlayer({ race: RACE[cls] ?? ('human' as RaceId), body: cls === 'ranger' || cls === 'cleric' ? 'f' : 'm', skin: 1, face: 0, hair: 1, hairColor: 1, beard: cls === 'warrior' ? 1 : 0, eyes: 0, dye: 0 } as never, cls);
   v.setWeapon(GEAR[cls][0] as never, GEAR[cls][1] as never); v.setWeaponDrawn(true); await (v as unknown as { weaponsReady?(): Promise<void> }).weaponsReady?.(); cast.set(cls, v); return v;
 }
-async function foe(id: MonsterId): Promise<CharacterView> { let v = cast.get(id); if (!v) { v = await people.createMonster(id); cast.set(id, v); } return v; }
+async function foe(id: MonsterId): Promise<CharacterView> { let v = cast.get(id); if (!v) { v = await people.createMonster(id).catch(() => hero("warlock")); cast.set(id, v); } return v; }
 const STAND = { x: Number(p.get('x') ?? -203), z: Number(p.get('z') ?? 106) };
 /** Spell on real ground with a dressed caster and a real enemy: caster on the left, enemy `gap` metres to the right. */
 interface Duel { cls: ClassId; mon?: MonsterId; fx?: VfxId; t: number; anim?: AnimName; animAt?: number; gap?: number; hour?: number; on?: 'self' | 'foe' | 'mid' | 'fly' | 'beam' | 'trail'; charge?: string; o?: Record<string, unknown>; dist?: number; height?: number; aimY?: number; mood?: MoodName; off?: string[] }

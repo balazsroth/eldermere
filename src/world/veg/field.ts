@@ -44,7 +44,7 @@ export function patchInstanced(m: Material, opts: { foliage?: boolean; wind?: bo
 		diffuseColor *= leaf;
 	#endif`);
       if (!opts.depth) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-	{ float t = vInst.x; diffuseColor.rgb *= mix( vec3( 0.80, 0.92, 0.72 ), vec3( 1.22, 1.08, 0.74 ), t * t ) * ( 0.86 + 0.28 * fract( t * 7.13 ) ); }`)
+	{ float t = vInst.x; diffuseColor.rgb *= mix( vec3( 0.72, 0.92, 0.78 ), vec3( 1.30, 1.10, 0.66 ), t * t ) * ( 0.74 + 0.50 * fract( t * 7.13 ) ); }`)
         .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 	#if NUM_SUN_LIGHTS > 0
 	{ float back = saturate( dot( - geometryViewDir, directLight.direction ) ), nl = dot( geometryNormal, directLight.direction );
@@ -67,10 +67,12 @@ export class Field {
   private cells = new Map<number, number[]>(); private cellBox: { s: Sphere; ids: Int32Array }[] = [];
   onImpostor: ((i: number, fade: number) => void) | null = null; beginImpostor: (() => void) | null = null; endImpostor: (() => void) | null = null;
   range = 1;
+  private cur: Uint8Array; private prev: Uint8Array; private mixT: Float32Array; private seen: Uint32Array; private frame = 9;
 
   constructor(private scene: Scene, kinds: Kind[], items: { k: number; x: number; y: number; z: number; s: number; q: Quaternion; t: number }[], private cascades: number, private depthOf: (m: Material) => Material | undefined, private onLayer?: number) {
     this.kinds = kinds; const n = (this.count = items.length);
     this.pos = new Float32Array(n * 4); this.quat = new Float32Array(n * 4); this.kind = new Uint8Array(n); this.tint = new Float32Array(n);
+    this.cur = new Uint8Array(n); this.prev = new Uint8Array(n); this.mixT = new Float32Array(n).fill(1); this.seen = new Uint32Array(n);
     const per = kinds.map(() => 0);
     items.forEach((o, i) => {
       this.pos.set([o.x, o.y, o.z, o.s], i * 4); this.quat.set([o.q.x, o.q.y, o.q.z, o.q.w], i * 4); this.kind[i] = o.k; this.tint[i] = o.t; per[o.k]++;
@@ -108,10 +110,12 @@ export class Field {
     a[j] = this.pos[k]; a[j + 1] = this.pos[k + 1]; a[j + 2] = this.pos[k + 2]; a[j + 3] = this.pos[k + 3];
     q[j] = this.quat[k]; q[j + 1] = this.quat[k + 1]; q[j + 2] = this.quat[k + 2]; q[j + 3] = this.quat[k + 3]; t[n * 2] = this.tint[i]; t[n * 2 + 1] = fade;
   }
+  private show(i: number, l: number, n: number, k: Kind, fade: number): void { if (l < n) this.put(this.lists[this.kind[i]][l], i, fade); else if (k.impostor !== undefined) this.onImpostor?.(i, fade); }
   private flush(L: List): void { for (let i = 0; i < 3; i++) { const a = L.attr[i]; a.clearUpdateRanges(); if (L.n) { a.addUpdateRange(0, L.n * a.itemSize); a.needsUpdate = true; } } for (let i = 0; i < L.meshes.length; i++) { L.geos[i].instanceCount = L.n; L.meshes[i].visible = L.n > 0; } }
 
   private fr = new Frustum(); private pm = new Matrix4(); private sp = new Sphere();
-  update(cam: PerspectiveCamera, sun: WorldSun | null, visible: boolean): void {
+  update(cam: PerspectiveCamera, sun: WorldSun | null, visible: boolean, dt = 0.016): void {
+    const fr = ++this.frame, step = Math.min(dt, 0.1) / 0.45;
     for (const a of this.lists) for (const L of a) L.n = 0;
     for (const a of this.shadowLists) for (const L of a) L.n = 0;
     this.beginImpostor?.();
@@ -127,12 +131,11 @@ export class Field {
           const i = c.ids[q], k = this.kinds[this.kind[i]], p = i * 4, s = this.pos[p + 3], dx = this.pos[p] - cx, dy = this.pos[p + 1] + k.height * s * 0.5 - cy, dz = this.pos[p + 2] - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) / (s * zoom);
           if (near) { this.sp.center.set(this.pos[p], this.pos[p + 1] + k.height * s * 0.5, this.pos[p + 2]); this.sp.radius = s * Math.max(k.radius, k.height * 0.5) * 1.25; if (!this.fr.intersectsSphere(this.sp)) continue; }
           const D = k.dist, n = D.length; let l = 0; while (l < n && d > D[l]) l++;
-          const L = this.lists[this.kind[i]];
-          if (l < n) {
-            const w = Math.min(D[l] * 0.14, 12), t = (D[l] - d) / w;
-            if (t < 1) { this.put(L[l], i, Math.max(0.001, t)); if (l + 1 < n) this.put(L[l + 1], i, -Math.max(0.001, 1 - t)); else if (k.impostor !== undefined) this.onImpostor?.(i, -(1 - t)); }
-            else this.put(L[l], i, 1);
-          } else if (k.impostor !== undefined) this.onImpostor?.(i, 1);
+          // levels change over time, never by distance alone, so nothing is dithered at a standstill
+          if (this.seen[i] < fr - 2) { this.cur[i] = l; this.mixT[i] = 1; }
+          else if (l !== this.cur[i] && this.mixT[i] >= 1) { const c = this.cur[i], edge = D[Math.min(l, c)] ?? D[n - 1]; if (l > c ? d > edge * 1.03 : d < edge * 0.97) { this.prev[i] = c; this.cur[i] = l; this.mixT[i] = 0; } }
+          this.seen[i] = fr; let t = this.mixT[i]; if (t < 1) this.mixT[i] = t = Math.min(1, t + step);
+          this.show(i, this.cur[i], n, k, t); if (t < 1) this.show(i, this.prev[i], n, k, t - 1);
         }
       }
       if (sun && sun.castShadow && sun.intensity > 0.001) this.shadows(sun);

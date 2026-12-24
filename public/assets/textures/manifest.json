@@ -233,7 +233,7 @@
    "size": 1024,
    "tile": 2.5,
    "metal": 0,
-   "bytes": 450240,
+   "bytes": 335740,
    "ready": true
   },
   "timber": {
@@ -344,6 +344,17 @@
    "tile": 2.0,
    "metal": 0,
    "bytes": 620978,
+   "ready": true
+  },
+  "stone_plain": {
+   "albedo": "materials/stone_plain_albedo.webp",
+   "normal": "materials/stone_plain_normal.webp",
+   "arm": "materials/stone_plain_arm.webp",
+   "h": "materials/stone_plain_h.webp",
+   "size": 1024,
+   "tile": 2.2,
+   "metal": 0,
+   "bytes": 990452,
    "ready": true
   },
   "iron": {

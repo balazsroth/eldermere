@@ -14,12 +14,14 @@ export interface ClipInfo { frames: number; dur: number; loop: boolean; offset: 
 export interface AnimIndex { bones: string[]; parents: number[]; stride: number; clips: Record<string, ClipInfo> }
 export interface ChainInfo { name: string; parent: string; closed: boolean; segs: number; stiff: number; radius: number; collide: string; dev?: number; joints: number[][][] }
 export interface OutfitInfo {
-  id: string; tex: string; show: string[]; dyes: [string, string][];
+  id: string; tex: string; show: string[]; dyes: string[][];
   headgear?: 'hat' | 'hood' | 'helm' | null; crush?: Record<string, number[]>; tint?: string;
   chains: Record<string, ChainInfo[]>; bones: string[]; emissive?: string; feet?: number; bare?: string; texel?: number;
 }
 export interface Manifest {
   version: number;
+  /** finished bodies (race_sex) and, per outfit, the bodies it was cut for */
+  bodies: string[]; wears: Record<string, string[]>;
   appearance: Record<string, unknown>;
   skins: Record<string, { color: string; tone: number[]; gamma: number }[]>;
   skinSet: Record<string, string[]>;

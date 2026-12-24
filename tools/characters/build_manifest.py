@@ -7,18 +7,23 @@ RACES = ['human', 'elf', 'dwarf', 'halfling', 'orc']
 def srgb(h): c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]; return [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]
 
 
-def tone(h, g=1.): return dict(color=h, tone=[round(x, 4) for x in srgb(h)], gamma=g)
+def tone(h, g=1., hu='', en=''): return dict(color=h, name=dict(hu=hu, en=en), tone=[round(x, 4) for x in srgb(h)], gamma=g)
 
 
+T = lambda hu, en: dict(hu=hu, en=en)
 SKINS = {
-    'human': [tone('#e3b797', 1.0), tone('#d6a27e', 1.0), tone('#c68e67', 1.05), tone('#a97350', 1.1), tone('#84553a', 1.15), tone('#5e3b29', 1.2), tone('#3f281d', 1.2), tone('#ecc8b2', .95)],
-    'elf': [tone('#ecd0bb', .9), tone('#e0bca0', .95), tone('#d2b49c', .95), tone('#b48a68', 1.05), tone('#cdbfc4', .85), tone('#7b5a48', 1.1), tone('#a9a5bb', .85)],
-    'dwarf': [tone('#d99f7e', 1.1), tone('#c98a66', 1.15), tone('#b97a58', 1.15), tone('#e2b190', 1.05), tone('#8f5d41', 1.2), tone('#64412f', 1.2)],
-    'halfling': [tone('#dcab87', 1.05), tone('#cb9670', 1.1), tone('#e6bd9d', 1.0), tone('#ab7852', 1.1), tone('#7f5439', 1.15), tone('#573828', 1.2)],
-    'orc': [tone('#7f8c62', 1.1), tone('#6d7a5e', 1.1), tone('#5c6b57', 1.15), tone('#8a8d74', 1.05), tone('#78766a', 1.1), tone('#4f5a4a', 1.2)],
+    'human': [tone('#cfa283', 1.05, 'Világos', 'Fair'), tone('#c08e6b', 1.05, 'Napbarnított', 'Sun-browned'), tone('#ab7a56', 1.1, 'Olíva', 'Olive'), tone('#8d6143', 1.15, 'Bronz', 'Bronze'), tone('#6e4831', 1.2, 'Barna', 'Brown'), tone('#4c3223', 1.2, 'Sötétbarna', 'Dark brown'), tone('#33221a', 1.2, 'Ébenfa', 'Ebony'), tone('#dbb49c', 1., 'Sápadt', 'Pale')],
+    'elf': [tone('#dab79c', .95, 'Hajnalfény', 'Dawnlight'), tone('#caa285', 1., 'Mézszín', 'Honey'), tone('#b7977c', 1., 'Homok', 'Sand'), tone('#946f52', 1.05, 'Őszi levél', 'Autumn leaf'), tone('#b7a7ab', .9, 'Holdfény', 'Moonlight'), tone('#634738', 1.1, 'Tölgykéreg', 'Oak bark'), tone('#8f8b9f', .9, 'Alkonyat', 'Twilight')],
+    'dwarf': [tone('#c08a6a', 1.1, 'Kohófény', 'Forge-lit'), tone('#ad7455', 1.15, 'Agyag', 'Clay'), tone('#9c644a', 1.15, 'Vörösréz', 'Copper'), tone('#cc9d7e', 1.1, 'Homokkő', 'Sandstone'), tone('#774c36', 1.2, 'Barnaföld', 'Umber'), tone('#523629', 1.2, 'Bazalt', 'Basalt')],
+    'halfling': [tone('#c59674', 1.05, 'Zsemle', 'Bread crust'), tone('#b3815e', 1.1, 'Mogyoró', 'Hazelnut'), tone('#d0a688', 1.05, 'Búza', 'Wheat'), tone('#946646', 1.1, 'Gesztenye', 'Chestnut'), tone('#6b4631', 1.15, 'Dió', 'Walnut'), tone('#493022', 1.2, 'Barna föld', 'Dark soil')],
+    'orc': [tone('#6f7a58', 1.1, 'Mohazöld', 'Moss green'), tone('#5f6b54', 1.1, 'Hágózöld', 'Pass green'), tone('#505d4d', 1.15, 'Fenyőzöld', 'Pine green'), tone('#7a7c67', 1.1, 'Zuzmó', 'Lichen'), tone('#6b695f', 1.1, 'Szürke kő', 'Grey stone'), tone('#444d41', 1.2, 'Mély erdő', 'Deep forest')],
 }
-HAIR = ['#120e0c', '#2a1a12', '#45291a', '#6b3f22', '#8f5a2c', '#b98645', '#d8b777', '#8c3b1c', '#b3522a', '#77716b', '#c9c4bb', '#ece7dc', '#5d6e86', '#2f4238']
-EYES = ['#5b3a20', '#7a5a2c', '#4c7a50', '#5d86a8', '#8ba3ad', '#3c5f94', '#8a7a3a', '#a8762c', '#7d5aa0', '#a33a2a']
+C = lambda h, hu, en: dict(color=h, name=T(hu, en))
+HAIR = [C('#120e0c', 'Hollófekete', 'Raven black'), C('#2a1a12', 'Sötétbarna', 'Dark brown'), C('#45291a', 'Barna', 'Brown'), C('#6b3f22', 'Gesztenye', 'Chestnut'), C('#8f5a2c', 'Világosbarna', 'Light brown'), C('#b98645', 'Mézszőke', 'Honey blond'), C('#d8b777', 'Szőke', 'Blond'), C('#8c3b1c', 'Rezes', 'Copper'), C('#b3522a', 'Vörös', 'Red'), C('#77716b', 'Deres', 'Grizzled'), C('#c9c4bb', 'Ősz', 'Silver'), C('#ece7dc', 'Hófehér', 'Snow white'), C('#5d6e86', 'Tókék', 'Mere blue'), C('#2f4238', 'Hínárzöld', 'Weed green')]
+EYES = [C('#5b3a20', 'Barna', 'Brown'), C('#7a5a2c', 'Mogyoró', 'Hazel'), C('#4c7a50', 'Zöld', 'Green'), C('#5d86a8', 'Kék', 'Blue'), C('#8ba3ad', 'Szürke', 'Grey'), C('#3c5f94', 'Mélykék', 'Deep blue'), C('#8a7a3a', 'Olajzöld', 'Olive'), C('#a8762c', 'Borostyán', 'Amber'), C('#7d5aa0', 'Ibolya', 'Violet'), C('#a33a2a', 'Parázs', 'Ember')]
+FACES = dict(m=[T('Nyílt arc', 'Open face'), T('Viharvert', 'Weathered'), T('Szögletes', 'Square-jawed'), T('Keskeny', 'Narrow')], f=[T('Nyílt arc', 'Open face'), T('Viharvert', 'Weathered'), T('Magas arccsont', 'High cheekbones'), T('Kerek', 'Round')])
+HAIRS = dict(none=T('Kopasz', 'Bald'), crop=T('Rövidre nyírt', 'Cropped'), parted=T('Elválasztott', 'Side parting'), swept=T('Hátrafésült', 'Swept back'), shoulder=T('Vállig érő', 'Shoulder length'), long=T('Hosszú', 'Long'), topknot=T('Hátrakötött', 'Tied back'), ponytail=T('Lófarok', 'Ponytail'), bun=T('Konty', 'Bun'), braid=T('Varkocs', 'Braid'), bob=T('Bubi', 'Bob'), curly=T('Göndör', 'Curly'), crest=T('Taréj', 'Crest'))
+BEARDS = dict(none=T('Nincs', 'None'), stubble=T('Borosta', 'Stubble'), short=T('Rövid szakáll', 'Short beard'), full=T('Teli szakáll', 'Full beard'), long=T('Hosszú szakáll', 'Long beard'), goatee=T('Kecskeszakáll', 'Goatee'), moustache=T('Bajusz', 'Moustache'), braided=T('Fonott szakáll', 'Braided beard'))
 SETS = {'m': ['m_young', 'm_mid', 'm_old'], 'f': ['f_young', 'f_mid', 'f_old']}
 
 
@@ -31,8 +36,12 @@ def main():
     for r in RACES:
         for b in 'mf': s = SETS[b]; skinset[f'{r}_{b}'] = {'human': s, 'elf': [s[0]], 'dwarf': [s[1], s[2]], 'halfling': [s[1], s[2]], 'orc': ['orc']}[r]
     cls = {k: [d[0] for d in o['dyes']] for k, o in outfits.items()}
-    ap = dict(faces=4, hairColors=[dict(color=c) for c in HAIR], eyes=[dict(color=c) for c in EYES], dyes=cls.get('wizard', ['#223a7a']), races={r: dict(skins=SKINS[r], m=dict(hairs=len(hair['hair']['m']), beards=len(hair['beards']['m'])), f=dict(hairs=len(hair['hair']['f']), beards=1)) for r in RACES}, classDyes=cls)
-    m = dict(version=1, appearance=ap, skins=SKINS, skinSet=skinset, hairColors=ap['hairColors'], eyes=ap['eyes'], hair=hair['hair'], beards=hair['beards'], outfits=outfits, weapons=weapons, npcs=npcs)
+    named = lambda ids, names: [dict(id=i, name=names[i]) for i in ids]
+    look = lambda b: dict(faces=[dict(id=i, name=n) for i, n in enumerate(FACES[b])], hairs=named(hair['hair'][b], HAIRS), beards=named(hair['beards'][b], BEARDS))
+    ap = dict(faces=4, hairColors=HAIR, eyes=EYES, dyes=cls.get('wizard', ['#223a7a']), races={r: dict(skins=SKINS[r], m=look('m'), f=look('f')) for r in RACES}, classDyes={k: [dict(color=d[0], name=dict(hu=d[2], en=d[3]) if len(d) > 3 else None) for d in outfits[k]['dyes']] for k in cls})
+    # what is really on disk: the game falls back to the nearest finished look for anything else
+    stem = lambda f: os.path.basename(f)[:-4]; bodies = [k for k in skinset if os.path.exists(f'{OUT}/body/body_{k}.glb')]; wears = {k: [b for b in bodies if os.path.exists(f'{OUT}/outfit/{k}_{b}.glb') and b in outfits[k].get('chains', {})] for k in outfits}
+    m = dict(version=1, bodies=bodies, wears=wears, appearance=ap, skins=SKINS, skinSet=skinset, hairColors=ap['hairColors'], eyes=ap['eyes'], hair=hair['hair'], beards=hair['beards'], outfits=outfits, weapons=weapons, npcs=npcs)
     if os.path.exists(OUT + '/monsters/index.json'): m['monsters'] = json.load(open(OUT + '/monsters/index.json'))
     json.dump(m, open(OUT + '/manifest.json', 'w'), separators=(',', ':')); print('manifest', os.path.getsize(OUT + '/manifest.json') // 1024, 'KB', list(outfits), list(weapons), len(npcs), 'npcs')
 

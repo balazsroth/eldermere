@@ -1,153 +1,212 @@
 [
  {
+  "name": "ANGRY DOG BARK SNARL Flat.wav",
+  "author": "deleted_user_3424813",
+  "source": "https://freesound.org/people/deleted_user_3424813/sounds/260776/",
+  "license": "CC BY 3.0",
+  "usedFor": "wolf_attack, wolf_death",
+  "attribution": "\"ANGRY DOG BARK SNARL Flat.wav\" by deleted_user_3424813, https://freesound.org/people/deleted_user_3424813/sounds/260776/, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
+ },
+ {
   "name": "Fantasy Sound Effects Library",
   "author": "Little Robot Sound Factory",
   "source": "https://opengameart.org/content/fantasy-sound-effects-library",
   "license": "CC BY 3.0",
-  "usedFor": "splash_big, step_water"
+  "usedFor": "splash_big, step_water",
+  "attribution": "Little Robot Sound Factory, www.littlerobotsoundfactory.com: Fantasy Sound Effects Library, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
  },
  {
   "name": "11 male human pain/death sounds",
   "author": "Michel Baradari (submitted by qubodup)",
   "source": "https://opengameart.org/content/11-male-human-paindeath-sounds",
   "license": "CC BY 3.0",
-  "usedFor": "death_m, hurt_m"
+  "usedFor": "bandit_death, bandit_hurt, death_m, hurt_m",
+  "attribution": "\"11 male human pain/death sounds\" by Michel Baradari (submitted by qubodup), https://opengameart.org/content/11-male-human-paindeath-sounds, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
  },
  {
   "name": "Ice and electricity magic",
   "author": "qubodup",
   "source": "https://opengameart.org/content/ice-electricity-magic",
   "license": "CC BY 3.0",
-  "usedFor": "chain_lightning, frost_cast, frost_impact, hit_magic, lightning_cast, lightning_impact"
+  "usedFor": "chain_lightning, frost_cast, frost_impact, hit_magic, lightning_cast, lightning_impact",
+  "attribution": "Ice and electricity magic by Iwan 'qubodup' Gabovitch, http://qubodup.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
  },
  {
   "name": "Replenish life force",
   "author": "qubodup",
   "source": "https://opengameart.org/content/replenish-life-force-sound",
   "license": "CC BY 3.0",
-  "usedFor": "heal"
+  "usedFor": "heal",
+  "attribution": "Replenish Life Force Copyright 2013 Iwan Gabovitch, CC-BY3 license (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
  },
  {
   "name": "Growth spell",
   "author": "qubodup (Iwan Gabovitch)",
   "source": "https://opengameart.org/content/growth-spell",
   "license": "CC BY 3.0",
-  "usedFor": "nature_cast, nature_impact, nature_travel, root_trap"
+  "usedFor": "nature_cast, nature_impact, nature_travel, root_trap",
+  "attribution": "Growth spell by Iwan 'qubodup' Gabovitch, http://qubodup.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
  },
  {
-  "name": "Female Grunts For Games by SkyRaeVoicing",
+  "name": "Female Grunts For Games",
   "author": "SkyRaeVoicing",
   "source": "https://freesound.org/people/SkyRaeVoicing/sounds/368843/",
   "license": "CC BY 3.0",
-  "usedFor": "death_f, effort_f, hurt_f"
+  "usedFor": "death_f, effort_f, hurt_f",
+  "attribution": "\"Female Grunts For Games\" by SkyRaeVoicing, https://freesound.org/people/SkyRaeVoicing/sounds/368843/, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
+ },
+ {
+  "name": "Spider chattering",
+  "author": "spookymodem",
+  "source": "https://opengameart.org/content/spider-chattering",
+  "license": "CC BY 3.0",
+  "usedFor": "spider_attack, spider_death, spider_hiss, spider_skitter",
+  "attribution": "\"Spider chattering\" by spookymodem, https://opengameart.org/content/spider-chattering, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Cut, processed and mixed with other sounds."
  },
  {
   "name": "Village Ambiance",
   "author": "Alexander Nakarada (CreatorChords)",
   "source": "https://creatorchords.com/music/village-ambiance/",
   "license": "CC BY 4.0",
-  "usedFor": "music:village"
+  "usedFor": "music:village",
+  "attribution": "Music: Village Ambiance by Alexander Nakarada (https://creatorchords.com)\nLicensed under Creative Commons Attribution 4.0 International (CC BY 4.0)\nhttps://creativecommons.org/licenses/by/4.0/\nCut and re-encoded."
  },
  {
-  "name": "Power up yells by AmeAngelofSin",
+  "name": "Power up yells",
   "author": "AmeAngelofSin",
   "source": "https://freesound.org/people/AmeAngelofSin/sounds/382010/",
   "license": "CC BY 4.0",
-  "usedFor": "war_cry_f"
+  "usedFor": "war_cry_f",
+  "attribution": "\"Power up yells\" by AmeAngelofSin, https://freesound.org/people/AmeAngelofSin/sounds/382010/, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Cut, processed and mixed with other sounds."
+ },
+ {
+  "name": "Spider Voice.wav",
+  "author": "columbia23",
+  "source": "https://freesound.org/people/columbia23/sounds/395395/",
+  "license": "CC BY 4.0",
+  "usedFor": "spider_attack, spider_death, spider_hiss, spider_hurt",
+  "attribution": "\"Spider Voice.wav\" by columbia23, https://freesound.org/people/columbia23/sounds/395395/, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Cut, processed and mixed with other sounds."
+ },
+ {
+  "name": "wolf-growl.wav",
+  "author": "newagesoup",
+  "source": "https://freesound.org/people/newagesoup/sounds/338674/",
+  "license": "CC BY 4.0",
+  "usedFor": "wolf_attack, wolf_growl",
+  "attribution": "\"wolf-growl.wav\" by newagesoup, https://freesound.org/people/newagesoup/sounds/338674/, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Cut, processed and mixed with other sounds."
  },
  {
   "name": "Awakening",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/awakening/",
   "license": "CC BY 4.0",
-  "usedFor": "music:forest"
+  "usedFor": "music:forest",
+  "attribution": "'Awakening' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
   "name": "Decoherence",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/decoherence/",
   "license": "CC BY 4.0",
-  "usedFor": "music:crypt"
+  "usedFor": "music:crypt",
+  "attribution": "'Decoherence' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
   "name": "Hunted",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/hunted/",
   "license": "CC BY 4.0",
-  "usedFor": "music:combat"
+  "usedFor": "music:combat",
+  "attribution": "'Hunted' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
   "name": "Invocation",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/invocation/",
   "license": "CC BY 4.0",
-  "usedFor": "music:explore"
+  "usedFor": "music:explore",
+  "attribution": "'Invocation' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
   "name": "Juggernaut",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/juggernaut/",
   "license": "CC BY 4.0",
-  "usedFor": "music:combat"
+  "usedFor": "music:combat",
+  "attribution": "'Juggernaut' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
-  "name": "March Of Midnight",
+  "name": "March of Midnight",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/march-of-midnight/",
   "license": "CC BY 4.0",
-  "usedFor": "music:boss"
+  "usedFor": "music:boss",
+  "attribution": "'March of Midnight' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
-  "name": "Memories Of Stone",
+  "name": "Memories of Stone",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/memories-of-stone/",
   "license": "CC BY 4.0",
-  "usedFor": "music:explore"
+  "usedFor": "music:explore",
+  "attribution": "'Memories of Stone' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
-  "name": "Path Through The Mountains",
+  "name": "Path Through the Mountains",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/path-through-the-mountains/",
   "license": "CC BY 4.0",
-  "usedFor": "music:explore"
+  "usedFor": "music:explore",
+  "attribution": "'Path Through the Mountains' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
-  "name": "Shadows And Dust",
+  "name": "Shadows and Dust",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/shadows-and-dust/",
   "license": "CC BY 4.0",
-  "usedFor": "music:forest"
+  "usedFor": "music:forest",
+  "attribution": "'Shadows and Dust' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
-  "name": "Song Of The Forge",
+  "name": "Song of the Forge",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/song-of-the-forge/",
   "license": "CC BY 4.0",
-  "usedFor": "music:arena"
+  "usedFor": "music:arena",
+  "attribution": "'Song of the Forge' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
   "name": "The Illusionist",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/the-illusionist/",
   "license": "CC BY 4.0",
-  "usedFor": "music:menu"
+  "usedFor": "music:menu",
+  "attribution": "'The Illusionist' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
   "name": "Where Stars Fall",
   "author": "Scott Buckley",
   "source": "https://www.scottbuckley.com.au/library/where-stars-fall/",
   "license": "CC BY 4.0",
-  "usedFor": "music:victory"
+  "usedFor": "music:victory",
+  "attribution": "'Where Stars Fall' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au (https://creativecommons.org/licenses/by/4.0/) Cut and re-encoded."
  },
  {
-  "name": "strong windy night.wav by 170129",
+  "name": "strong windy night.wav",
   "author": "170129",
   "source": "https://freesound.org/people/170129/sounds/408266/",
   "license": "CC0",
   "usedFor": "ambience:storm_wind"
  },
  {
-  "name": "Bow Release (Bow and Arrow) 3 by Ali_6868",
+  "name": "dog whining.wav",
+  "author": "5ro4",
+  "source": "https://freesound.org/people/5ro4/sounds/701268/",
+  "license": "CC0",
+  "usedFor": "wolf_death, wolf_hurt"
+ },
+ {
+  "name": "Bow Release (Bow and Arrow) 3",
   "author": "Ali_6868",
   "source": "https://freesound.org/people/Ali_6868/sounds/384918/",
   "license": "CC0",
@@ -158,7 +217,7 @@
   "author": "artisticdude",
   "source": "https://opengameart.org/content/rpg-sound-pack",
   "license": "CC0",
-  "usedFor": "armor_move, sword_draw"
+  "usedFor": "armor_move, equip_armor, equip_weapon, gold, spider_attack, sword_draw, wolf_attack"
  },
  {
   "name": "Swishes sound pack",
@@ -168,81 +227,144 @@
   "usedFor": "club_swing, dagger_stab, dagger_swing, hit_flesh, mace_swing, sword_swing, sword_swing_heavy"
  },
  {
-  "name": "Soft Magic Spell Cast Whoosh (Fantasy RPG) by Assetsmith",
+  "name": "Soft Magic Spell Cast Whoosh (Fantasy RPG)",
   "author": "Assetsmith",
   "source": "https://freesound.org/people/Assetsmith/sounds/876167/",
   "license": "CC0",
   "usedFor": "arcane_cast, blink"
  },
  {
-  "name": "Break something (ice/glass/...) by Aurelon",
+  "name": "Break something (ice/glass/...)",
   "author": "Aurelon",
   "source": "https://freesound.org/people/Aurelon/sounds/422633/",
   "license": "CC0",
   "usedFor": "frost_impact"
  },
  {
-  "name": "Punches and hits by DSPena",
+  "name": "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav",
+  "author": "betchkal",
+  "source": "https://freesound.org/people/betchkal/sounds/500646/",
+  "license": "CC0",
+  "usedFor": "amb_wolf_far, wolf_howl"
+ },
+ {
+  "name": "Chicken clucking",
+  "author": "Breviceps",
+  "source": "https://freesound.org/people/Breviceps/sounds/456803/",
+  "license": "CC0",
+  "usedFor": "amb_chicken"
+ },
+ {
+  "name": "Owl Hoot",
+  "author": "Breviceps",
+  "source": "https://freesound.org/people/Breviceps/sounds/465697/",
+  "license": "CC0",
+  "usedFor": "amb_owl"
+ },
+ {
+  "name": "Punches and hits",
   "author": "DSPena",
   "source": "https://freesound.org/people/DSPena/sounds/241950/",
   "license": "CC0",
   "usedFor": "arrow_hit_flesh, backstab, dagger_stab, hit_flesh, mace_hit, shield_bash"
  },
  {
-  "name": "Wham n Shatter by eben-frostey",
+  "name": "Hammer and anvil",
+  "author": "Duasun",
+  "source": "https://freesound.org/people/Duasun/sounds/321889/",
+  "license": "CC0",
+  "usedFor": "amb_hammer"
+ },
+ {
+  "name": "Wham n Shatter",
   "author": "eben-frostey",
   "source": "https://freesound.org/people/eben-frostey/sounds/608685/",
   "license": "CC0",
   "usedFor": "frost_impact, frost_nova"
  },
  {
-  "name": "Bow Release Hit by EminYILDIRIM",
+  "name": "Bow Release Hit",
   "author": "EminYILDIRIM",
   "source": "https://freesound.org/people/EminYILDIRIM/sounds/536068/",
   "license": "CC0",
   "usedFor": "bow_release"
  },
  {
-  "name": "water drop by florianreichelt",
+  "name": "Thunderclap",
+  "author": "Fission9",
+  "source": "https://freesound.org/people/Fission9/sounds/534023/",
+  "license": "CC0",
+  "usedFor": "amb_thunder"
+ },
+ {
+  "name": "Large bell ringing",
+  "author": "flarn2006",
+  "source": "https://freesound.org/people/flarn2006/sounds/147913/",
+  "license": "CC0",
+  "usedFor": "amb_drowned_bell, bell_big, bell_drowned, king_death"
+ },
+ {
+  "name": "water drop",
   "author": "florianreichelt",
   "source": "https://freesound.org/people/florianreichelt/sounds/683102/",
   "license": "CC0",
-  "usedFor": "ambience:crypt_drips"
+  "usedFor": "amb_drip, amb_plop, ambience:crypt_drips"
+ },
+ {
+  "name": "owl_hooting_000102_0145S3 002-070 000-002 068-074.wav",
+  "author": "Gerent",
+  "source": "https://freesound.org/people/Gerent/sounds/558396/",
+  "license": "CC0",
+  "usedFor": "amb_owl"
  },
  {
   "name": "Male grunt and yelling sounds",
   "author": "HaelDB",
   "source": "https://opengameart.org/content/male-gruntyelling-sounds",
   "license": "CC0",
-  "usedFor": "war_cry_m"
+  "usedFor": "bandit_alert, bandit_attack, war_cry_m"
  },
  {
-  "name": "The sound environment of a festival of medieval culture. Sounds of hammer hitting an anvil. The work of a blacksmith. by hobonski",
+  "name": "The sound environment of a festival of medieval culture. Sounds of hammer hitting an anvil. The work of a blacksmith.",
   "author": "hobonski",
   "source": "https://freesound.org/people/hobonski/sounds/703642/",
   "license": "CC0",
   "usedFor": "ambience:village"
  },
  {
-  "name": "Knife Stab Melon.wav by jawbutch",
+  "name": "Knife Stab Melon.wav",
   "author": "jawbutch",
   "source": "https://freesound.org/people/jawbutch/sounds/344404/",
   "license": "CC0",
   "usedFor": "hit_flesh"
  },
  {
-  "name": "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01 by JoeDinesSound",
+  "name": "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01",
   "author": "JoeDinesSound",
   "source": "https://freesound.org/people/JoeDinesSound/sounds/534956/",
   "license": "CC0",
   "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood, arrow_rain"
  },
  {
+  "name": "Crow Caw",
+  "author": "Jofae",
+  "source": "https://freesound.org/people/Jofae/sounds/361470/",
+  "license": "CC0",
+  "usedFor": "amb_crow"
+ },
+ {
+  "name": "A Moaning Zombie.wav",
+  "author": "kathol",
+  "source": "https://freesound.org/people/kathol/sounds/58626/",
+  "license": "CC0",
+  "usedFor": "drowned_attack, drowned_death, drowned_hurt, drowned_moan"
+ },
+ {
   "name": "50 RPG sound effects (RPG Audio)",
   "author": "Kenney",
   "source": "https://opengameart.org/content/50-rpg-sound-effects",
   "license": "CC0",
-  "usedFor": "bow_draw, dagger_swing, root_trap, ui_click, ui_close, ui_equip, ui_open"
+  "usedFor": "amb_creak, bow_draw, chest_open, dagger_swing, door_close, door_open, equip_armor, equip_weapon, gold, item_pickup, lever, page_turn, root_trap, ui_click, ui_close, ui_equip, ui_open"
  },
  {
   "name": "51 UI sound effects",
@@ -252,74 +374,144 @@
   "usedFor": "ui_click, ui_hover"
  },
  {
-  "name": "Foley - Cotton clothes rustling - Fabric movement sound.wav by khenshom",
+  "name": "Foley - Cotton clothes rustling - Fabric movement sound.wav",
   "author": "khenshom",
   "source": "https://freesound.org/people/khenshom/sounds/481075/",
   "license": "CC0",
   "usedFor": "dodge, jump, land_heavy"
  },
  {
-  "name": "fire small campfire crackling short +air tone.flac by kyles",
+  "name": "fire small campfire crackling short +air tone.flac",
   "author": "kyles",
   "source": "https://freesound.org/people/kyles/sounds/637523/",
   "license": "CC0",
-  "usedFor": "burning"
+  "usedFor": "burning, campfire, fire_ignite"
  },
  {
-  "name": "rain heavy porch full steady.flac by kyles",
+  "name": "gate big rusty metal door garage open heavy creak rattle.flac",
+  "author": "kyles",
+  "source": "https://freesound.org/people/kyles/sounds/637583/",
+  "license": "CC0",
+  "usedFor": "gate_open"
+ },
+ {
+  "name": "rain heavy porch full steady.flac",
   "author": "kyles",
   "source": "https://freesound.org/people/kyles/sounds/454128/",
   "license": "CC0",
   "usedFor": "ambience:rain"
  },
  {
-  "name": "Ghost Whispers by Litruv",
+  "name": "Door Open Close Heavy Wooden Medium Creak Seal Theatre",
+  "author": "LampEight",
+  "source": "https://freesound.org/people/LampEight/sounds/402464/",
+  "license": "CC0",
+  "usedFor": "door_open"
+ },
+ {
+  "name": "Ghost Whispers",
   "author": "Litruv",
   "source": "https://freesound.org/people/Litruv/sounds/175944/",
   "license": "CC0",
-  "usedFor": "curse, shadow_travel, soul_drain, soul_drain_loop"
+  "usedFor": "amb_whisper, curse, shadow_travel, soul_drain, soul_drain_loop, wraith_attack, wraith_death, wraith_hurt, wraith_loop, wraith_whisper"
  },
  {
-  "name": "Closeup Thunder Strike 01 by loganzsound",
+  "name": "Closeup Thunder Strike 01",
   "author": "loganzsound",
   "source": "https://freesound.org/people/loganzsound/sounds/840628/",
   "license": "CC0",
-  "usedFor": "chain_lightning, lightning_impact, meteor_impact, smite"
+  "usedFor": "amb_thunder, chain_lightning, lightning_impact, meteor_impact, smite"
  },
  {
-  "name": "Freeze by lori.mortimer",
+  "name": "Freeze",
   "author": "lori.mortimer",
   "source": "https://freesound.org/people/lori.mortimer/sounds/723875/",
   "license": "CC0",
   "usedFor": "frost_cast, frost_nova"
  },
  {
-  "name": "Crickets at night in a forest by LukaCafuka",
+  "name": "heartbeat-80bpm-limited.wav",
+  "author": "loudernoises",
+  "source": "https://freesound.org/people/loudernoises/sounds/332819/",
+  "license": "CC0",
+  "usedFor": "heartbeat"
+ },
+ {
+  "name": "Crickets at night in a forest",
   "author": "LukaCafuka",
   "source": "https://freesound.org/people/LukaCafuka/sounds/750874/",
   "license": "CC0",
   "usedFor": "ambience:forest_night"
  },
  {
-  "name": "Electric zap.wav by michael_grinnell",
+  "name": "Different Gulps",
+  "author": "Mafon2",
+  "source": "https://freesound.org/people/Mafon2/sounds/210593/",
+  "license": "CC0",
+  "usedFor": "potion_drink"
+ },
+ {
+  "name": "Wooden Creak",
+  "author": "Mafon2",
+  "source": "https://freesound.org/people/Mafon2/sounds/377552/",
+  "license": "CC0",
+  "usedFor": "chest_open"
+ },
+ {
+  "name": "Demon_Lion_Monster_Growl_Roar",
+  "author": "Manim8",
+  "source": "https://freesound.org/people/Manim8/sounds/469123/",
+  "license": "CC0",
+  "usedFor": "golem_attack, golem_death, golem_hurt, golem_idle, king_death, king_roar"
+ },
+ {
+  "name": "French horn and Timpani Fanfare short",
+  "author": "marlocarlo",
+  "source": "https://freesound.org/people/marlocarlo/sounds/803823/",
+  "license": "CC0",
+  "usedFor": "arena_go, arena_win, level_up"
+ },
+ {
+  "name": "Electric zap.wav",
   "author": "michael_grinnell",
   "source": "https://freesound.org/people/michael_grinnell/sounds/512471/",
   "license": "CC0",
   "usedFor": "chain_lightning, hit_magic, lightning_cast, lightning_impact, lightning_travel, spell_fizzle"
  },
  {
-  "name": "Fireball by NearTheAtmoshphere",
+  "name": "Zombie Moan.wav",
+  "author": "mrh4hn",
+  "source": "https://freesound.org/people/mrh4hn/sounds/426628/",
+  "license": "CC0",
+  "usedFor": "amb_moan, drowned_death, drowned_moan"
+ },
+ {
+  "name": "Stone Slab Door Grinding - Heavy Rock Scrape (Mono)",
+  "author": "NahuelMartinez",
+  "source": "https://freesound.org/people/NahuelMartinez/sounds/844329/",
+  "license": "CC0",
+  "usedFor": "golem_attack, golem_death, golem_idle, golem_loop, seal_obtain, stone_door"
+ },
+ {
+  "name": "Fireball",
   "author": "NearTheAtmoshphere",
   "source": "https://freesound.org/people/NearTheAtmoshphere/sounds/683179/",
   "license": "CC0",
   "usedFor": "fire_explosion, fire_impact"
  },
  {
-  "name": "Knife Stab Pull.wav by neilsher",
+  "name": "Knife Stab Pull.wav",
   "author": "neilsher",
   "source": "https://freesound.org/people/neilsher/sounds/411742/",
   "license": "CC0",
   "usedFor": "backstab, dagger_stab"
+ },
+ {
+  "name": "NPX Deep Roar Echo 1.wav",
+  "author": "noahpardo",
+  "source": "https://freesound.org/people/noahpardo/sounds/345736/",
+  "license": "CC0",
+  "usedFor": "king_hurt"
  },
  {
   "name": "Female hurt grunts and groans",
@@ -329,46 +521,67 @@
   "usedFor": "death_f, effort_f, hurt_f"
  },
  {
-  "name": "Ambiance_Fire_Bushes_Loop_Stereo.wav by Nox_Sound",
+  "name": "Ambiance_Fire_Bushes_Loop_Stereo.wav",
   "author": "Nox_Sound",
   "source": "https://freesound.org/people/Nox_Sound/sounds/564621/",
   "license": "CC0",
-  "usedFor": "fire_travel, meteor_fall"
+  "usedFor": "fire_travel, meteor_fall, torch"
  },
  {
-  "name": "Footsteps_Mountain_Boots_Grass_Mono.wav by Nox_Sound",
+  "name": "Footsteps_Mountain_Boots_Grass_Mono.wav",
   "author": "Nox_Sound",
   "source": "https://freesound.org/people/Nox_Sound/sounds/556042/",
   "license": "CC0",
   "usedFor": "step_grass"
  },
  {
-  "name": "Footsteps_Mountain_Boots_Gravel_Mono.wav by Nox_Sound",
+  "name": "Footsteps_Mountain_Boots_Gravel_Mono.wav",
   "author": "Nox_Sound",
   "source": "https://freesound.org/people/Nox_Sound/sounds/556002/",
   "license": "CC0",
   "usedFor": "dodge, land, land_heavy, step_dirt"
  },
  {
-  "name": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav by Nox_Sound",
+  "name": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav",
   "author": "Nox_Sound",
   "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
   "license": "CC0",
   "usedFor": "step_snow"
  },
  {
-  "name": "Footsteps_Mountain_Boots_Wet_Sand_Sequence_Mono.wav by Nox_Sound",
+  "name": "Footsteps_Mountain_Boots_Wet_Sand_Sequence_Mono.wav",
   "author": "Nox_Sound",
   "source": "https://freesound.org/people/Nox_Sound/sounds/564893/",
   "license": "CC0",
   "usedFor": "step_sand"
  },
  {
-  "name": "Footsteps_Wood_Walk_Mono.wav by Nox_Sound",
+  "name": "Footsteps_Wood_Walk_Mono.wav",
   "author": "Nox_Sound",
   "source": "https://freesound.org/people/Nox_Sound/sounds/543685/",
   "license": "CC0",
   "usedFor": "step_wood"
+ },
+ {
+  "name": "Gate-Heavy-OpenClose-WAV.wav",
+  "author": "Omnisis",
+  "source": "https://freesound.org/people/Omnisis/sounds/336888/",
+  "license": "CC0",
+  "usedFor": "gate_open"
+ },
+ {
+  "name": "SZ_Zombies_05.wav",
+  "author": "PaulMorek",
+  "source": "https://freesound.org/people/PaulMorek/sounds/196723/",
+  "license": "CC0",
+  "usedFor": "drowned_moan"
+ },
+ {
+  "name": "Heavy stone door opens 2",
+  "author": "PostProdDog",
+  "source": "https://freesound.org/people/PostProdDog/sounds/578491/",
+  "license": "CC0",
+  "usedFor": "stone_door"
  },
  {
   "name": "15 vocal male strain/hurt/pain/jump sounds",
@@ -376,6 +589,27 @@
   "source": "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds",
   "license": "CC0",
   "usedFor": "effort_m"
+ },
+ {
+  "name": "Crow Caw",
+  "author": "qubodup",
+  "source": "https://freesound.org/people/qubodup/sounds/813115/",
+  "license": "CC0",
+  "usedFor": "amb_crow"
+ },
+ {
+  "name": "Distant Dog Bark",
+  "author": "qubodup",
+  "source": "https://freesound.org/people/qubodup/sounds/813116/",
+  "license": "CC0",
+  "usedFor": "amb_dog"
+ },
+ {
+  "name": "Dog Growling Snarling Grumbling",
+  "author": "qubodup",
+  "source": "https://freesound.org/people/qubodup/sounds/122183/",
+  "license": "CC0",
+  "usedFor": "wolf_growl"
  },
  {
   "name": "Earth element magic spell",
@@ -392,25 +626,53 @@
   "usedFor": "shadow_cast, shadow_impact, shadow_step, soul_drain, void_rift"
  },
  {
-  "name": "Shine Chime by Qvantor",
+  "name": "Ghostly Whispering",
+  "author": "qubodup",
+  "source": "https://freesound.org/people/qubodup/sounds/194628/",
+  "license": "CC0",
+  "usedFor": "wraith_loop, wraith_whisper"
+ },
+ {
+  "name": "Whining Dog Training",
+  "author": "qubodup",
+  "source": "https://freesound.org/people/qubodup/sounds/825629/",
+  "license": "CC0",
+  "usedFor": "wolf_hurt"
+ },
+ {
+  "name": "Quest Complete",
+  "author": "Qvantor",
+  "source": "https://freesound.org/people/Qvantor/sounds/878605/",
+  "license": "CC0",
+  "usedFor": "quest_complete"
+ },
+ {
+  "name": "Shine Chime",
   "author": "Qvantor",
   "source": "https://freesound.org/people/Qvantor/sounds/879797/",
   "license": "CC0",
   "usedFor": "arcane_impact"
  },
  {
-  "name": "Sparkle Burst by Qvantor",
+  "name": "Sparkle Burst",
   "author": "Qvantor",
   "source": "https://freesound.org/people/Qvantor/sounds/880771/",
   "license": "CC0",
   "usedFor": "blink, holy_cast"
  },
  {
-  "name": "Summoning Spell by Qvantor",
+  "name": "Summoning Spell",
   "author": "Qvantor",
   "source": "https://freesound.org/people/Qvantor/sounds/880765/",
   "license": "CC0",
   "usedFor": "summon"
+ },
+ {
+  "name": "Opening a magic potion",
+  "author": "randbsoundbites",
+  "source": "https://freesound.org/people/randbsoundbites/sounds/804664/",
+  "license": "CC0",
+  "usedFor": "potion_drink"
  },
  {
   "name": "Medieval: The Bard's Tale",
@@ -438,70 +700,98 @@
   "author": "rubberduck",
   "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
   "license": "CC0",
-  "usedFor": "poison, poison_cloud, splash_big, splash_small, swim_stroke"
+  "usedFor": "amb_drowned_bell, amb_plop, bell_drowned, drowned_attack, drowned_death, drowned_hurt, drowned_moan, fountain, king_death, king_hurt, poison, poison_cloud, spider_death, splash_big, splash_small, swim_stroke, waterfall"
  },
  {
   "name": "75 CC0 breaking / falling / hit SFX",
   "author": "rubberduck",
   "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
   "license": "CC0",
-  "usedFor": "arrow_hit_stone, arrow_hit_wood, fire_explosion, ground_slam, hit_armor, hit_stone, hit_wood, mace_hit, meteor_impact, nature_impact, root_trap, shield_bash, shield_block, shield_wave"
+  "usedFor": "arrow_hit_stone, arrow_hit_wood, chest_open, door_locked, fire_explosion, golem_attack, golem_death, golem_hurt, golem_step, ground_slam, hit_armor, hit_stone, hit_wood, lever, mace_hit, meteor_impact, nature_impact, root_trap, shield_bash, shield_block, shield_wave"
  },
  {
   "name": "80 CC0 RPG SFX",
   "author": "rubberduck",
   "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
   "license": "CC0",
-  "usedFor": "arrow_fire, fire_cast, fire_impact, hit_stone"
+  "usedFor": "amb_chain, amb_rumble, arrow_fire, door_locked, fire_cast, fire_ignite, fire_impact, gold, golem_idle, golem_step, hit_stone, lever"
  },
  {
-  "name": "Longbow Release 2.wav by saturdaysoundguy",
+  "name": "80 CC0 creature SFX",
+  "author": "rubberduck",
+  "source": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "license": "CC0",
+  "usedFor": "king_attack, king_hurt, king_roar, spider_hurt"
+ },
+ {
+  "name": "Thuir Distant dog bark - 2025 03 14 00h01 - XY H2N",
+  "author": "Sadiquecat",
+  "source": "https://freesound.org/people/Sadiquecat/sounds/792440/",
+  "license": "CC0",
+  "usedFor": "amb_dog"
+ },
+ {
+  "name": "Longbow Release 2.wav",
   "author": "saturdaysoundguy",
   "source": "https://freesound.org/people/saturdaysoundguy/sounds/394179/",
   "license": "CC0",
   "usedFor": "arrow_fire, arrow_rain, bow_release"
  },
  {
-  "name": "Electric Buzz by smokinghotdog",
+  "name": "Electric Buzz",
   "author": "smokinghotdog",
   "source": "https://freesound.org/people/smokinghotdog/sounds/584241/",
   "license": "CC0",
   "usedFor": "lightning_travel"
  },
  {
-  "name": "Concrete Footsteps by SoftDistortionFX",
+  "name": "Concrete Footsteps",
   "author": "SoftDistortionFX",
   "source": "https://freesound.org/people/SoftDistortionFX/sounds/465299/",
   "license": "CC0",
   "usedFor": "step_stone"
  },
  {
-  "name": "Magic Fire Spell Movement by TheLittleCrow",
+  "name": "Magic Fire Spell Movement",
   "author": "TheLittleCrow",
   "source": "https://freesound.org/people/TheLittleCrow/sounds/761330/",
   "license": "CC0",
   "usedFor": "arrow_fire, fire_cast"
  },
  {
-  "name": "Howling wind through window in tower by tomhannen",
+  "name": "Howling wind through window in tower",
   "author": "tomhannen",
   "source": "https://freesound.org/people/tomhannen/sounds/486599/",
   "license": "CC0",
   "usedFor": "ambience:castle, ambience:ruins_wind"
  },
  {
-  "name": "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac by TRP",
+  "name": "200817 Thunder, pretty close crack 4pm.flac",
+  "author": "TRP",
+  "source": "https://freesound.org/people/TRP/sounds/567945/",
+  "license": "CC0",
+  "usedFor": "amb_thunder"
+ },
+ {
+  "name": "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac",
   "author": "TRP",
   "source": "https://freesound.org/people/TRP/sounds/568819/",
   "license": "CC0",
-  "usedFor": "ambience:lake"
+  "usedFor": "ambience:lake, swim_loop"
  },
  {
-  "name": "Arrow Impact by Twisted_Euphoria",
+  "name": "Arrow Impact",
   "author": "Twisted_Euphoria",
   "source": "https://freesound.org/people/Twisted_Euphoria/sounds/205938/",
   "license": "CC0",
   "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood, arrow_rain"
+ },
+ {
+  "name": "Deep Monster Growl",
+  "author": "uagadugu",
+  "source": "https://freesound.org/people/uagadugu/sounds/222523/",
+  "license": "CC0",
+  "usedFor": "king_attack, king_roar"
  },
  {
   "name": "Fantasy weapons and apparel SFX library",
@@ -511,35 +801,35 @@
   "usedFor": "arrow_flyby, arrow_hit_stone, backstab, bow_draw, hit_armor, hit_stone, jump, shield_block, shield_parry, sword_sheathe, sword_swing, sword_swing_heavy"
  },
  {
-  "name": "Harness Armour straps - Baldric or military equipment by Vrymaa",
+  "name": "Harness Armour straps - Baldric or military equipment",
   "author": "Vrymaa",
   "source": "https://freesound.org/people/Vrymaa/sounds/805470/",
   "license": "CC0",
   "usedFor": "armor_move, land_heavy"
  },
  {
-  "name": "Magic - Blast or Whoosh by Vrymaa",
+  "name": "Magic - Blast or Whoosh",
   "author": "Vrymaa",
   "source": "https://freesound.org/people/Vrymaa/sounds/802725/",
   "license": "CC0",
   "usedFor": "arcane_impact, boss_wave, fire_explosion, holy_impact, shadow_cast, shadow_impact"
  },
  {
-  "name": "Magic - Gingling effect by Vrymaa",
+  "name": "Magic - Gingling effect",
   "author": "Vrymaa",
   "source": "https://freesound.org/people/Vrymaa/sounds/802726/",
   "license": "CC0",
   "usedFor": "arcane_shield"
  },
  {
-  "name": "Morning in swiss mountain by xkeril",
+  "name": "Morning in swiss mountain",
   "author": "xkeril",
   "source": "https://freesound.org/people/xkeril/sounds/757868/",
   "license": "CC0",
-  "usedFor": "ambience:forest_day, ambience:village"
+  "usedFor": "amb_bird, ambience:forest_day, ambience:village"
  },
  {
-  "name": "Cloth Rustle 3.wav by zazz.sound.design",
+  "name": "Cloth Rustle 3.wav",
   "author": "zazz.sound.design",
   "source": "https://freesound.org/people/zazz.sound.design/sounds/435289/",
   "license": "CC0",

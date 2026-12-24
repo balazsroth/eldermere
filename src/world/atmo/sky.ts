@@ -94,7 +94,7 @@ void main() {
 	L = max( vec3( 0.0 ), mix( vec3( l ), L, uSat ) ) * uTint;
 	// art-directed twilight: a warm band on the sun side, a pink belt opposite
 	{ vec2 az2 = normalize( d.xz + 1e-5 ); vec2 sz = normalize( uSunDir.xz + 1e-5 ); float side = dot( az2, sz ) * 0.5 + 0.5;
-	L += uGlow * exp( - el * 5.2 ) * ( 0.10 + 0.90 * pow( side, 3.0 ) ) + uGlow2 * exp( - pow( ( el - 0.10 ) * 4.2, 2.0 ) ) * ( 0.35 + 0.65 * ( 1.0 - side ) ); }
+	L += uGlow * exp( - el * 5.2 ) * ( 0.035 + 0.965 * pow( side, 3.0 ) ) + uGlow2 * exp( - pow( ( el - 0.10 ) * 4.2, 2.0 ) ) * ( 0.35 + 0.65 * ( 1.0 - side ) ); }
 	// overcast: even grey dome, a little brighter overhead
 	L = mix( L, uOvercast.rgb * ( 0.72 + 0.5 * sin( el ) ), uOvercast.a );
 	gl_FragColor = vec4( L, 1.0 );
@@ -117,19 +117,19 @@ void main() { vec3 p = vec3( vUv, uZ );
 	gl_FragColor = vec4( s * 0.7 + 0.3 * w1, w2, pf, 1.0 ); }`;
 
 const CLOUD = /* glsl */ `precision highp sampler3D; varying vec2 vUv;
-uniform sampler3D tN3; uniform sampler2D uSkyLut, uNoiseTex; uniform vec3 uSunDir, uSunCol, uAmbTop, uAmbBot; uniform vec4 uCloudSh; uniform float uTime, uDens; uniform vec2 uWind;
+uniform sampler3D tN3; uniform sampler2D uWfxSkyLut, uWfxNoise; uniform vec3 uSunDir, uSunCol, uAmbTop, uAmbBot; uniform vec4 uWfxCloud; uniform float uWfxTime, uDens; uniform vec2 uWind;
 vec2 skyUv( vec3 d ) { float el = asin( clamp( d.y, -1.0, 1.0 ) ) * 0.6366197723675814; return vec2( atan( d.z, d.x ) * 0.15915494309189535 + 0.5, 0.5 + 0.5 * sign( el ) * sqrt( abs( el ) ) ); }
 const float R0 = 90000.0; const float H0 = 800.0; const float H1 = 2300.0;
 float remap01( float v, float lo ) { return clamp( ( v - lo ) / max( 1.0 - lo, 1e-3 ), 0.0, 1.0 ); }
 float density( vec3 p, float h, bool fine ) {
-	vec2 q = p.xz * 0.000105 + uCloudSh.xy;
-	float w = texture2D( uNoiseTex, q ).r * 0.6 + texture2D( uNoiseTex, q * 2.7 + 0.4 ).r * 0.4;
-	float c = clamp( ( w - 0.68 + uCloudSh.z * 0.62 ) * 2.5, 0.0, 1.0 );
+	vec2 q = p.xz * 0.000105 + uWfxCloud.xy;
+	float w = texture2D( uWfxNoise, q ).r * 0.6 + texture2D( uWfxNoise, q * 2.7 + 0.4 ).r * 0.4;
+	float c = clamp( ( w - 0.68 + uWfxCloud.z * 0.62 ) * 2.5, 0.0, 1.0 );
 	if ( c < 0.01 ) return 0.0;
 	// tall where the cover is thick, thin and flat at its edge
 	float hh = h / mix( 0.22, 1.0, c * c );
 	float g = smoothstep( 0.0, 0.10, hh ) * ( 1.0 - smoothstep( 0.25, 1.0, hh ) );
-	vec3 s = ( p + vec3( uWind.x, 0.0, uWind.y ) * uTime + vec3( h * 260.0, 0.0, h * 120.0 ) ) * 0.00031;
+	vec3 s = ( p + vec3( uWind.x, 0.0, uWind.y ) * uWfxTime + vec3( h * 260.0, 0.0, h * 120.0 ) ) * 0.00031;
 	vec4 n = texture( tN3, s );
 	float shape = remap01( n.r, 0.30 ) * 0.72 + n.b * 0.28;
 	float d = clamp( ( shape * ( 0.6 + 0.4 * g ) - mix( 0.82, 0.24, c ) ) * 2.6, 0.0, 1.0 ) * g;
@@ -148,7 +148,7 @@ void main() {
 	vec3 dir = normalize( vec3( 2.0 * p2.x, max( 0.004, 1.0 - r2 ), 2.0 * p2.y ) );
 	float t0 = shell( dir, H0 ), t1 = shell( dir, H1 ); t1 = min( t1, t0 + 14000.0 );
 	float dt = ( t1 - t0 ) / float( STEPS );
-	float j = 0.5 + 0.7 * ( texelFetch( uNoiseTex, ivec2( gl_FragCoord.xy ) & 255, 0 ).a - 0.5 );
+	float j = 0.5 + 0.7 * ( texelFetch( uWfxNoise, ivec2( gl_FragCoord.xy ) & 255, 0 ).a - 0.5 );
 	float mu = dot( dir, uSunDir ); float ph = mix( hg( mu, 0.72 ), hg( mu, -0.18 ), 0.45 ) + 0.018;
 	vec3 L = vec3( 0.0 ); float T = 1.0;
 	for ( int i = 0; i < STEPS; i ++ ) {
@@ -169,7 +169,7 @@ void main() {
 	}
 	// distance haze towards the sky colour
 	float hz = 1.0 - exp( - t0 / 11000.0 );
-	vec3 sky = textureLod( uSkyLut, skyUv( normalize( vec3( dir.x, max( dir.y, 0.02 ), dir.z ) ) ), 0.0 ).rgb;
+	vec3 sky = textureLod( uWfxSkyLut, skyUv( normalize( vec3( dir.x, max( dir.y, 0.02 ), dir.z ) ) ), 0.0 ).rgb;
 	L = mix( L, sky * ( 1.0 - T ), hz ); float fade = smoothstep( 0.0, 0.05, dir.y );
 	L *= fade; T = mix( 1.0, T, fade );
 	gl_FragColor = vec4( L, T );
@@ -181,7 +181,7 @@ vec4 cloudAt( vec3 d ) { float k = 1.0 / ( 1.0 + max( d.y, 0.0 ) ); vec2 u = d.x
 `;
 const DOME_V = /* glsl */ `varying vec3 vDir; void main() { vDir = ( modelMatrix * vec4( position, 0.0 ) ).xyz; vec4 p = projectionMatrix * vec4( ( viewMatrix * vec4( vDir, 0.0 ) ).xyz, 1.0 ); gl_Position = p.xyww; }`;
 const DOME_F = /* glsl */ `varying vec3 vDir;
-uniform sampler2D uSkyLut, uNoiseTex; uniform vec3 uSunDir, uMoonDir, uSunDisk, uMoonDisk, uGround; uniform float uStars, uTime, uFlash;
+uniform sampler2D uWfxSkyLut, uWfxNoise; uniform vec3 uSunDir, uMoonDir, uSunDisk, uMoonDisk, uGround; uniform float uStars, uWfxTime, uFlash;
 ${SKY_FN}
 vec2 skyUv( vec3 d ) { float el = asin( clamp( d.y, -1.0, 1.0 ) ) * 0.6366197723675814; return vec2( atan( d.z, d.x ) * 0.15915494309189535 + 0.5, 0.5 + 0.5 * sign( el ) * sqrt( abs( el ) ) ); }
 float h31( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
@@ -192,18 +192,18 @@ vec3 stars( vec3 d ) {
 		float h = h31( i + float( o ) * 17.0 );
 		if ( h > 0.965 ) {
 			vec3 ctr = vec3( h31( i + 3.1 ), h31( i + 7.7 ), h31( i + 11.3 ) ) * 0.6 + 0.2; float r = length( fract( q ) - ctr );
-			float m = pow( h31( i + 23.0 ), 6.0 ) * 2.6 + 0.16; float tw = 0.75 + 0.25 * sin( uTime * ( 2.0 + 5.0 * h31( i + 5.0 ) ) + h * 900.0 );
+			float m = pow( h31( i + 23.0 ), 6.0 ) * 2.6 + 0.16; float tw = 0.75 + 0.25 * sin( uWfxTime * ( 2.0 + 5.0 * h31( i + 5.0 ) ) + h * 900.0 );
 			c += smoothstep( 0.16, 0.0, r ) * m * tw * mix( vec3( 1.0, 0.78, 0.6 ), vec3( 0.65, 0.8, 1.0 ), h31( i + 31.0 ) );
 		}
 	}
 	float band = exp( - pow( dot( d, normalize( vec3( 0.55, 0.42, -0.72 ) ) ) * 3.4, 2.0 ) );
-	float n = texture2D( uNoiseTex, d.xz * 0.9 + d.y * 0.4 ).r * texture2D( uNoiseTex, d.zy * 1.7 ).g;
+	float n = texture2D( uWfxNoise, d.xz * 0.9 + d.y * 0.4 ).r * texture2D( uWfxNoise, d.zy * 1.7 ).g;
 	c += band * smoothstep( 0.12, 0.6, n ) * vec3( 0.07, 0.08, 0.12 );
 	return c * smoothstep( 0.0, 0.22, d.y );
 }
 void main() {
 	vec3 d = normalize( vDir );
-	vec3 c = texture2D( uSkyLut, skyUv( d ) ).rgb;
+	vec3 c = texture2D( uWfxSkyLut, skyUv( d ) ).rgb;
 	#ifdef ENV
 		if ( d.y < 0.0 ) c = mix( c, uGround, smoothstep( 0.0, 0.12, - d.y ) );
 	#endif
@@ -219,7 +219,7 @@ void main() {
 			vec2 q = vec2( dot( d, t ), dot( d, b ) ) / 0.0205; float r2 = dot( q, q );
 			if ( r2 < 1.0 ) {
 				vec3 n = vec3( q, sqrt( 1.0 - r2 ) );
-				float mare = texture2D( uNoiseTex, q * 0.11 + 0.3 ).r * 0.75 + texture2D( uNoiseTex, q * 0.27 ).g * 0.25;
+				float mare = texture2D( uWfxNoise, q * 0.11 + 0.3 ).r * 0.75 + texture2D( uWfxNoise, q * 0.27 ).g * 0.25;
 				float lit = smoothstep( -0.1, 0.5, dot( n, normalize( vec3( 0.55, 0.25, 0.75 ) ) ) );
 				c = mix( c, uMoonDisk * ( 0.45 + 0.75 * smoothstep( 0.35, 0.65, mare ) ) * ( 0.04 + lit ), smoothstep( 1.0, 0.93, r2 ) );
 			}
@@ -267,11 +267,11 @@ export class Sky {
     const sun = v(), moon = v();
     this.mSky = pass(SKYLUT, { uHaze: this.uHaze, tTrans: T, tMulti: M, uSunDir: sun, uMoonDir: moon, uSunE: c(), uMoonE: c(), uNightSky: c(), uTint: c(), uSat: { value: 1 }, uGlow: c(), uGlow2: c(), uOvercast: { value: new Vector4() } });
     this.lut.texture.minFilter = LinearFilter;
-    WFX.uSkyLut.value = this.lut.texture;
+    WFX.uWfxSkyLut.value = this.lut.texture;
     this.clouds = rt(opts.cloudSize, opts.cloudSize);
-    this.mCloud = pass(CLOUD, { tN3: { value: this.noise3() }, uSkyLut: WFX.uSkyLut, uNoiseTex: WFX.uNoiseTex, uSunDir: v(), uSunCol: c(), uAmbTop: c(), uAmbBot: c(), uCloudSh: WFX.uCloudSh, uTime: WFX.uTime, uDens: { value: 1 }, uWind: { value: new Vector2(7, 3) } }, { STEPS: opts.steps, LSTEPS: opts.light, FINE: opts.fine ? 1 : 0 });
+    this.mCloud = pass(CLOUD, { tN3: { value: this.noise3() }, uWfxSkyLut: WFX.uWfxSkyLut, uWfxNoise: WFX.uWfxNoise, uSunDir: v(), uSunCol: c(), uAmbTop: c(), uAmbBot: c(), uWfxCloud: WFX.uWfxCloud, uWfxTime: WFX.uWfxTime, uDens: { value: 1 }, uWind: { value: new Vector2(7, 3) } }, { STEPS: opts.steps, LSTEPS: opts.light, FINE: opts.fine ? 1 : 0 });
     const du = {
-      uSkyLut: WFX.uSkyLut, uNoiseTex: WFX.uNoiseTex, tClouds: { value: this.clouds.texture }, uCloudOn: { value: 1 }, uSunDir: sun, uMoonDir: moon, uSunDisk: c(), uMoonDisk: c(), uGround: c(), uStars: { value: 0 }, uTime: WFX.uTime, uFlash: { value: 0 },
+      uWfxSkyLut: WFX.uWfxSkyLut, uWfxNoise: WFX.uWfxNoise, tClouds: { value: this.clouds.texture }, uCloudOn: { value: 1 }, uSunDir: sun, uMoonDir: moon, uSunDisk: c(), uMoonDisk: c(), uGround: c(), uStars: { value: 0 }, uWfxTime: WFX.uWfxTime, uFlash: { value: 0 },
     };
     this.mDome = new ShaderMaterial({ vertexShader: DOME_V, fragmentShader: DOME_F, uniforms: du, side: BackSide, depthWrite: false, fog: false });
     this.mEnv = new ShaderMaterial({ vertexShader: DOME_V, fragmentShader: DOME_F, uniforms: du, side: BackSide, depthWrite: false, fog: false, defines: { ENV: 1 } });

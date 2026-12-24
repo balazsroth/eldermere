@@ -66,7 +66,7 @@ void main() {
     float m = fbm(np * 2.0), cells = texture(tNoise, np * 1.7).b, fine = texture(tNoise, np * 5.3).b; float front = t;
     float k = smoothstep(0.0, 0.22, front * 1.15 - r - (m - 0.5) * 0.45);
     float edge = band(front * 1.15 - r - (m - 0.5) * 0.45, 0.07);
-    float cr = cells * 0.6 + fine * 0.3; body = vec3(0.62, 0.78, 0.92) * (0.55 + cr * 0.8 + m * 0.2); dark = k * (0.42 + 0.4 * cr) * a;
+    float cr = cells * 0.6 + fine * 0.3; body = vec3(0.44, 0.6, 0.76) * (0.5 + cr * 0.8 + m * 0.2); dark = k * (0.42 + 0.4 * cr) * a;
     heat = (edge * 0.5 + cr * k * 0.22) * glow; 
   } else if (kind < 3.5) {                                        // broken ground; a = variant
     vec2 cell = vec2(mod(vExtra.x, 2.0), floor(vExtra.x * 0.5)); vec2 uv = (cell + clamp(u * 0.5 + 0.5, 0.004, 0.996)) * 0.5;

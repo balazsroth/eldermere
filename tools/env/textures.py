@@ -92,7 +92,7 @@ MATERIALS = {
  'ashlar':       ('ph:medieval_blocks_03', 1024, 2.0, dict(sat=.5, mean=(122, 118, 109), k=1, contrast=1.1, flat=.3), {}),
  'fieldstone':   ('ph:castle_wall_slates', 1024, 2.5, dict(sat=.7, mean=(120, 115, 102), k=.9, flat=.3), {}),
  'ruin_stone':   ('ph:mossy_stone_wall', 1024, 2.0, dict(sat=.75, mean=(100, 98, 80), k=.9, contrast=1.05, flat=.3), {}),
- 'plaster':      ('acg:Plaster007', 1024, 2.5, dict(sat=1.15, mean=(196, 184, 158), k=1, contrast=1.15), {}),
+ 'plaster':      ('acg:Plaster007', 1024, 2.5, dict(sat=1.15, mean=(196, 184, 158), k=1, contrast=1.15), dict(n=.5)),
  'timber':       ('ph:rough_wood', 1024, 0.75, dict(sat=1.1, mean=(88, 70, 54), k=1, contrast=1.1, flat=.5), {}),
  'planks':       ('ph:brown_planks_03', 1024, 1.2, dict(sat=1.2, mean=(110, 92, 74), k=1, contrast=1.05), {}),
  'shingle':      ('ph:roof_slates_02', 1024, 3.0, dict(sat=1.1, mean=(112, 98, 82), k=1, contrast=1.15, flat=.5), {}),
@@ -103,6 +103,7 @@ MATERIALS = {
  'crypt_stone':  ('ph:rock_wall_08', 1024, 1.8, dict(sat=.6, mean=(92, 93, 92), k=1, contrast=1.15, flat=.4), {}),
  'crypt_floor':  ('ph:monastery_stone_floor', 1024, 1.8, dict(sat=.4, mean=(96, 95, 92), k=1, contrast=1.1, flat=.3), {}),
  'floor_tiles':  ('ph:rock_tile_floor', 1024, 2.0, dict(sat=.7, mean=(124, 119, 110), k=1, flat=.3), {}),
+ 'stone_plain':  ('acg:Rock030', 1024, 2.2, dict(sat=.5, mean=(132, 129, 118), k=1, contrast=1.1, flat=.4), {}),
  'iron':         ('ph:metal_plate_02', 512, 1.0, dict(sat=.45, mean=(66, 62, 58), k=1, flat=.5), dict(metal=.85, rough=(.42, .85))),
  'cloth':        ('ph:rough_linen', 512, 0.27, dict(sat=0, mean=(205, 205, 205), k=1), {}),
 }

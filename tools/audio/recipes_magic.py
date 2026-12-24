@@ -2,7 +2,7 @@
 from synth import *
 from scipy import signal
 
-KBPS = 64
+KBPS = 56
 SOUNDS = {}
 
 def sound(sid, level, **meta):

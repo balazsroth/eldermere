@@ -11,7 +11,6 @@ import { MONSTERS } from '../src/data/monsters';
 import { ZONES } from '../src/data/zones';
 
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
-const icons = new Set([...readFileSync('src/ui/icons/README.md', 'utf8').split('<!-- ids -->')[1]!.split('<!-- /ids -->')[0]!.matchAll(/\*\*`([^`]*)`?`\*\* (.*)|\*\*`([^`]*)`\*\* (.*)/g)].flatMap((m) => [...(m[2] ?? m[4] ?? '').matchAll(/`([^`]+)`/g)].map((x) => (m[1] ?? m[3] ?? '') + x[1])));
 const ids = readFileSync('src/ui/icons/data.ts', 'utf8');
 
 describe('game data', () => {
@@ -22,7 +21,7 @@ describe('game data', () => {
     const missing = new Set<string>(), check = (i: string) => { if (!ids.includes(`'${i}'`) && !ids.includes(`"${i}"`) && !ids.includes(`${i}:`)) missing.add(i); };
     for (const a of ACTIONS.values()) check(a.icon); for (const t of TALENTS.values()) check(t.icon); for (const c of Object.values(CLASS_DEFS)) check(c.icon);
     for (const r of Object.values(RACE_DEFS)) check(r.passive.icon); for (const i of ITEMS.values()) check(i.icon); for (const s of Object.values(STATUSES)) check(s.icon); for (const n of NPC_LIST) check(n.portrait);
-    expect([...missing]).toEqual([]); void icons;
+    expect([...missing]).toEqual([]);
   });
   it('uses only sounds that exist', () => {
     const known = new Set<string>([...SFX_IDS, ...LOOP_IDS, 'war_cry']), bad = new Set<string>();

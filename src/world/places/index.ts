@@ -1,18 +1,23 @@
 /** Everything built by hand or by rule: ground stamps first, then geometry. Order matters: stamps, terrain, plants, stone. */
 import { CURTAIN, BRIDGE } from '../layout/layout';
 import { keepOut, paintCobble, stamp } from '../layout/biome';
+import { Euler, Quaternion, Vector3 } from 'three';
 import { Mesher } from '../build/mesher';
 import { curtainDistance } from '../terrain/height';
 import { heightAt, slopeAt } from '../terrain/height';
 import { rand2 } from '../core/noise';
 import { HERO_ROCKS } from '../veg/scatter';
 import { HERO_TREES } from '../veg/trees';
+import type { ColliderDesc } from '../../core/contracts';
+import { HOUSES } from '../layout/village';
+import { buildVillage, villageGround } from './village';
+import { modelColliders, type Placed } from './models';
 import { ARCHIVE, GATE, HALL, KEEP, buildCastle } from './castle';
 
 let done = false;
 export function prepareGround(): void {
   if (done) return; done = true;
-  castleGround();
+  castleGround(); villageGround();
 }
 function castleGround(): void {
   // courtyard: cobbled ways, grass between them
@@ -28,12 +33,28 @@ function castleGround(): void {
     for (let s = 4; s < l; s += 8.5) for (const d of [7, 14, 22, 31]) {
       k++; const r = rand2(k, e, 77), r2 = rand2(k, e, 79), t = s + (r - 0.5) * 5, D = d + (r2 - 0.5) * 5, x = a[0] + (dx / l) * t + nx * out * D, z = a[1] + (dz / l) * t + nz * out * D, y = heightAt(x, z), sl = slopeAt(x, z, 3); if (y < 1 || y > 47) continue;
       if (Math.abs(z - (-171 + (x + 63) * -0.32)) < 8 && x < -50) continue; const yaw = Math.atan2(nx * out, nz * out) + (r - 0.5) * 0.9;
-      if (sl > 0.95 && r2 > 0.2) HERO_ROCKS.push({ id: r < 0.34 ? 'cliff_a' : r < 0.6 ? 'cliff_b' : r < 0.85 ? 'cliff_c' : 'crag_a', x: x - nx * out * 1.6, z: z - nz * out * 1.6, s: 0.8 + 0.6 * r2, yaw, sink: r < 0.34 ? 4.6 : r < 0.6 ? 3 : 2.2, tilt: [-0.12, (r2 - 0.5) * 0.3], solid: false });
+      if (sl > 0.85 && r2 > 0.12) onSlope(r < 0.36 ? 'cliff_a' : r < 0.66 ? 'cliff_b' : 'cliff_c', x, z, 0.75 + 0.55 * r2, (r - 0.5) * 0.7);
       else if (sl < 0.95 && r < 0.75 && y > 2) HERO_TREES.push({ x, z, k: r < 0.3 ? 'fir_a' : r < 0.5 ? 'fir_b' : r < 0.65 ? 'pine_b' : 'oak_b', s: 0.7 + 0.5 * r2 });
     }
   }
   HERO_TREES.push({ x: -30, z: -196, k: 'oak_a', s: 1.15, yaw: 1 }, { x: 14, z: -176, k: 'elm_a', s: 0.9 }, { x: 50, z: -172, k: 'oak_b', s: 0.9 }, { x: -44, z: -160, k: 'fir_b', s: 0.7 }, { x: 52, z: -212, k: 'fir_a', s: 0.75 }, { x: 45, z: -220, k: 'elm_a', s: 0.8 });
 }
+const SHELL: Record<string, [number, number]> = { cliff_a: [10.5, 5.2], cliff_b: [7.2, 6.6], cliff_c: [5, 4.4] };
+/** Lays a scanned rock face into a slope: its plane follows the ground, its rim stays buried. */
+export function onSlope(id: string, x: number, z: number, s: number, turn = 0): void {
+  const e = 4, gx = (heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e), gz = (heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e), g = Math.hypot(gx, gz) || 1e-3, yaw = Math.atan2(-gx, -gz), tilt = -(Math.PI / 2 - Math.atan(g)), [h, d] = SHELL[id];
+  const q = new Quaternion().setFromEuler(new Euler(tilt, yaw, turn, 'YXZ')), c = new Vector3(0, h / 2, 0).applyQuaternion(q).multiplyScalar(s), n = new Vector3(0, 0, 1).applyQuaternion(q).multiplyScalar(-d * 0.12 * s);
+  // no rim may stand clear of the ground
+  let clear = 0; const w = { cliff_a: 10.2, cliff_b: 20.2, cliff_c: 8.3 }[id]!; for (let i = -2; i <= 2; i++) for (let j = 0; j <= 4; j++) { if (Math.abs(i) < 2 && j > 0 && j < 4) continue; const v = new Vector3((i / 4) * w, (j / 4) * h, -d * 0.35).applyQuaternion(q).multiplyScalar(s); clear = Math.max(clear, heightClear(x - c.x + n.x + v.x, heightAt(x, z) - c.y + n.y + v.y, z - c.z + n.z + v.z)); }
+  if (clear > 3) return; n.addScaledVector(new Vector3(0, 0, 1).applyQuaternion(q), -clear * 0.8);
+  HERO_ROCKS.push({ id, x: x - c.x + n.x, y: heightAt(x, z) - c.y + n.y, z: z - c.z + n.z, s, yaw, tilt: [tilt, turn], solid: false });
+}
+const heightClear = (x: number, y: number, z: number) => Math.max(0, y - heightAt(x, z));
 let solid: Mesher | null = null;
 /** Outdoor architecture, also the source of its colliders. */
-export function outdoor(): Mesher { if (!solid) { prepareGround(); solid = new Mesher(); buildCastle(solid); } return solid; }
+export function outdoor(): Mesher { if (!solid) { prepareGround(); solid = new Mesher(); buildCastle(solid); buildVillage(solid); } return solid; }
+/** Limewash of the houses, one after the other. */
+const LIME: [number, number, number][] = [[1.05, 1.0, 0.92], [1.08, 0.94, 0.76], [1.0, 1.02, 1.0], [1.08, 0.86, 0.76], [0.96, 0.98, 0.9], [1.1, 1.02, 0.86]];
+/** Finished models standing outdoors. */
+export function placed(): Placed[] { prepareGround(); return HOUSES.map((h, i) => ({ id: h.id, x: h.x, y: heightAt(h.x, h.z), z: h.z, yaw: h.yaw, tint: LIME[(i * 5 + 1) % LIME.length] })); }
+export function placeColliders(): ColliderDesc[] { return [...outdoor().colliders, ...modelColliders(placed())]; }

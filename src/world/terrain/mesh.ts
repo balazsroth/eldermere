@@ -19,7 +19,7 @@ struct Tex { vec4 ah; vec4 nra; };
 #if HIFI == 1
 Tex tapLayer( float layer, vec2 uv, vec2 dx, vec2 dy ) {
 	// two offset copies blended by low noise: hides the repeat
-	float k = texture2D( uNoiseTex, uv * 0.031 ).r * 9.0; float a = floor( k ), f = k - a;
+	float k = texture2D( uWfxNoise, uv * 0.031 ).r * 9.0; float a = floor( k ), f = k - a;
 	vec2 oa = sin( vec2( 3.0, 7.0 ) * a ), ob = sin( vec2( 3.0, 7.0 ) * ( a + 1.0 ) );
 	vec4 A = textureGrad( tAH, vec3( uv + oa, layer ), dx, dy ), B = textureGrad( tAH, vec3( uv + ob, layer ), dx, dy );
 	float m = smoothstep( 0.2, 0.8, f - 0.12 * dot( A.rgb - B.rgb, vec3( 1.0 ) ) );
@@ -38,17 +38,17 @@ const SPLAT_MAIN = /* glsl */ `
 	#ifdef BACKDROP
 		vec3 gN = normalize( vN ); float gAO = 1.0, curv = 0.5; float sl0 = 1.0 - gN.y;
 		vec4 w0 = vec4( 0.25, smoothstep( 0.55, 0.2, sl0 ) * smoothstep( 190.0, 120.0, wp.y ), 0.0, 0.0 );
-		float bn = texture2D( uNoiseTex, wp.xz * 0.0011 ).r - 0.5;
+		float bn = texture2D( uWfxNoise, wp.xz * 0.0011 ).r - 0.5;
 		vec4 w1 = vec4( 0.35, 0.0, 0.0, smoothstep( 150.0, 230.0, wp.y + bn * 130.0 ) * smoothstep( 0.62, 0.3, sl0 ) );
 		w0 *= 1.0 - w1.a;
 	#else
 		vec4 nt = texture2D( tNrm, huv );
 		vec3 gN = vec3( nt.xy * 2.0 - 1.0, 0.0 ).xzy; gN.y = sqrt( max( 0.0, 1.0 - gN.x * gN.x - gN.z * gN.z ) ); gN = normalize( gN );
 		float gAO = nt.z, curv = nt.w;
-		vec2 jit = ( vec2( texture2D( uNoiseTex, wp.xz * 0.09 ).r, texture2D( uNoiseTex, wp.zx * 0.09 + 0.5 ).r ) - 0.5 ) * 2.6 / 1025.0;
+		vec2 jit = ( vec2( texture2D( uWfxNoise, wp.xz * 0.09 ).r, texture2D( uWfxNoise, wp.zx * 0.09 + 0.5 ).r ) - 0.5 ) * 2.6 / 1025.0;
 		vec4 w0 = texture2D( tW0, huv + jit ), w1 = texture2D( tW1, huv + jit );
 	#endif
-	float macro = texture2D( uNoiseTex, wp.xz * 0.0047 ).r, macro2 = texture2D( uNoiseTex, wp.xz * 0.021 + 0.3 ).g, macro3 = texture2D( uNoiseTex, wp.xz * 0.00131 + 0.7 ).r;
+	float macro = texture2D( uWfxNoise, wp.xz * 0.0047 ).r, macro2 = texture2D( uWfxNoise, wp.xz * 0.021 + 0.3 ).g, macro3 = texture2D( uWfxNoise, wp.xz * 0.00131 + 0.7 ).r;
 	float W[ 9 ]; W[ 1 ] = w0.r; W[ 2 ] = w0.g; W[ 3 ] = w0.b; W[ 4 ] = w0.a; W[ 5 ] = w1.r; W[ 6 ] = w1.g; W[ 7 ] = w1.b; W[ 8 ] = w1.a;
 	W[ 0 ] = max( 0.0, 1.0 - dot( w0, vec4( 1.0 ) ) - dot( w1, vec4( 1.0 ) ) );
 	int i0 = 0, i1 = 0, i2 = 0; float a0 = -1.0, a1 = -1.0, a2 = -1.0;
@@ -88,21 +88,23 @@ const SPLAT_MAIN = /* glsl */ `
 	#endif
 	if ( ck > 0.004 ) {
 		float ml = clamp( smoothstep( 0.52, 0.30, sl ) * smoothstep( 90.0, 40.0, wp.y ) * smoothstep( 0.35, 0.6, macro ) + smoothstep( 14.0, 2.0, wp.y ) * 0.5, 0.0, 1.0 );
-		vec2 q = abs( gN.xz ); q = pow( q, vec2( 4.0 ) ); q /= q.x + q.y + 1e-5;
+		vec3 q = pow( abs( gN ), vec3( 5.0 ) ); q.y *= 0.8; q /= q.x + q.y + q.z + 1e-5; float near = 1.0 - smoothstep( 14.0, 42.0, length( vW - cameraPosition ) );
 		vec4 ca = vec4( 0.0 ), cn = vec4( 0.0 ); vec3 rn = vec3( 0.0 );
 		float ti = cs / uTiles[ 9 ];
 		vec2 warp = ( vec2( macro, macro3 ) - 0.5 ) * 0.35;
 		#define ROCK( uvw, dX, dY, k, T_, B_ ) { vec2 uv = uvw * ti + warp, dx = dX * ti, dy = dY * ti; vec4 c = textureGrad( tAH, vec3( uv, 9.0 ), dx, dy ), n = textureGrad( tNRA, vec3( uv, 9.0 ), dx, dy ); \
-			vec4 c2 = textureGrad( tAH, vec3( uv * 0.27 + 0.4, 9.0 ), dx * 0.27, dy * 0.27 ); vec4 n2 = textureGrad( tNRA, vec3( uv * 0.27 + 0.4, 9.0 ), dx * 0.27, dy * 0.27 ); \
+			vec4 c2 = textureGrad( tAH, vec3( uv.yx * 0.23 + 0.4, 9.0 ), dx.yx * 0.23, dy.yx * 0.23 ); vec4 n2 = textureGrad( tNRA, vec3( uv.yx * 0.23 + 0.4, 9.0 ), dx.yx * 0.23, dy.yx * 0.23 ).yxzw; \
 			c.rgb = c.rgb * ( 0.45 + 1.1 * dot( c2.rgb, vec3( 0.6 ) ) * 1.6 ); n.xy = n.xy + ( n2.xy - 0.5 ) * 1.1; \
+			if ( near > 0.01 ) { vec4 c3 = textureGrad( tAH, vec3( uv.yx * 3.7 + 0.2, 10.0 ), dx.yx * 3.7, dy.yx * 3.7 ), n3 = textureGrad( tNRA, vec3( uv * 5.3 + 0.7, 9.0 ), dx * 5.3, dy * 5.3 ); c.rgb *= mix( 1.0, 0.42 + 1.35 * dot( c3.rgb, vec3( 0.95 ) ), near * 0.75 ); n.xy += ( n3.xy - 0.5 ) * 0.95 * near; n.w *= mix( 1.0, n3.w, near ); } \
 			if ( ml > 0.02 ) { vec4 mc = textureGrad( tAH, vec3( uv * 1.5, 10.0 ), dx * 1.5, dy * 1.5 ), mn = textureGrad( tNRA, vec3( uv * 1.5, 10.0 ), dx * 1.5, dy * 1.5 ); c = mix( c, mc, ml ); n = mix( n, mn, ml ); } \
 			ca += c * k; cn += n * k; vec2 t = n.xy * 2.0 - 1.0; rn += ( T_ * t.x + B_ * t.y ) * k; }
 		if ( q.x > 0.02 ) ROCK( vec2( wp.z, wp.y ), wdx.zy, wdy.zy, q.x, vec3( 0.0, 0.0, 1.0 ), vec3( 0.0, 1.0, 0.0 ) )
-		if ( q.y > 0.02 ) ROCK( vec2( wp.x, wp.y ), wdx.xy, wdy.xy, q.y, vec3( 1.0, 0.0, 0.0 ), vec3( 0.0, 1.0, 0.0 ) )
+		if ( q.y > 0.02 ) ROCK( vec2( wp.x, - wp.z ), vec2( wdx.x, - wdx.z ), vec2( wdy.x, - wdy.z ), q.y, vec3( 1.0, 0.0, 0.0 ), vec3( 0.0, 0.0, - 1.0 ) )
+		if ( q.z > 0.02 ) ROCK( vec2( wp.x, wp.y ), wdx.xy, wdy.xy, q.z, vec3( 1.0, 0.0, 0.0 ), vec3( 0.0, 1.0, 0.0 ) )
 		vec3 rc = ca.rgb * ( 0.62 + 0.5 * macro );
 		rc *= mix( vec3( 1.0 ), vec3( 1.10, 1.02, 0.90 ), smoothstep( 0.4, 0.7, macro3 ) );
 		// dark streaks under ledges
-		rc *= 0.72 + 0.28 * smoothstep( 0.3, 0.55, texture2D( uNoiseTex, vec2( wp.x + wp.z, wp.y * 0.09 ) * 0.045 ).g );
+		rc *= 0.72 + 0.28 * smoothstep( 0.3, 0.55, texture2D( uWfxNoise, vec2( wp.x + wp.z, wp.y * 0.09 ) * 0.045 ).g );
 		float k = smoothstep( 0.0, 1.0, clamp( ck * 1.6 - 0.3 + ( ca.a - hh ) * 0.5, 0.0, 1.0 ) );
 		albedo = mix( albedo, rc, k ); rough = mix( rough, cn.z, k ); ao = mix( ao, cn.w, k );
 		N = normalize( mix( N, gN + rn * 1.25, k ) );
@@ -116,7 +118,7 @@ const SPLAT_MAIN = /* glsl */ `
 	albedo *= mix( 1.0, 0.50, wet * 0.9 ); rough = mix( rough, rough * 0.45, wet * 0.8 );
 	albedo = mix( albedo, albedo * 0.6, pud ); rough = mix( rough, 0.04, pud ); N = normalize( mix( N, vec3( 0.0, 1.0, 0.0 ), pud * 0.96 ) );
 	if ( wp.y < 0.0 ) {
-		vec2 cq = wp.xz * 0.11; float c1 = texture2D( uNoiseTex, cq + uTime * 0.013 ).r, c2 = texture2D( uNoiseTex, cq * 1.13 - uTime * 0.011 ).r;
+		vec2 cq = wp.xz * 0.11; float c1 = texture2D( uWfxNoise, cq + uWfxTime * 0.013 ).r, c2 = texture2D( uWfxNoise, cq * 1.13 - uWfxTime * 0.011 ).r;
 		float ca = pow( 1.0 - abs( c1 - c2 ) * 2.4, 10.0 );
 		albedo *= 0.75 + 1.5 * ca * exp( wp.y * 0.28 ) * smoothstep( 0.0, -0.4, wp.y );
 	}

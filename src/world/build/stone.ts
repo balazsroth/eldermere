@@ -16,15 +16,15 @@ export function stoneMaterial(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 0, side: FrontSide }); m.name = 'stone';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, STONE);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec2 aLay; varying vec2 vQ; varying vec4 vK; varying vec3 vP, vNw; flat varying vec2 vL;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ = uv; vK = aCol * vec4( 2.0, 2.0, 2.0, 1.0 ); vL = aLay; vP = ( modelMatrix * vec4( position, 1.0 ) ).xyz; vNw = mat3( modelMatrix ) * normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ; varying vec4 vK; varying vec3 vP, vNw; flat varying vec2 vL;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol; attribute vec3 aLay; varying vec2 vQ; varying vec4 vK; varying vec3 vP, vNw; flat varying vec2 vL; varying float vSp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vSp = aLay.z; vQ = uv; vK = aCol * vec4( 2.0, 2.0, 2.0, 1.0 ); vL = aLay.xy; vP = ( modelMatrix * vec4( position, 1.0 ) ).xyz; vNw = mat3( modelMatrix ) * normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ; varying vec4 vK; varying vec3 vP, vNw; flat varying vec2 vL; varying float vSp;')
       .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
 precision highp sampler2DArray; uniform sampler2DArray tBA, tBN; uniform highp sampler2D tGround; uniform float uLamp;
 float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }`)
       .replace('#include <map_fragment>', `
 	vec3 gN = normalize( vNw ), dpx = dFdx( vP ), dpy = dFdy( vP ); vec2 dux = dFdx( vQ ), duy = dFdy( vQ ); vec3 glow = vec3( 0.0 ); float rough = 0.8, ao = 1.0, metal = 0.0; vec2 tn = vec2( 0.0 ); vec3 col = vec3( 0.5 ); float lay = floor( vL.x + 0.5 );
-	float mac = texture2D( uNoiseTex, vec2( vP.x + vP.z * 0.7, vP.y ) * 0.013 ).r, mac2 = texture2D( uNoiseTex, vec2( vP.x - vP.z, vP.y * 1.3 ) * 0.047 + 0.3 ).g;
+	float mac = texture2D( uWfxNoise, vec2( vP.x + vP.z * 0.7, vP.y ) * 0.013 ).r, mac2 = texture2D( uWfxNoise, vec2( vP.x - vP.z, vP.y * 1.3 ) * 0.047 + 0.3 ).g;
 	if ( lay < 39.5 ) {
 		vec4 a = textureGrad( tBA, vec3( vQ, lay ), dux, duy ), b = textureGrad( tBN, vec3( vQ, lay ), dux, duy );
 		col = a.rgb * vK.rgb; tn = b.xy * 2.0 - 1.0; rough = b.z; ao = b.w; if ( lay > 16.5 && lay < 17.5 ) metal = 0.8;
@@ -33,7 +33,7 @@ float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx
 			// broad staining, rain streaks, lichen, and damp at the foot of the wall
 			float steep = 1.0 - abs( gN.y ); float gd = vP.y - texelFetch( tGround, ivec2( clamp( vP.xz + 512.5, vec2( 0.0 ), vec2( ${GRID - 1}.0 ) ) ), 0 ).r;
 			col *= mix( vec3( 0.74, 0.75, 0.74 ), vec3( 1.22, 1.17, 1.06 ), smoothstep( 0.28, 0.72, mac ) ) * ( 0.84 + 0.32 * mac2 );
-			float st = texture2D( uNoiseTex, vec2( ( vP.x + vP.z ) * 0.21, vP.y * 0.012 + mac * 0.3 ) ).g, st2 = texture2D( uNoiseTex, vec2( ( vP.x - vP.z ) * 0.061, vP.y * 0.006 + 0.4 ) ).r;
+			float st = texture2D( uWfxNoise, vec2( ( vP.x + vP.z ) * 0.21, vP.y * 0.012 + mac * 0.3 ) ).g, st2 = texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.061, vP.y * 0.006 + 0.4 ) ).r;
 			col *= mix( 1.0, 0.56 + 0.62 * smoothstep( 0.30, 0.62, st * 0.6 + st2 * 0.4 ), steep * wth * ( slate ? 0.35 : 0.85 ) );
 			float foot = smoothstep( 3.4, 0.0, gd + ( mac2 - 0.5 ) * 3.0 ) * step( - 4.0, gd ); col = mix( col, col * vec3( 0.52, 0.55, 0.42 ), foot * 0.75 * wth );
 			float mo = smoothstep( 0.52, 0.70, mac2 * 0.55 + mac * 0.30 + a.a * 0.12 + 0.20 * max( gN.y, 0.0 ) + 0.16 * foot + ( slate ? - 0.09 : 0.0 ) ) * wth;
@@ -45,15 +45,16 @@ float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx
 		// leaded glass: diamond panes, each at its own slight angle, with candle light behind
 		vec2 g = vec2( vQ.x + vQ.y * 0.62, vQ.x - vQ.y * 0.62 ) * 5.2; vec2 id = floor( g ), f = fract( g ); float fw = max( fwidth( g.x ), fwidth( g.y ) ); vec2 e = min( f, 1.0 - f );
 		float line = 1.0 - smoothstep( 0.05, 0.05 + fw * 1.4, min( e.x, e.y ) ); line *= 1.0 - smoothstep( 0.35, 1.1, fw ); float r1 = h21( id + vL.y * 37.0 ), r2 = h21( id * 1.7 + 9.0 );
-		tn = ( vec2( r1, r2 ) - 0.5 ) * 0.10 * ( 1.0 - smoothstep( 0.2, 0.8, fw ) ); vec3 tint = vec3( 1.0, 0.60, 0.26 );
+		tn = ( vec2( r1, r2 ) - 0.5 ) * 0.10 * ( 1.0 - smoothstep( 0.2, 0.8, fw ) ); vec3 tint = vec3( 1.0, 0.53, 0.19 );
 		if ( lay > 40.5 ) { float q = h21( floor( g * 0.5 ) + 3.0 ); tint = q < 0.30 ? vec3( 1.0, 0.52, 0.14 ) : q < 0.52 ? vec3( 0.85, 0.12, 0.07 ) : q < 0.74 ? vec3( 0.10, 0.28, 0.85 ) : q < 0.88 ? vec3( 0.12, 0.60, 0.30 ) : vec3( 0.95, 0.80, 0.50 ); tint = mix( tint, vec3( 0.95, 0.55, 0.24 ), smoothstep( 0.3, 1.2, fw ) * 0.6 ); }
-		float on = uLamp * step( 0.5, vK.g * 0.5 ) * ( 0.95 + 0.05 * sin( uTime * ( 1.3 + vL.y ) + vL.y * 30.0 ) );
-		glow = tint * ( 0.75 + 0.6 * r1 ) * ( 0.55 + 0.6 * vL.y ) * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, texture2D( uNoiseTex, vQ * 0.09 + vL.y ).r * 1.4 ) ) * 3.4 * on * ( 1.0 - line );
+		float on = uLamp * step( 0.5, vK.g ) * ( 0.95 + 0.05 * sin( uWfxTime * ( 1.3 + vL.y ) + vL.y * 30.0 ) );
+		glow = tint * ( 0.75 + 0.6 * r1 ) * ( 0.55 + 0.6 * vL.y ) * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, texture2D( uWfxNoise, vQ * 0.09 + vL.y ).r * 1.4 ) ) * 1.75 * on * ( 1.0 - line );
 		col = mix( lay > 40.5 ? tint * 0.10 + 0.015 : vec3( 0.045, 0.055, 0.060 ), vec3( 0.05 ), line ); rough = mix( 0.10 + 0.1 * r2, 0.6, line ); ao = 1.0;
 	} else if ( lay < 42.5 ) { col = vK.rgb; glow = vK.rgb * vK.a * 8.0; rough = 0.6; }
 	else if ( lay < 43.5 ) { // weathered copper
-		float v = texture2D( uNoiseTex, vQ * vec2( 0.35, 0.06 ) ).g; col = mix( vec3( 0.13, 0.30, 0.25 ), vec3( 0.26, 0.45, 0.37 ), smoothstep( 0.3, 0.7, v * 0.6 + mac2 * 0.4 ) ); col = mix( col, vec3( 0.10, 0.075, 0.055 ), smoothstep( 0.60, 0.80, mac2 * 0.7 + v * 0.3 ) * 0.7 ); float q = abs( fract( vQ.x * 1.2 ) - 0.5 ); col *= 0.72 + 0.28 * smoothstep( 0.0, 0.06, 0.5 - q ); rough = 0.62; metal = 0.25; }
+		float v = texture2D( uWfxNoise, vQ * vec2( 0.35, 0.06 ) ).g; col = mix( vec3( 0.13, 0.30, 0.25 ), vec3( 0.26, 0.45, 0.37 ), smoothstep( 0.3, 0.7, v * 0.6 + mac2 * 0.4 ) ); col = mix( col, vec3( 0.10, 0.075, 0.055 ), smoothstep( 0.60, 0.80, mac2 * 0.7 + v * 0.3 ) * 0.7 ); float q = abs( fract( vQ.x * 1.2 ) - 0.5 ); col *= 0.72 + 0.28 * smoothstep( 0.0, 0.06, 0.5 - q ); rough = 0.62; metal = 0.25; }
 	else { col = vec3( 0.83, 0.57, 0.22 ) * ( 0.6 + 0.5 * mac2 ); rough = 0.34; metal = 1.0; }
+	if ( vSp > 0.001 ) glow += col * vec3( 1.0, 0.52, 0.2 ) * vSp * uLamp * 3.0;
 	diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( rough, 0.04, 1.0 );').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;')
       .replace('#include <normal_fragment_begin>', `float faceDirection = 1.0;
@@ -79,10 +80,10 @@ export class Statics {
         const map = new Map<number, number>(), I: number[] = [], P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], L: number[] = [];
         for (const v of idx) {
           let k = map.get(v);
-          if (k === undefined) { k = map.size; map.set(v, k); P.push(b.p[v * 3], b.p[v * 3 + 1], b.p[v * 3 + 2]); N.push(b.n[v * 3] * 127, b.n[v * 3 + 1] * 127, b.n[v * 3 + 2] * 127, 0); U.push(b.uv[v * 2], b.uv[v * 2 + 1]); for (let q = 0; q < 3; q++) C.push(Math.min(255, b.c[v * 4 + q] * 127.5)); C.push(Math.min(255, b.c[v * 4 + 3] * 255)); L.push(b.l[v * 2], b.l[v * 2 + 1]); }
+          if (k === undefined) { k = map.size; map.set(v, k); P.push(b.p[v * 3], b.p[v * 3 + 1], b.p[v * 3 + 2]); N.push(b.n[v * 3] * 127, b.n[v * 3 + 1] * 127, b.n[v * 3 + 2] * 127, 0); U.push(b.uv[v * 2], b.uv[v * 2 + 1]); for (let q = 0; q < 3; q++) C.push(Math.min(255, b.c[v * 4 + q] * 127.5)); C.push(Math.min(255, b.c[v * 4 + 3] * 255)); L.push(b.l[v * 3], b.l[v * 3 + 1], b.l[v * 3 + 2]); }
           I.push(k);
         }
-        const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('normal', new Int8BufferAttribute(N, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(U, 2)); g.setAttribute('aCol', new Uint8BufferAttribute(C, 4, true)); g.setAttribute('aLay', new Float32BufferAttribute(L, 2)); g.setIndex(new Uint32BufferAttribute(I, 1)); g.computeBoundingSphere(); this.tris += I.length / 3;
+        const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('normal', new Int8BufferAttribute(N, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(U, 2)); g.setAttribute('aCol', new Uint8BufferAttribute(C, 4, true)); g.setAttribute('aLay', new Float32BufferAttribute(L, 3)); g.setIndex(new Uint32BufferAttribute(I, 1)); g.computeBoundingSphere(); this.tris += I.length / 3;
         const mesh = new Mesh(g, this.material); mesh.castShadow = lv < 2; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5; mesh.name = `static${lv}`; if (lv === 0 && this.mirror >= 0 && !inside) mesh.layers.enable(this.mirror);
         const S = g.boundingSphere as Sphere; this.chunks.push({ mesh, d: VIS[this.q.level][lv], c: S.center, r: S.radius, inside }); this.group.add(mesh);
       }

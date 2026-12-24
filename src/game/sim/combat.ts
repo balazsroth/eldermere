@@ -19,6 +19,8 @@ type Cmd<K extends SimCommand['t']> = Extract<SimCommand, { t: K }>;
 type How = SimEventOf<'damage'>['how'];
 const talent = (p: PlayerState, id: string): boolean => (p.prog.talents[id] ?? 0) > 0;
 const castKey = (id: Id, seq: number): string => `${id}#${seq}`;
+/** Seconds a client has to answer an announced strike after it is over; then the host decides by position. */
+const GRACE = 0.34;
 export const pvpOn = (S: Sim): boolean => S.s.arena.active;
 export const alive = (p: PlayerState): boolean => p.life === 'alive';
 export const hostile = (m: MonsterState): boolean => m.side === 0 && m.mood !== 'dead';
@@ -564,7 +566,7 @@ export function stepAttacks(S: Sim): void {
       if (a.atk === 'undertow' && m) addZone(S, m, 'whisperPull', m.x, m.y, m.z, {});
     }
     // Clients have a third of a second to answer; after that the last known position counts.
-    if (S.now > a.endAt + 0.34) {
+    if (S.now > a.endAt + GRACE) {
       if (sh.kind !== 'projectile' && sh.kind !== 'ring' && !a.miss) for (const p of S.players) {
         const n = strikesAt(a, p.x, p.z);
         if (n >= 0 && !a.done[`${p.id}:${n}`] && p.inside === (m?.inside ?? p.inside) && Math.abs(p.y - a.y) < 3) resolveAttack(S, p, a.id, n, p.mv & MV.dodging ? 'dodge' : 'hit');

@@ -4,7 +4,9 @@
  */
 import type { Id, PlayerState, SimCommand, SimEvent, SimState } from '../sim/types';
 import { DT } from '../sim/types';
-import type { Sim } from '../sim/sim';
+import { emptyState, type Sim } from '../sim/sim';
+import { movePlayer } from '../sim/players';
+import { applyPatch, type Patch } from '../sim/replication';
 
 export interface SimLink {
   /** Latest known state. Read only; monster minds are missing for guests. */ readonly state: SimState;
@@ -38,4 +40,25 @@ export class LocalHost implements SimLink {
     this.acc += Math.min(dt, 0.25);
     while (this.acc >= DT) { this.acc -= DT; this.sim.step(); this.collect(); this.onTick?.(this.pendingNet); this.pendingNet = []; }
   }
+}
+
+/** Guest side of a room. The net module moves patches, events and commands; everything else is the same as at home. */
+export class RemoteLink implements SimLink {
+  readonly state = emptyState(0); readonly host = false;
+  /** Others are drawn this far in the past. Raise it on a bad connection. */ delay = DT * 3;
+  private queue: SimEvent[] = []; private clock = 0; private target = 0;
+  /** `post` sends a command to the host. */
+  constructor(readonly id: Id, private post: (c: SimCommand) => void) {}
+  get now(): number { return this.clock; }
+  /** True as soon as the own character has arrived: time to call `NetContext.startGuest`. */ get ready(): boolean { return !!this.state.players[this.id]; }
+  /** A tick from the host, in order. Apply the patch before the events: they refer to entities in it. */
+  receive(patch: Patch, events: SimEvent[]): void {
+    applyPatch(this.state, patch); this.target = patch.time;
+    if (Math.abs(this.target - this.clock) > 0.4) this.clock = this.target;
+    for (const e of events) if (!e.to || e.to === this.id) this.queue.push(e);
+  }
+  send(c: SimCommand): void { if (c.t === 'move') { const p = this.state.players[this.id]; if (p) movePlayer(null, p, c); } this.post(c); }
+  poll(): SimEvent[] { const q = this.queue; this.queue = []; return q; }
+  /** Own clock that leans toward the host's, so that a late packet never makes time jump or run backwards. */
+  update(dt: number): void { this.target += dt; this.clock += dt * Math.max(0.5, Math.min(1.5, 1 + (this.target - this.clock - dt) * 2)); }
 }
