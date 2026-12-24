@@ -7,7 +7,7 @@ import { emptyState } from '../game/sim/sim';
 import type { Id, SimCommand, SimEvent, SimState } from '../game/sim/types';
 import { DT } from '../game/sim/types';
 import { nextWarp } from './feed';
-import { Follower } from './flow';
+import { EvenClock, Follower } from './flow';
 import { readBodies, type Pose } from './motion';
 
 export type TickMsg = { n: number; s?: number; p?: Omit<Patch, 'tick' | 'time'>; i?: Record<string, number>; e?: SimEvent[]; f?: number; q?: number };
@@ -16,7 +16,7 @@ const isStep = (action: string): boolean => { const a = ACTIONS.get(action); ret
 export class GuestLink implements SimLink {
   readonly state: SimState = emptyState(0); readonly host = false; delay = DT * 2.5; now = 0;
   /** Teleports carried out so far. */ warp = 0; /** Newest tick that came on the fast road. */ seen = 0;
-  private queue: { e: SimEvent; due: number }[] = []; private who = new Map<number, { g: 'p' | 'm'; id: Id; tick: number }>(); private follow = new Follower(); private known = false; /** The own clock, as even as the pictures. */ local = NaN;
+  private queue: { e: SimEvent; due: number }[] = []; private who = new Map<number, { g: 'p' | 'm'; id: Id; tick: number }>(); private follow = new Follower(); private known = false; /** The own clock, as even as the pictures. */ even = new EvenClock();
   constructor(readonly id: Id, private post: (c: SimCommand) => void, private clock: () => number) {}
   get ready(): boolean { return !!this.state.players[this.id]; }
 
@@ -61,13 +61,8 @@ export class GuestLink implements SimLink {
     for (const q of this.queue) if (q.due > t && q.due - t < 1) rest.push(q); else { out.push(q.e); if (q.e.t === 'teleport') this.warp = nextWarp(this.warp); }
     this.queue = rest; return out;
   }
-  /**
-   * Pictures appear at even intervals, but the moment at which a frame is computed wanders by milliseconds. So time moves
-   * by the length of the frames and only leans toward the real clock; otherwise everybody would tremble.
-   */
   update(dt = 0): void {
-    if (!this.follow.ready) return; const real = this.clock(), off = real - (this.local + dt); this.local = Math.abs(off) > 0.1 || Number.isNaN(off) ? real : this.local + dt + off * 0.06;
-    const t = this.follow.now(this.local); this.now = t < this.now && this.now - t < 0.5 ? this.now : t;
+    if (!this.follow.ready) return; const t = this.follow.now(this.even.step(dt, this.clock())); this.now = t < this.now && this.now - t < 0.5 ? this.now : t;
     this.delay = Math.max(DT * 1.4, Math.min(0.45, DT * 1.2 + this.follow.late));
   }
 }

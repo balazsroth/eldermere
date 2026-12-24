@@ -65,7 +65,10 @@ let actionsRef: UiActions | null = null;
 /** Text size follows the window, but slower than the window: small screens keep readable text. */
 function fit(scale: number): void {
   const k = Math.min(innerWidth / 1920, innerHeight / 1080);
-  document.documentElement.style.fontSize = `${(Math.min(32, Math.max(12, 17.5 * (0.4 + 0.6 * k))) * scale).toFixed(2)}px`;
+  const rem = Math.min(32, Math.max(12, 17.5 * (0.4 + 0.6 * k))) * scale;
+  document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
+  // In a small window the parts of the HUD would meet: bars, map and tasks together need 82 by 46 rem.
+  document.documentElement.style.setProperty('--hud-zoom', Math.max(0.55, Math.min(1, innerWidth / (82 * rem), innerHeight / (46 * rem))).toFixed(3));
 }
 
 function mount(root: HTMLElement): HTMLElement {

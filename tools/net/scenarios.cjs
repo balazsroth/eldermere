@@ -102,3 +102,30 @@ Object.assign(module.exports, {
     const end = Date.now(); await h.page.close(); await g.until((q) => q.game.screen === 'multiplayer', null, 60000, 'the end'); log('host closed, guest knows after', ((Date.now() - end) / 1000).toFixed(1), 's:', await note(g)); tabs.shift();
   },
 });
+
+Object.assign(module.exports, {
+  /** Networks that do not let us through: no broker, no internet, no direct way. NET=peer. */
+  async blocked(tabs, io) {
+    const { log, sleep } = io, [h, g] = tabs, note = (t) => t.page.evaluate(() => document.querySelector('.notice')?.textContent), timed = async (t, what, f) => { const at = Date.now(); await f(); await t.until((q) => q.game.net.active === false && document.querySelector('.notice'), null, 60000, what); log(what, 'after', ((Date.now() - at) / 1000).toFixed(1), 's:', await note(t)); };
+    for (const t of tabs) { await t.hero('ranger', 'elf'); await t.do((q) => q.game.navigate('multiplayer')); }
+    // ---- no direct way: the addresses of the other side never arrive
+    await h.do((q) => q.game.net.host('coop')); const code = await h.until((_q, _a, n) => n.room?.id && document.querySelector('.code-big')?.textContent.trim(), null, 30000, 'the room'); await g.page.evaluate(() => { window.__add = RTCPeerConnection.prototype.addIceCandidate; RTCPeerConnection.prototype.addIceCandidate = async () => undefined; const s = RTCPeerConnection.prototype.setLocalDescription; RTCPeerConnection.prototype.setLocalDescription = function (d) { if (d?.sdp) d.sdp = d.sdp.replace(/a=candidate.*\r\n/g, ''); return s.call(this, d); }; });
+    await h.page.evaluate(() => { RTCPeerConnection.prototype.addIceCandidate = async () => undefined; }); await timed(g, 'no direct way', () => g.do((q, c) => q.game.net.join(c), code)); await h.do((q) => q.game.net.leave());
+    // ---- offline, then a broker that is blocked
+    await g.page.evaluate(() => Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true })); await timed(g, 'offline', () => g.do((q) => q.game.net.join('CDFGHJ'))); await g.page.evaluate(() => { delete navigator.onLine; });
+    await g.page.evaluate(() => { const W = window.WebSocket; window.WebSocket = function (u) { return new W(u.replace('0.peerjs.com', '127.0.0.1')); }; }); await timed(g, 'broker blocked', () => g.do((q) => q.game.net.host('coop'))); await sleep(200);
+  },
+});
+
+Object.assign(module.exports, {
+  /** The host's tab is really in the background, with all the throttling of the browser: HEADED=1 under xvfb-run. */
+  async hidden(tabs, io) {
+    const { log, sleep } = io, [h, g] = tabs; await h.page.bringToFront(); await gather(tabs, io); await h.page.bringToFront(); await sleep(1500); await h.press('Indítás'); for (const t of tabs) { await t.page.bringToFront(); await t.until((q) => q.session()?.frames > 3, null, 60000, 'the world'); } await sleep(1000); /* The browser really has the tab in the background and stops its pictures; only the word for it is hidden from the page by Playwright, so it is said here. */ const still = await h.do((q) => new Promise((k) => { const f = q.session().frames; setTimeout(() => k(q.session().frames - f), 3000); })); log('pictures of the host tab in 3 s:', still); ok(still < 10, 'the host tab should be in the background'); await h.page.evaluate(() => { for (const [k, v] of [['hidden', true], ['visibilityState', 'hidden']]) Object.defineProperty(document, k, { get: () => v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    const frames = await h.do((q) => q.session().frames), a = await g.do((q) => q.state().time), at = Date.now(); await h.do((q) => q.spawn('wolf', 6, 1, 1)); let hits = 0; for (let i = 0; i < 14; i++) { await sleep(5000); const s = await g.do((q) => ({ time: q.state().time, hp: q.me().hp, moods: Object.values(q.state().monsters).map((m) => m.mood) })); hits = s.hp; if (i % 5 === 4) log(`after ${((Date.now() - at) / 1000).toFixed(0)} s the world has moved on by ${(s.time - a).toFixed(1)} s, wolf: ${s.moods}`); }
+    void hits; const b = await g.do((q) => q.state().time), real = (Date.now() - at) / 1000; log('frames drawn by the host meanwhile:', (await h.do((q) => q.session().frames)) - frames, ', delay', await g.do((_q, _a, n) => (n.room.link.delay * 1000).toFixed(0)), 'ms'); ok(b - a > real * 0.95, 'the world should keep its pace'); ok(await g.do((_q, _a, n) => !n.room.lost && n.room.tries === 0), 'nobody should have been lost');
+  },
+});
+
+/** One page of the complete game opens a room; for the full build, which is too big to run twice here. N=1. */
+module.exports.open = async ([h], io) => { await h.hero('wizard', 'elf'); await h.do((q) => q.game.navigate('multiplayer')); await io.sleep(800); await h.press('Szoba megnyitása'); await h.until((q) => q.game.screen === 'lobby', null, 40000, 'the room'); io.log('room', await h.page.evaluate(() => document.querySelector('.code-big').textContent)); await h.press('Indítás'); await h.until((q) => q.session()?.frames > 5, null, 120000, 'the world'); await io.sleep(4000); await h.shot('full_host', 6000); await h.do((q) => q.game.net.leave()); await h.until((q) => !q.session(), null, 30000, 'the way out'); };
+module.exports.open.pages = 1;

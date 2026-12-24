@@ -63,19 +63,24 @@ Measured in `tests/net-rate.test.ts`, four players against twelve monsters witho
 
 | | |
 |---|---|
-| first message | 1.4 KB in the test world, 2 to 10 KB with a full bag and quest log |
+| first message | 1.4 KB for a new character, 5.7 KB with 80 items and every quest done |
+| a change of the own character (gold, items, experience) | 3.4 KB for that same full character |
 | state and events | 6 KB/s |
 | movement | 4 KB/s |
 | packet headers (UDP, DTLS, SCTP) | about 4 KB/s |
 | busiest second | 17 KB |
-| from a guest to the host | about 1 KB/s of movement and 1 KB/s of commands |
+| from a guest to the host | about 1 KB/s |
+
+Real pages in a browser: 7 KB/s to each guest in a fight of four players against eleven creatures.
 
 ## Smoothness
 
 `Follower` learns how the host's clock runs against the own one: the quickest packets of the last three seconds give the
-offset, the slowest how long to wait. `link.delay` is usually 50 to 80 ms, rises within a moment when packets come
+offset, the slowest how long to wait. `link.delay` is usually 50 to 100 ms, rises within a moment when packets come
 unevenly (at most 450 ms) and falls slowly. The host plays the movement of guests back through the same kind of buffer,
-one pose per tick, so that they run evenly for everybody. Dodges and blinks of others wait until their delayed bodies get
+one pose per tick, so that they run evenly for everybody. Its own body is sent as it was drawn, not as the tick happened
+to catch it (`Trace`), and both sides count time in frames that lean toward the real clock (`EvenClock`): without these
+two, others seem to tremble. Dodges and blinks of others wait until their delayed bodies get
 there; other actions show at once.
 
 A teleport is counted on both sides. The host ignores movement from before a teleport, so nobody jumps back and forth.
@@ -85,7 +90,8 @@ A teleport is counted on both sides. The host ignores movement from before a tel
 ## What a guest may do
 
 Everything that arrives is rebuilt from known fields (`guard.ts`); the rest disappears. A guest can only command its own
-character. `join`, `leave`, `team`, `arena`, `away` and `debug` are not accepted. Numbers must be finite and in range, ids
+character. `join`, `leave`, `team`, `arena` and `debug` are not accepted. `away` (a staged scene covers the screen) is
+allowed in co-op, for at most 75 s and with a pause of 20 s. Numbers must be finite and in range, ids
 must look like ids, names lose control and direction characters and are cut to 20 characters. Broken bytes end the
 connection. Commands are limited to 100 per second, data to 60 KB per second (with a reserve for the first character).
 
@@ -110,6 +116,23 @@ anything in its own world.
 - `0.peerjs.com` is a free public service without a guarantee.
 - Four players at most. The host's computer does the work of the rules; its upload must carry about 15 KB/s per guest.
 - A reload of the host's page closes the room for good.
+
+## Trying it out
+
+`tests/net*.test.ts` cover encoding, checks (with random garbage and 60,000 random commands against the rules), rooms,
+the arena and traffic, without a browser (`tools/net/harness.ts`).
+
+Real pages: `tools/net/drive.cjs` starts them, `tools/net/scenarios.cjs` plays. `LITE=1` builds the real game in an empty
+valley, because a full page takes several gigabytes without a graphics card.
+
+```
+LITE=1 OUT=/tmp/lite npx vite build --configLoader runner -c tools/net/vite.config.ts
+NODE_PATH=<playwright> DIST=/tmp/lite node tools/net/drive.cjs coop      # arena, four, smooth, hidden
+NET=peer NODE_PATH=<playwright> DIST=/tmp/lite node tools/net/drive.cjs trouble   # real broker and WebRTC; also blocked
+```
+
+By hand: open the page twice with `?net=local`, or without it on two computers. With `?debug`, `__eldermereNet.room.traffic`
+shows bytes, ping and which road is in use.
 
 ## Hibaelhárítás játékosoknak
 

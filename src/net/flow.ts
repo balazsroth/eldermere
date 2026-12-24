@@ -25,10 +25,19 @@ export class Follower {
     const err = this.best - this.offset; if (Number.isNaN(this.offset) || Math.abs(err) > 0.5) { this.offset = this.best; this.late = Math.min(this.maxLate, this.lateNow); }
     else { const k = (Math.abs(err) > 0.12 ? 0.25 : 0.06) * dt; this.offset += Math.max(-k, Math.min(k, err)); }
     // Waiting longer happens quickly, waiting less slowly: a hiccup is seen once, not twice.
-    const want = Math.min(this.maxLate, this.lateNow); this.late += Math.max(-0.02 * dt, Math.min(0.35 * dt, want - this.late));
+    const want = Math.min(this.maxLate, this.lateNow); this.late += Math.max(-0.04 * dt, Math.min(0.35 * dt, want - this.late));
     return local + this.offset;
   }
   get ready(): boolean { return !Number.isNaN(this.best); }
+}
+
+/**
+ * Pictures appear at even intervals, but the moment at which a frame is computed wanders by milliseconds. This clock moves
+ * by the length of the frames and only leans toward the real one; otherwise everybody would tremble.
+ */
+export class EvenClock {
+  t = NaN;
+  step(dt: number, real: number): number { const off = real - (this.t + dt); this.t = Math.abs(off) > 0.1 || Number.isNaN(off) ? real : this.t + dt + off * 0.06; return this.t; }
 }
 
 /** Movement of a guest as the host plays it back: evenly, one pose per tick, however unevenly the packets came. */

@@ -6,7 +6,7 @@ import { DT, MV, type Progress, type SimEvent, type SimState } from '../game/sim
 import { Channel, type Msg } from './channel';
 import { BUILD, PROTOCOL, randomText } from './code';
 import { Feed } from './feed';
-import { Bucket, MoveBuffer, Trace } from './flow';
+import { Bucket, EvenClock, MoveBuffer, Trace } from './flow';
 import { CHAT, cleanCommand, cleanProfile, cleanProgress, cleanText, NAME, Pace } from './guard';
 import { readMove } from './motion';
 import { driveHidden, MAX_ROOM, seatOf, showSeats, TIME, type Frame, type Mode, type Room, type Seat, type Team } from './room';
@@ -24,7 +24,7 @@ interface Guest {
 
 export class HostRoom implements Room {
   private guests: Guest[] = []; private fresh = new Set<{ chan: Channel; at: number }>(); private me: Seat; private phase: 'lobby' | 'opening' | 'game' = 'lobby'; private link: LocalHost | null = null; private dirty = true; private roomAt = 0; private gone = false; private last = 0;
-  private trail: { x: number; y: number; z: number; yaw: number; inside: boolean }[] = []; private boss: string | null = null; private startedAt = 0; private fought = false; private sky: Pick<SimState, 'hours' | 'clock' | 'weather'> | null = null; private warned = false; private trace = new Trace();
+  private trail: { x: number; y: number; z: number; yaw: number; inside: boolean }[] = []; private boss: string | null = null; private startedAt = 0; private fought = false; private sky: Pick<SimState, 'hours' | 'clock' | 'weather'> | null = null; private warned = false; private trace = new Trace(); private even = new EvenClock();
   constructor(private f: Frame, readonly mode: Mode, readonly id: string, self: { profile: CharacterProfile; prog: Progress }) {
     this.me = seatOf(id, self.profile, self.prog.level, true); if (mode === 'arena') this.me.team = 1; this.last = f.clock();
   }
@@ -138,7 +138,8 @@ export class HostRoom implements Room {
     const link = this.link; if (!link) return; const s = link.sim.s, now = this.f.clock(), h = s.players[this.id];
     if (h && h.life === 'alive' && h.mv & MV.grounded && !(h.mv & MV.swimming)) { const l = this.trail[this.trail.length - 1]; if (!l || Math.hypot(l.x - h.x, l.z - h.z) > 1.2) { this.trail.push({ x: h.x, y: h.y, z: h.z, yaw: h.yaw, inside: h.inside }); if (this.trail.length > 12) this.trail.shift(); } }
     for (const e of events) if (e.t === 'boss') this.boss = e.on ? e.id : this.boss === e.id ? null : this.boss;
-    const own = this.trace.at(s.time - DT), at = own && h?.life === 'alive' ? { [this.id]: own } : undefined;
+    // The moment this step stands for, not the one at which the page got round to it.
+    const stepAt = (Number.isNaN(this.even.t) ? now : this.even.t) - (link.now - s.time); const own = this.trace.at(s.time - DT), at = own && h?.life === 'alive' ? { [this.id]: own } : undefined;
     for (const g of this.guests) {
       if (!g.feed || !s.players[g.seat.id]) continue; const c = g.chan;
       if (g.lost || !c?.open) { for (const e of events) if (e.t === 'teleport' && e.to === g.seat.id) g.feed.hear([e]); continue; }
@@ -147,7 +148,7 @@ export class HostRoom implements Room {
       if (c.backlog > BACKLOG) { if (!g.stuck) g.stuck = now; else if (now - g.stuck > TIME.slow) this.kick(g, 'slow'); continue; } g.stuck = 0;
       const m = g.feed.build(s, g.fastOk); if (m) { if (m.f && this.boss && s.monsters[this.boss]) m.e = [...((m.e as SimEvent[]) ?? []), { t: 'boss', id: this.boss, on: true }]; c.send(m); }
       if (g.fastOk) c.fast(g.feed.bodies(s, at));
-      const pose = g.place === 'world' && g.warp === g.feed.warp ? g.moves.next(now) : null; if (pose) this.dispatch({ t: 'move', id: g.seat.id, ...pose });
+      const pose = g.place === 'world' && g.warp === g.feed.warp ? g.moves.next(stepAt) : null; if (pose) this.dispatch({ t: 'move', id: g.seat.id, ...pose });
     }
     if (this.mode === 'arena') this.arena(link, now);
   }
@@ -180,7 +181,7 @@ export class HostRoom implements Room {
 
   // ---------------------------------------------------------------- time
   update(dt: number): void {
-    if (this.gone) return; const now = this.f.clock(), gap = now - this.last; this.last = now;
+    if (this.gone) return; const now = this.f.clock(), gap = now - this.last; this.last = now; this.even.step(dt, now);
     // This page itself was asleep (loading, a closed laptop): nobody else is to blame for the silence.
     if (gap > 1.5) for (const c of [...this.guests.map((g) => g.chan), ...[...this.fresh].map((q) => q.chan)]) if (c) c.heard = Math.max(c.heard, now - 1);
     for (const q of this.fresh) if (now - q.at > TIME.hello) { this.fresh.delete(q); q.chan.close(); }

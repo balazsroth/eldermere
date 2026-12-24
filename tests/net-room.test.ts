@@ -61,6 +61,10 @@ describe('a game together', () => {
     const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; kill(h, ''); hub.deaf.add('Béla'); await run(all, TIME.silence + TIME.hold + 3); expect(Object.keys(h.sim.s.players).length).toBe(1);
     await until(() => g.live === null, all, 9000); expect(g.room.error).toEqual(TEXT.hostGone); expect(g.saved).toBe(1); expect(g.net.active).toBe(false); expect(h.live).not.toBeNull();
   }, 20_000);
+  it('a staged scene shields a guest, but not for ever', async () => {
+    const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page], mem = () => h.sim.s.players[g.link.id]!.mem.away; g.link.send({ t: 'away', id: h.link.id, on: true }); await run(all, 0.2); expect(mem()).toBe(1); expect(h.me.mem.away).toBeFalsy(); g.link.send({ t: 'away', id: '', on: false }); await run(all, 0.2); expect(mem()).toBeFalsy();
+    g.link.send({ t: 'away', id: '', on: true }); await run(all, 0.2); expect(mem()).toBeFalsy(); await run(all, TIME.sceneGap); g.link.send({ t: 'away', id: '', on: true }); await run(all, 0.2); expect(mem()).toBe(1); await run(all, TIME.scene); expect(mem()).toBeFalsy();
+  }, 20_000);
   it('a host that leaves says so', async () => { const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; h.net.closed(); await until(() => g.live === null && g.screen === 'multiplayer', [g]); expect(g.room.error).toEqual(TEXT.closed); expect(g.room.status).toBe('error'); });
   it('a page that slept does not throw anybody out', async () => { const all = await room(['Anna', 'Béla']), [h, g] = all as [Page, Page]; const { clock } = await import('../tools/net/harness'); clock.t += 40; await run(all, 2); expect(Object.keys(h.sim.s.players).length).toBe(2); expect(g.toasts).not.toContain(TEXT.lost.hu); });
 });

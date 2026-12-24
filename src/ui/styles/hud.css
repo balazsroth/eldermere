@@ -3,6 +3,7 @@
 .hud-top { position: absolute; left: 50%; top: 1rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
 .hud-bottom { position: absolute; left: 50%; bottom: .9rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: 50rem; }
 .hud-left { position: absolute; left: 2rem; bottom: 2rem; }
+.hud-top, .hud-bottom, .hud-left, .tracker { zoom: var(--hud-zoom, 1); }
 
 /* rim */
 .rim { position: relative; width: 50rem; margin-top: -.55rem; } .rim svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 1px 3px rgb(3 8 9 / .7)); } .rim-hp { stroke: #d04b3e; transition: stroke-dasharray .12s linear; } .rim-res { stroke: var(--res); transition: stroke-dasharray .12s linear; } .rim-lag { transition: stroke-dasharray .7s .25s var(--ease); } .rim-stamina { transition: opacity .35s; } .rim-stamina.is-full { opacity: 0; transition-delay: .8s; }
