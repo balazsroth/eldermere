@@ -1,0 +1,77 @@
+/** Hanging cloth (skirts, cloaks, sleeves): chains of particles that drive skin bones. World space, so running and turning swing it. */
+import type { Matrix4 } from 'three';
+import type { ChainInfo } from './data';
+import { NB, NT } from './pose';
+import { type Arr, compose, qBetween, qMul, qRot } from './quat';
+
+export interface Capsule { a: number; b: number; r: number }
+const q = new Float32Array(16), t3 = new Float32Array(3);
+
+export class ClothSet {
+  readonly bones: number; private readonly n: number; private readonly s: number; private readonly bind: Arr; private readonly len: Arr; private readonly pos: Arr; private readonly prev: Arr; private readonly rest: Arr; private fresh = true;
+  private readonly side: Arr;
+  constructor(readonly info: ChainInfo, readonly parent: number, readonly first: number) {
+    this.n = info.joints.length; this.s = info.segs + 1; this.bones = this.n * info.segs; const N = this.n * this.s;
+    this.bind = new Float32Array(N * 3); this.len = new Float32Array(N); this.pos = new Float32Array(N * 3); this.prev = new Float32Array(N * 3); this.rest = new Float32Array(N * 3); this.side = new Float32Array(N);
+    info.joints.forEach((c, i) => c.forEach((j, k) => this.bind.set(j, (i * this.s + k) * 3)));
+    for (let c = 0; c < this.n; c++) for (let k = 0; k < this.s; k++) {
+      const i = c * this.s + k, d = (a: number, b: number) => Math.hypot(this.bind[a * 3] - this.bind[b * 3], this.bind[a * 3 + 1] - this.bind[b * 3 + 1], this.bind[a * 3 + 2] - this.bind[b * 3 + 2]);
+      if (k) this.len[i] = d(i, i - 1); this.side[i] = d(i, ((c + 1) % this.n) * this.s + k);
+    }
+  }
+  reset() { this.fresh = true; }
+  /** S: skin rotations, P: joint positions, bind: bind joints, m: root world matrix, caps: collision capsules (character space joints) */
+  update(dt: number, S: Arr, P: Arr, bindJ: Arr, m: Matrix4, caps: Capsule[], wind: number, simulate: boolean, height: number): void {
+    const e = m.elements, { pos, prev, rest, bind, s, n } = this, pb = this.parent, N = n * s;
+    // rest shape carried by the parent bone, in world space
+    for (let i = 0; i < N; i++) {
+      qRot(t3, 0, S, pb * 4, bind[i * 3] - bindJ[pb * 3], bind[i * 3 + 1] - bindJ[pb * 3 + 1], bind[i * 3 + 2] - bindJ[pb * 3 + 2]); const x = t3[0] + P[pb * 3], y = t3[1] + P[pb * 3 + 1], z = t3[2] + P[pb * 3 + 2];
+      rest[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; rest[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; rest[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
+    if (this.fresh || !simulate || Math.hypot(rest[0] - pos[0], rest[1] - pos[1], rest[2] - pos[2]) > 1.5) { pos.set(rest); prev.set(rest); this.fresh = !simulate; }
+    if (simulate) {
+      const steps = dt > 0.024 ? 2 : 1, h = Math.min(dt, 0.05) / steps, drag = Math.pow(0.12, h), g = -9.8 * h * h, k0 = 1 - Math.exp(-this.info.stiff * 60 * h);
+      for (let st = 0; st < steps; st++) {
+        for (let c = 0; c < n; c++) for (let k = 0; k < s; k++) {
+          const i = (c * s + k) * 3;
+          if (k === 0) { for (let a = 0; a < 3; a++) { prev[i + a] = pos[i + a]; pos[i + a] = rest[i + a]; } continue; }
+          const soft = k0 * (1.15 - 0.75 * (k / (s - 1)));
+          for (let a = 0; a < 3; a++) { const x = pos[i + a], v = (x - prev[i + a]) * drag; prev[i + a] = x; pos[i + a] = x + v + (a === 1 ? g : 0) + (a === 0 ? wind * h * h * (0.6 + 0.4 * Math.sin(c * 1.7 + k)) : 0); pos[i + a] += (rest[i + a] - pos[i + a]) * soft; }
+        }
+        for (let it = 0; it < 2; it++) {
+          for (const cp of caps) {
+            const A = cp.a * 3, B = cp.b * 3, ax = e[0] * P[A] + e[4] * P[A + 1] + e[8] * P[A + 2] + e[12], ay = e[1] * P[A] + e[5] * P[A + 1] + e[9] * P[A + 2] + e[13], az = e[2] * P[A] + e[6] * P[A + 1] + e[10] * P[A + 2] + e[14];
+            const bx = e[0] * P[B] + e[4] * P[B + 1] + e[8] * P[B + 2] + e[12] - ax, by = e[1] * P[B] + e[5] * P[B + 1] + e[9] * P[B + 2] + e[13] - ay, bz = e[2] * P[B] + e[6] * P[B + 1] + e[10] * P[B + 2] + e[14] - az, L = bx * bx + by * by + bz * bz, R = cp.r + this.info.radius;
+            for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
+              const i = (c * s + k) * 3; let t = ((pos[i] - ax) * bx + (pos[i + 1] - ay) * by + (pos[i + 2] - az) * bz) / L; t = t < 0 ? 0 : t > 1.12 ? 1.12 : t; const dx = pos[i] - ax - bx * t, dy = pos[i + 1] - ay - by * t, dz = pos[i + 2] - az - bz * t, d = Math.hypot(dx, dy, dz);
+              if (d < R && d > 1e-5) { const f = (R - d) / d; pos[i] += dx * f; pos[i + 1] += dy * f * 0.3; pos[i + 2] += dz * f; }
+            }
+          }
+          // neighbouring chains keep their distance so the cloth neither tears nor bunches
+          if (n > 2) for (let c = 0; c < (this.info.closed ? n : n - 1); c++) for (let k = 1; k < s; k++) {
+            const i = (c * s + k) * 3, j = (((c + 1) % n) * s + k) * 3, dx = pos[j] - pos[i], dy = pos[j + 1] - pos[i + 1], dz = pos[j + 2] - pos[i + 2], d = Math.hypot(dx, dy, dz) || 1e-6, r = this.side[c * s + k], f = d > r * 1.35 ? (d - r * 1.35) / d * 0.5 : d < r * 0.6 ? (d - r * 0.6) / d * 0.5 : 0;
+            if (f) { pos[i] += dx * f; pos[i + 1] += dy * f; pos[i + 2] += dz * f; pos[j] -= dx * f; pos[j + 1] -= dy * f; pos[j + 2] -= dz * f; }
+          }
+          for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
+            const i = (c * s + k) * 3, j = i - 3, dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, f = this.len[c * s + k] / d; pos[i] = pos[j] + dx * f; pos[i + 1] = Math.max(pos[j + 1] + dy * f, e[13] + 0.01 * height); pos[i + 2] = pos[j + 2] + dz * f;
+          }
+        }
+      }
+    }
+  }
+  /** Writes the bone matrices (character space) */
+  write(M: Arr, S: Arr, inv: Matrix4): void {
+    const { pos, bind, s, n } = this, e = inv.elements, seg = this.info.segs, pb = this.parent;
+    for (let c = 0; c < n; c++) {
+      let px = 0, py = 0, pz = 0;
+      for (let k = 0; k < s; k++) {
+        const i = (c * s + k) * 3, x = e[0] * pos[i] + e[4] * pos[i + 1] + e[8] * pos[i + 2] + e[12], y = e[1] * pos[i] + e[5] * pos[i + 1] + e[9] * pos[i + 2] + e[13], z = e[2] * pos[i] + e[6] * pos[i + 1] + e[10] * pos[i + 2] + e[14];
+        if (k) {
+          const j = i - 3; qRot(t3, 0, S, pb * 4, bind[i] - bind[j], bind[i + 1] - bind[j + 1], bind[i + 2] - bind[j + 2]); qBetween(q, 0, t3[0], t3[1], t3[2], x - px, y - py, z - pz); qMul(q, 4, q, 0, S, pb * 4);
+          compose(M, (NB + NT + this.first + c * seg + k - 1) * 16, px, py, pz, q, 4, bind[j], bind[j + 1], bind[j + 2]);
+        }
+        px = x; py = y; pz = z;
+      }
+    }
+  }
+}

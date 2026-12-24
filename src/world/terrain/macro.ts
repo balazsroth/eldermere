@@ -103,7 +103,7 @@ export function macroHeight(x: number, z: number): number {
     const northness = smooth(60, -400, z);
     const top = 66 + 24 * noise2(x / 190, z / 190, 137) + 96 * northness + 26 * smooth(300, 480, z);
     const wx2 = x + 34 * noise2(x / 120, z / 120, 9), wz2 = z + 34 * noise2(x / 120, z / 120, 10);
-    const rid = ridged2(wx2 / 260, wz2 / 260, 6, 141, 0.5) * 0.8 + 0.2 * ridged2(wx2 / 90, wz2 / 90, 3, 143);
+    const rid = ridged2(wx2 / 260, wz2 / 260, 6, 141, 0.5) * 0.72 + 0.28 * ridged2(wx2 / 105 + 0.4 * noise2(x / 45, z / 45, 12), wz2 / 105, 4, 143);
     const mm = m * m * (0.55 + 0.45 * m);
     h += mm * top * (0.42 + 1.1 * rid) + 11 * smooth(0.1, 0.5, m) * ridged2(x / 64, z / 64, 4, 151);
   }

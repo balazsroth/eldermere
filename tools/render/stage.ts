@@ -62,12 +62,12 @@ export function buildStage(scene: T.Scene, tod: string): void {
   for (let i = 0; i < 5; i++) { block(-9.5, 0, -8 + i * 4, 1, 3.5 + r() * 1.5, 1); block(9.5, 0, -8 + i * 4, 1, 3.5 + r() * 1.5, 1); }
   block(-3.4, 0, -4.2, 1.3, 0.8, 1, 0.5); block(4.6, 0, -3.4, 1, 1.2, 0.9, -0.3); block(5.4, 0, -2.4, 0.7, 0.45, 0.6, 0.9);
   const sunDir = new T.Vector3(...(night ? [-0.45, 0.62, -0.5] : dusk ? [-0.42, 0.2, -0.8] : [0.5, 0.7, 0.42]) as [number, number, number]).normalize();
-  const sunColor = new T.Color(...(night ? [0.55, 0.72, 1.0] : dusk ? [1, 0.58, 0.27] : [1, 0.95, 0.86]) as [number, number, number]).multiplyScalar(night ? 0.55 : dusk ? 3.2 : 3.6);
+  const sunColor = new T.Color(...(night ? [0.55, 0.72, 1.0] : dusk ? [1, 0.58, 0.27] : [1, 0.95, 0.86]) as [number, number, number]).multiplyScalar(night ? 0.95 : dusk ? 3.2 : 3.6);
   const sun = new T.DirectionalLight(0xffffff, 1); sun.color.copy(sunColor); sun.position.copy(sunDir).multiplyScalar(30); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 70 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun);
   const zen = night ? 0x0b1530 : dusk ? 0x3a4a78 : 0x4a7fc4, hor = night ? 0x1b2a48 : dusk ? 0xd08a58 : 0xa8c4da;
-  scene.add(new T.HemisphereLight(night ? 0x3a5488 : dusk ? 0x9a9ab8 : 0xbcd4f2, night ? 0x10131c : 0x54493c, night ? 0.42 : dusk ? 0.9 : 1.3));
+  scene.add(new T.HemisphereLight(night ? 0x3a5488 : dusk ? 0x9a9ab8 : 0xbcd4f2, night ? 0x10131c : 0x54493c, night ? 0.85 : dusk ? 0.9 : 1.3));
   const sky = new T.Mesh(new T.SphereGeometry(400, 32, 16), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, uniforms: { z: { value: new T.Color(zen) }, h: { value: new T.Color(hor) }, s: { value: sunDir }, c: { value: sunColor } },
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',

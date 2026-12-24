@@ -78,8 +78,8 @@ export function installInput(el: HTMLElement): () => void {
     if (capturing) { e.preventDefault(); e.stopImmediatePropagation(); const f = capturing; capturing = null; f(e.code === 'Escape' ? null : e.code); return; }
     if (!cursorWanted.peek()) return;
     if (inputKind.peek() !== 'keys') inputKind.value = 'keys';
-    e.stopPropagation();                                          // the game must not react to a key meant for a menu
     const field = (e.target as HTMLElement)?.matches?.('input[type=text],input:not([type]),textarea') ? (e.target as HTMLInputElement) : null;
+    if (!field) e.stopPropagation();                              // the game must not react to a key meant for a menu; a text field stops its own below
     if (e.code === 'Escape') { e.preventDefault(); if (!goBack() && st.panel.peek() !== 'none') act.openPanel('none'); return; }
     if (e.code === 'Tab') {                                       // keep the focus inside the top layer
       const scope = layer(); if (!scope) return;
@@ -97,7 +97,7 @@ export function installInput(el: HTMLElement): () => void {
     if (e.code === 'KeyQ' || e.code === 'PageUp') { if (cycleTabs(-1)) e.preventDefault(); }
     else if (e.code === 'KeyE' || e.code === 'PageDown') { if (cycleTabs(1)) e.preventDefault(); }
   };
-  const up = (e: KeyboardEvent) => { if (cursorWanted.peek()) e.stopPropagation(); };
+  const up = (e: KeyboardEvent) => { if (cursorWanted.peek() && !(e.target as HTMLElement)?.matches?.('input,textarea')) e.stopPropagation(); };
   const mouse = (e: MouseEvent) => {
     if (capturing && e.type === 'mousedown') { e.preventDefault(); e.stopImmediatePropagation(); const f = capturing; capturing = null; f(`Mouse${e.button}`); return; }
     if (e.type === 'mousemove' && Math.abs(e.movementX) + Math.abs(e.movementY) < 3) return;
@@ -112,6 +112,8 @@ export function installInput(el: HTMLElement): () => void {
     const b = (e.target as Element)?.closest?.<HTMLElement>('button'); if (!b) return;
     const s = b.dataset.sound; if (s !== 'none') sound((s as 'click') ?? 'click');
   };
+  const typed = (e: Event) => { if ((e.target as HTMLElement).matches('input,textarea')) e.stopPropagation(); };
+  el.addEventListener('keydown', typed); el.addEventListener('keyup', typed);
   window.addEventListener('keydown', down, true); window.addEventListener('keyup', up, true);
   window.addEventListener('mousedown', mouse, true); window.addEventListener('mousemove', mouse, true);
   el.addEventListener('pointerover', over); el.addEventListener('click', click);

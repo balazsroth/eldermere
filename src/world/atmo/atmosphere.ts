@@ -11,23 +11,28 @@ import { Sky, type SkyState } from './sky';
 import { WorldSun } from './sun';
 
 /** Art-directed key times. fog = density x 1e-3 per metre, mist = low layer x 1e-3, gain = exposure of all natural light. */
-interface Key { h: number; gain: number; sun: number; sat: number; tint: [number, number, number]; fog: number; fall: number; mist: number; mistFall: number; fogSky: number; fogSun: number; sunTint: [number, number, number]; haze: number }
+interface Key { h: number; gain: number; sun: number; sat: number; tint: [number, number, number]; fog: number; fall: number; mist: number; mistFall: number; fogSky: number; fogSun: number; sunTint: [number, number, number]; haze: number; glow: [number, number, number]; glow2: [number, number, number] }
+const K = (h: number, gain: number, sun: number, sat: number, tint: [number, number, number], fog: [number, number], mist: [number, number], fogSky: number, fogSun: number, sunTint: [number, number, number], haze: number, glow: [number, number, number] = [0, 0, 0], glow2: [number, number, number] = [0, 0, 0]): Key =>
+  ({ h, gain, sun, sat, tint, fog: fog[0], fall: fog[1], mist: mist[0], mistFall: mist[1], fogSky, fogSun, sunTint, haze, glow, glow2 });
 const KEYS: Key[] = [
-  { h: 0,    gain: 1.00, sun: 1.0,  sat: 0.95, tint: [0.92, 1.0, 1.1],   fog: 0.75, fall: 0.012, mist: 3.0, mistFall: 0.20, fogSky: 0.95, fogSun: 0.5, sunTint: [1, 1, 1], haze: 1.6 },
-  { h: 4.6,  gain: 1.05, sun: 1.0,  sat: 1.0,  tint: [0.95, 1.0, 1.08],  fog: 0.95, fall: 0.012, mist: 6.5, mistFall: 0.17, fogSky: 1.0,  fogSun: 0.5, sunTint: [1, 1, 1], haze: 2.0 },
-  { h: 5.9,  gain: 1.55, sun: 1.25, sat: 1.12, tint: [1.06, 0.98, 1.0],  fog: 1.05, fall: 0.011, mist: 8.0, mistFall: 0.15, fogSky: 1.0,  fogSun: 1.1, sunTint: [1.04, 0.98, 0.94], haze: 2.4 },
-  { h: 7.2,  gain: 1.25, sun: 1.15, sat: 1.08, tint: [1.02, 1.0, 1.0],   fog: 0.80, fall: 0.012, mist: 5.0, mistFall: 0.17, fogSky: 0.95, fogSun: 0.8, sunTint: [1.03, 1, 0.96], haze: 1.9 },
-  { h: 9.5,  gain: 1.02, sun: 1.05, sat: 1.0,  tint: [1, 1, 1],          fog: 0.52, fall: 0.010, mist: 1.0, mistFall: 0.25, fogSky: 0.85, fogSun: 0.35, sunTint: [1.02, 1, 0.97], haze: 1.3 },
-  { h: 13,   gain: 0.95, sun: 1.0,  sat: 1.0,  tint: [1, 1, 1],          fog: 0.45, fall: 0.009, mist: 0.0, mistFall: 0.25, fogSky: 0.82, fogSun: 0.25, sunTint: [1.02, 1, 0.96], haze: 1.2 },
-  { h: 16.5, gain: 1.05, sun: 1.1,  sat: 1.05, tint: [1.02, 1, 0.98],    fog: 0.55, fall: 0.009, mist: 0.4, mistFall: 0.25, fogSky: 0.88, fogSun: 0.45, sunTint: [1.05, 1, 0.92], haze: 1.6 },
-  { h: 18.2, gain: 1.40, sun: 1.3,  sat: 1.15, tint: [1.06, 0.98, 0.95], fog: 0.78, fall: 0.010, mist: 2.0, mistFall: 0.20, fogSky: 1.0,  fogSun: 1.0, sunTint: [1.08, 0.98, 0.88], haze: 2.4 },
-  { h: 19.3, gain: 1.70, sun: 1.3,  sat: 1.2,  tint: [1.08, 0.95, 1.0],  fog: 0.88, fall: 0.011, mist: 3.0, mistFall: 0.20, fogSky: 1.0,  fogSun: 1.0, sunTint: [1.05, 0.96, 0.92], haze: 2.4 },
-  { h: 20.6, gain: 1.45, sun: 1.0,  sat: 1.1,  tint: [0.96, 0.98, 1.1],  fog: 0.82, fall: 0.012, mist: 3.0, mistFall: 0.20, fogSky: 1.0,  fogSun: 0.5, sunTint: [1, 1, 1], haze: 1.8 },
-  { h: 24,   gain: 1.00, sun: 1.0,  sat: 0.95, tint: [0.92, 1.0, 1.1],   fog: 0.75, fall: 0.012, mist: 3.0, mistFall: 0.20, fogSky: 0.95, fogSun: 0.5, sunTint: [1, 1, 1], haze: 1.6 },
+  //  hour  gain  sun  sat   sky tint            fog            mist         fogSky fogSun sun tint          haze  horizon on the sun side   belt opposite
+  K(0,    1.00, 1.0,  0.95, [0.92, 1.0, 1.1],   [0.75, 0.012], [3.0, 0.20], 0.95, 0.5,  [1, 1, 1],          1.6),
+  K(4.4,  1.05, 1.0,  1.0,  [0.95, 1.0, 1.08],  [0.95, 0.012], [6.5, 0.17], 1.0,  0.5,  [1, 1, 1],          2.0,  [0.03, 0.02, 0.03],   [0.01, 0.01, 0.02]),
+  K(5.5,  1.35, 1.2,  1.05, [1.0, 0.86, 1.02],  [1.05, 0.011], [8.0, 0.15], 1.0,  0.7,  [1.04, 0.92, 0.88], 2.0,  [0.52, 0.20, 0.13],   [0.10, 0.055, 0.12]),
+  K(6.4,  1.30, 1.25, 1.02, [1.0, 0.83, 0.88],  [1.00, 0.011], [7.5, 0.15], 0.95, 0.75, [1.08, 0.90, 0.76], 2.0,  [0.74, 0.34, 0.15],   [0.20, 0.105, 0.135]),
+  K(7.4,  1.30, 1.2,  0.95, [1.0, 0.90, 0.90],  [0.85, 0.011], [5.0, 0.16], 0.95, 0.6,  [1.08, 0.95, 0.82], 1.8,  [0.48, 0.27, 0.13],   [0.13, 0.085, 0.09]),
+  K(9.2,  1.05, 1.08, 0.92, [1.0, 0.98, 0.98],  [0.58, 0.010], [1.6, 0.22], 0.88, 0.45, [1.05, 1, 0.94],    1.5,  [0.10, 0.08, 0.06],   [0.03, 0.03, 0.03]),
+  K(12.5, 0.95, 1.0,  0.90, [1, 1, 1],          [0.48, 0.009], [0.0, 0.25], 0.84, 0.28, [1.03, 1, 0.95],    1.5,  [0.03, 0.035, 0.04],  [0.03, 0.035, 0.04]),
+  K(16,   1.08, 1.12, 0.92, [1.01, 0.98, 0.95], [0.58, 0.009], [0.4, 0.25], 0.90, 0.55, [1.07, 0.99, 0.88], 1.7,  [0.16, 0.11, 0.06],   [0.05, 0.045, 0.045]),
+  K(17.7, 1.32, 1.3,  0.98, [1.02, 0.90, 0.84], [0.78, 0.010], [1.6, 0.20], 1.0,  1.1,  [1.12, 0.93, 0.70], 2.0,  [0.60, 0.33, 0.12],   [0.16, 0.10, 0.09]),
+  K(18.7, 1.50, 1.35, 1.05, [1.02, 0.80, 0.84], [0.88, 0.011], [2.6, 0.20], 1.0,  1.3,  [1.12, 0.84, 0.62], 2.0,  [0.95, 0.38, 0.12],   [0.25, 0.11, 0.14]),
+  K(19.6, 1.50, 1.2,  1.05, [0.98, 0.80, 1.0],  [0.88, 0.011], [3.0, 0.20], 1.0,  0.9,  [1.05, 0.84, 0.76], 1.8,  [0.62, 0.20, 0.13],   [0.15, 0.065, 0.13]),
+  K(20.7, 1.35, 1.0,  1.05, [0.95, 0.95, 1.1],  [0.82, 0.012], [3.0, 0.20], 1.0,  0.5,  [1, 1, 1],          1.7,  [0.08, 0.035, 0.045], [0.02, 0.015, 0.035]),
+  K(24,   1.00, 1.0,  0.95, [0.92, 1.0, 1.1],   [0.75, 0.012], [3.0, 0.20], 0.95, 0.5,  [1, 1, 1],          1.6),
 ];
 interface WeatherState { cov: number; dens: number; over: number; dark: number; sun: number; fog: number; mist: number; wind: number; rain: number; wet: number; storm: number }
 const WEATHER: Record<Weather, WeatherState> = {
-  clear:  { cov: 0.40, dens: 0.8, over: 0.0,  dark: 1.0,  sun: 1.0,  fog: 1.0, mist: 1.0, wind: 0.35, rain: 0,    wet: 0,   storm: 0 },
+  clear:  { cov: 0.47, dens: 0.8, over: 0.0,  dark: 1.0,  sun: 1.0,  fog: 1.0, mist: 1.0, wind: 0.35, rain: 0,    wet: 0,   storm: 0 },
   cloudy: { cov: 0.62, dens: 1.0, over: 0.35, dark: 0.95, sun: 0.7,  fog: 1.6, mist: 1.0, wind: 0.5,  rain: 0,    wet: 0,   storm: 0 },
   fog:    { cov: 0.55, dens: 0.8, over: 0.85, dark: 0.9,  sun: 0.22, fog: 14,  mist: 2.4, wind: 0.15, rain: 0,    wet: 0.35, storm: 0 },
   rain:   { cov: 0.92, dens: 1.3, over: 0.9,  dark: 0.62, sun: 0.12, fog: 4.2, mist: 1.4, wind: 0.7,  rain: 0.65, wet: 1,   storm: 0 },
@@ -79,8 +84,8 @@ export class Atmosphere {
     const blank = new DataTexture(new Uint8Array([0, 255, 0, 255]), 1, 1); blank.needsUpdate = true;
     this.mShadow = new ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: SHADOW_PASS, uniforms: { tH: { value: this.heightTex }, tStatic: { value: blank }, uDir: { value: new Vector3(0, 1, 0) } }, depthTest: false, depthWrite: false, blending: NoBlending });
     WFX.uWorldMap.value = this.worldMap.texture;
-    const c = () => new Color();
-    this.st = { sunDir: this.sunDir, moonDir: this.moonDir, sunE: c(), moonE: c(), night: c(), tint: c(), sat: 1, haze: 1, overcast: new Vector4(), coverage: 0.4, cloudDensity: 1, stars: 0, sunDisk: c(), moonDisk: c(), ground: c(), flash: 0, cloudSun: c(), cloudDir: new Vector3() };
+    const c = () => new Color(0, 0, 0);
+    this.st = { sunDir: this.sunDir, moonDir: this.moonDir, sunE: c(), moonE: c(), night: c(), tint: c(), sat: 1, haze: 1, overcast: new Vector4(), coverage: 0.4, cloudDensity: 1, stars: 0, sunDisk: c(), moonDisk: c(), ground: c(), glow: c(), glow2: c(), flash: 0, cloudSun: c(), cloudDir: new Vector3() };
     this.info = { sunDir: this.lightDir, sunColor: new Color(), sunVisible: 1, ambient: new Color(), fogDensity: 0, night: 0, rain: 0, interior: false, hour: 9, wind: 0 };
     scene.userData.atmosphere = this.info;
     // world effects only act while this scene is drawn
@@ -102,10 +107,10 @@ export class Atmosphere {
 
   /** Sun or moon elevation and azimuth from the hour. */
   private aim(): void {
-    const h = this.hour, rise = 5.5, set = 19.6;
+    const h = this.hour, rise = 5.4, set = 19.7;
     const arc = (t: number, top: number, a0: number, a1: number, out: Vector3) => {
       // t 0..1 above the horizon, outside of it below
-      const el = Math.sin(Math.PI * clamp(t, -0.35, 1.35)) * top, az = lerp(a0, a1, t);
+      const w = Math.sin(Math.PI * clamp(t, -0.35, 1.35)), el = Math.sign(w) * Math.pow(Math.abs(w), 1.45) * top, az = lerp(a0, a1, t);
       out.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize();
     };
     arc((h - rise) / (set - rise), 0.93, 0.08, Math.PI - 0.02, this.sunDir);
@@ -149,12 +154,12 @@ export class Atmosphere {
     const h = this.hour, w = this.w; let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1].h <= h) i++;
     const A = KEYS[i], B = KEYS[i + 1], t = sat((h - A.h) / (B.h - A.h)), tt = t * t * (3 - 2 * t);
     const k = (f: 'gain' | 'sun' | 'sat' | 'fog' | 'fall' | 'mist' | 'mistFall' | 'fogSky' | 'fogSun' | 'haze') => lerp(A[f], B[f], tt);
-    const k3 = (f: 'tint' | 'sunTint', out: Color) => out.setRGB(lerp(A[f][0], B[f][0], tt), lerp(A[f][1], B[f][1], tt), lerp(A[f][2], B[f][2], tt));
+    const k3 = (f: 'tint' | 'sunTint' | 'glow' | 'glow2', out: Color) => out.setRGB(lerp(A[f][0], B[f][0], tt), lerp(A[f][1], B[f][1], tt), lerp(A[f][2], B[f][2], tt));
     this.lastSun.copy(this.sunDir);
     const el = Math.asin(this.sunDir.y), mel = Math.asin(this.moonDir.y), day = smooth(-0.16, 0.05, el), gain = k('gain');
     this.night = 1 - smooth(-0.13, 0.06, el);
     const s = this.st, E = 7.4 * gain;
-    k3('tint', s.tint); s.sat = k('sat') * (1 - 0.35 * w.over); s.haze = k('haze') * (1 + w.over);
+    k3('tint', s.tint); k3('glow', s.glow).multiplyScalar(1 - w.over); k3('glow2', s.glow2).multiplyScalar(1 - w.over); s.sat = k('sat') * (1 - 0.35 * w.over); s.haze = k('haze') * (1 + w.over);
     s.sunE.setRGB(E, E, E); s.moonE.setRGB(0.045, 0.06, 0.095).multiplyScalar(gain * smooth(-0.05, 0.2, mel) * this.night);
     const n = smooth(0.02, -0.22, el) * gain;
     s.night.setRGB(0.012, 0.020, 0.044).multiplyScalar(n);

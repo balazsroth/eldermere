@@ -1,0 +1,30 @@
+{
+ "glass": {
+  "window_lit": {
+   "albedo": "materials/window_albedo.webp",
+   "normal": "materials/window_normal.webp",
+   "arm": "materials/window_arm.webp",
+   "emissive": "materials/window_emissive.webp",
+   "tile": 1,
+   "note": "village windows with light inside"
+  },
+  "window_dark": {
+   "albedo": "materials/window_albedo.webp",
+   "normal": "materials/window_normal.webp",
+   "arm": "materials/window_arm.webp",
+   "tile": 1,
+   "note": "same glass, never lit"
+  },
+  "gothic_glass": {
+   "albedo": "materials/gothic_glass_albedo.webp",
+   "normal": "materials/gothic_glass_normal.webp",
+   "arm": "materials/gothic_glass_arm.webp",
+   "emissive": "materials/gothic_glass_emissive.webp",
+   "tile": 1
+  }
+ },
+ "banner": {
+  "albedo": "materials/banner_albedo.webp",
+  "note": "512x1024, uv 0..1, alpha tested; Eldermere crest"
+ }
+}

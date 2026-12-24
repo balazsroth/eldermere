@@ -15,7 +15,7 @@ export interface SpawnOpts {
 /** Tools that effect scripts work with. */
 export interface Ctx {
   ps: Particles; rib: Ribbons; dec: Decals; surf: Surfaces; sol: Solids; fl: Flashes; dist: Distortion | null;
-  rand: () => number; /** Particle clock, rebased from time to time. */ now: number; /** Monotonic seconds. */ time: number;
+  /** Camera position. */ cam: Vector3; rand: () => number; /** Particle clock, rebased from time to time. */ now: number; /** Monotonic seconds. */ time: number;
   /** Ground height under a point (the point itself when nothing better is known). */ ground(p: Vector3): number;
   shake(at: Vector3, strength: number): void;
 }
@@ -68,7 +68,7 @@ export const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 export const UP = V(0, 1, 0);
 export const above = (p: Vector3, h: number) => V(p.x, p.y + h, p.z);
 export const LIGHT: Record<RampId, number> = {
-  ember: 0xff8a3c, frost: 0x86cfff, storm: 0xa78bff, holy: 0xffd58a, shadow: 0x9a5cff, nature: 0x9de05a, steel: 0xffdca8, poison: 0xa6e23a, red: 0xff4a30, water: 0x8fd0e8, mono: 0xffffff, arcane: 0x6fa0ff,
+  ember: 0xff9a50, frost: 0x86cfff, storm: 0xa78bff, holy: 0xffd58a, shadow: 0x9a5cff, nature: 0x9de05a, steel: 0xffdca8, poison: 0xa6e23a, red: 0xff4a30, water: 0x8fd0e8, mono: 0xffffff, arcane: 0x6fa0ff,
 };
 /** Fades of a lasting effect: in over `a`, out over `b` after stop or at the end of its duration. Returns 0..1, negative when finished. */
 export function envelope(f: Fx, total: number, a: number, b: number): number {

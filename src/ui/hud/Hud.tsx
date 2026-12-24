@@ -48,7 +48,7 @@ function Rim() {
 
 // ------------------------------------------------------------------ abilities
 /** The cooldown is water: the slot is flooded, then the level falls until the icon is dry. */
-export function AbilitySlot({ a, dy = 0, ult }: { a: UiAbility; dy?: number; ult?: boolean }) {
+export function AbilitySlot({ a, code, dy = 0, ult }: { a: UiAbility; code: string; dy?: number; ult?: boolean }) {
   const cd = a.cooldown > 0.04, f = cd ? Math.min(1, a.cooldown / Math.max(0.1, a.cooldownMax)) : 0, was = useRef(cd), el = useRef<HTMLDivElement>(null);
   useEffect(() => { if (was.current && !cd && a.unlocked) { el.current?.classList.remove('is-back'); void el.current?.offsetWidth; el.current?.classList.add('is-back'); } was.current = cd; }, [cd]);
   return (
@@ -57,7 +57,7 @@ export function AbilitySlot({ a, dy = 0, ult }: { a: UiAbility; dy?: number; ult
         {cd && <i class="flood" style={{ height: `${f * 100}%` }} />}
       </span>
       {cd && <b class="hud-cd num">{fmtShortTime(a.cooldown)}</b>}
-      {!a.unlocked ? <span class="hud-slot-level num">{t(S.level, { n: a.unlockLevel })}</span> : <KeyCap code={a.key} />}
+      {!a.unlocked ? <span class="hud-slot-level num">{t(S.level, { n: a.unlockLevel })}</span> : <KeyCap code={code} />}
       {!a.affordable && a.unlocked && !cd && <span class="hud-slot-poor"><Drop open s={0.9} /></span>}
     </div>
   );
@@ -68,7 +68,7 @@ function Abilities() {
   return (
     <div class="abilities">
       <div class={cx('hud-slot is-potion', potions === 0 && 'is-poor')} style={{ transform: `translateY(${dy(0)}rem)` }} role="img" aria-label={`${t(S.potion)}: ${potions}`}><span class="hud-slot-face"><Icon id="item/potion_health" size={2.2} tone="silver" /></span><b class="hud-count num">{potions}</b><KeyCap code={bound('potion')} /></div>
-      {list.map((a, i) => <AbilitySlot key={i} a={a} dy={dy(i + 1)} ult={i === 4} />)}
+      {list.map((a, i) => <AbilitySlot key={i} a={a} code={bound(`ability${i + 1}`) || a.key} dy={dy(i + 1)} ult={i === 4} />)}
     </div>
   );
 }

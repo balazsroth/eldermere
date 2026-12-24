@@ -7,6 +7,7 @@ import functools
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter1d, zoom, map_coordinates
+import bpy  # makes mathutils importable
 from mathutils.bvhtree import BVHTree
 import mh, races
 from races import BONES

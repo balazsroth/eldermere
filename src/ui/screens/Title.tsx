@@ -17,7 +17,7 @@ export function Title() {
   return (
     <Layer class={cx('title', gone && 'is-gone')} label="Eldermere">
       <div class="title-scrim" />
-      <header class="title-head"><Logo width={44} /><p class="t-lore">{t(S.tagline)}</p></header>
+      <header class="title-head"><Logo width={48} /><p class="t-lore">{t(S.tagline)}</p></header>
       <nav class="title-menu"><ul>
         {last && <Item lead auto text={S.continue} sub={t(S.continueWith, { name: last.name, level: last.level, place: t(last.place) })} onClick={() => { setGone(true); act.play(last.id); }} />}
         <Item lead={!last} auto={!last} text={S.newGame} onClick={() => go('creator')} />

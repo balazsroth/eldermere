@@ -27,6 +27,9 @@ ${COMMON}
 #define PI 3.14159265
 vec3 ramp(float h) { return textureLod(tRamps, vec2(clamp(h, 0.0, 1.0) * 0.996 + 0.002, (vLook.y + 0.5) / 16.0), 0.0).rgb; }
 float fbm(vec2 p) { return texture(tNoise, p).r; }
+vec3 worldAt(vec2 uv) { vec4 w = uInvViewProj * vec4(vec3(uv, texture(tDepth, uv).r) * 2.0 - 1.0, 1.0); return w.xyz / w.w; }
+/** Difference to the nearer of two neighbours, so that silhouettes do not smear the ground normal. */
+vec3 nearer(vec3 a, vec3 p, vec3 b) { vec3 x = p - a, y = b - p; return dot(x, x) < dot(y, y) ? x : y; }
 float band(float d, float w) { return exp(-d * d / (w * w)); }
 void main() {
   vec2 suv = gl_FragCoord.xy / uVfxResolution;
@@ -34,10 +37,13 @@ void main() {
   vec4 w = uInvViewProj * vec4(vec3(suv, d) * 2.0 - 1.0, 1.0); vec3 p = w.xyz / w.w, rel = p - vCenter.xyz;
   float c = cos(vCenter.w), s = sin(vCenter.w);
   vec3 q = vec3(mat2(c, s, -s, c) * rel.xz, rel.y).xzy;           // decal space, metres
-  vec3 n = normalize(cross(dFdx(p), dFdy(p))); float up = abs(n.y);
+  vec2 px = 1.0 / uVfxResolution; vec3 nx = nearer(worldAt(suv - vec2(px.x, 0.0)), p, worldAt(suv + vec2(px.x, 0.0))), ny = nearer(worldAt(suv - vec2(0.0, px.y)), p, worldAt(suv + vec2(0.0, px.y)));
+  float up = abs(normalize(cross(nx, ny)).y);
   vec3 u3 = q / vSize.xyz; if (abs(u3.x) > 1.0 || abs(u3.y) > 1.0 || abs(u3.z) > 1.0) discard;
-  float mask = (1.0 - smoothstep(0.55, 1.0, abs(u3.y))) * smoothstep(0.15, 0.5, up);
+  float mask = (1.0 - smoothstep(0.55, 1.0, abs(u3.y))) * smoothstep(0.42, 0.72, up);
   vec2 u = u3.xz; float r = length(u), R = vSize.x, ang = atan(u.x, u.y);
+  // Paint the ground, not the people on it: only what lies near the plane, with room for slopes away from the centre.
+  float tol = 0.22 + 0.34 * length(q.xz); mask *= 1.0 - smoothstep(tol, tol * 1.25, abs(q.y));
   float kind = vLook.x, t = vLook.z, a = vLook.w * mask, seed = vExtra.w, glow = vExtra.z;
   float heat = 0.0, dark = 0.0, light = 0.0; vec3 body = vec3(0.0);
   vec2 np = q.xz * 0.11 + seed;
@@ -66,7 +72,8 @@ void main() {
     vec2 cell = vec2(mod(vExtra.x, 2.0), floor(vExtra.x * 0.5)); vec2 uv = (cell + clamp(u * 0.5 + 0.5, 0.004, 0.996)) * 0.5;
     vec2 gx = dFdx(u) * 0.25, gy = dFdy(u) * 0.25; if (dot(gx, gx) + dot(gy, gy) > 0.01) { gx = vec2(0.002); gy = vec2(0.002); }
     vec3 g = textureGrad(tGround, uv, gx, gy).rgb; float open = smoothstep(0.0, 0.25, t * 1.3 - r);
-    dark = clamp(g.g * 0.95 + g.b * 0.28, 0.0, 1.0) * open * a; heat = (g.g * 0.75 + g.b * 0.38) * open * glow;
+    float vein = g.g * g.g, breath = 0.55 + 0.75 * fbm(np * 3.0 + uClock * 0.03);
+    dark = clamp(g.g * 0.95 + g.b * 0.28, 0.0, 1.0) * open * a; heat = (vein * 0.62 + g.b * 0.2) * breath * open * (1.0 - 0.8 * smoothstep(0.05, 0.9, r)) * min(glow, 1.0);
   } else if (kind < 6.5 || kind > 10.5) {                          // enemy telegraphs; t = progress, a, b = shape
     float sd, fill;                                               // sd: metres to the border, negative inside; fill: 0..1 of the danger front
     if (kind > 10.5) { float mid = (1.0 + vExtra.x) * 0.5; sd = (abs(r - mid) - (1.0 - vExtra.x) * 0.5) * R; fill = (r - vExtra.x) / (1.0 - vExtra.x); }
@@ -79,7 +86,7 @@ void main() {
     float st = (q.x + q.z) * 1.6; float hatch = smoothstep(0.42, 0.5, abs(fract(st - uClock * 0.35) - 0.5)) ;
     float urgency = smoothstep(0.72, 1.0, t); float flick = 1.0 + urgency * 0.6 * sin(uClock * 38.0);
     float n2 = 0.7 + 0.6 * fbm(np * 2.0 + uClock * 0.06);
-    heat = (line * 0.72 + skirt * 0.36 + inside * 0.2 * n2 + front * inside * (0.13 + 0.05 * hatch) * n2 + lead * 0.42) * flick;
+    heat = (line * 0.72 + skirt * 0.36 + inside * 0.15 * n2 + front * inside * (0.12 + 0.05 * hatch) * n2 + lead * 0.42) * flick;
     body = vTint.rgb * vec3(0.42, 0.03, 0.02); dark = (inside * 0.3 + front * inside * 0.24) * a;
   } else if (kind < 7.5) {                                        // pressure wave; a = width
     float m = fbm(np * 2.4) - 0.5, x = r - t + m * 0.06; float k = band(x, vExtra.x) + 0.35 * smoothstep(-0.35, 0.0, x) * step(x, 0.0);
@@ -87,7 +94,7 @@ void main() {
   } else if (kind < 8.5) {                                        // living pool: poison, void
     float an = ang + r * 2.2 - uClock * vExtra.y; vec2 sw = vec2(cos(an), sin(an)) * r;
     float m = fbm(sw * R * 0.12 + seed) * 0.55 + texture(tNoise, sw * R * 0.3 - uClock * 0.05).g * 0.45;
-    float k = smoothstep(0.0, 0.3, t - r - (m - 0.5) * 0.4), rim = band(t - r - (m - 0.5) * 0.4 - 0.06, 0.06);
+    float k = smoothstep(0.0, 0.3, t - r - (m - 0.5) * 0.4) * (1.0 - smoothstep(0.72, 0.98, r)), rim = band(t - r - (m - 0.5) * 0.4 - 0.06, 0.06) * (1.0 - smoothstep(0.8, 1.0, r));
     dark = k * vExtra.x * a; body = ramp(0.26) * 0.25 * (uAmbient + uSunColor * 0.4); heat = (k * smoothstep(0.45, 0.95, m) * 0.55 + rim * 0.42 + k * 0.12) * glow;
   } else if (kind < 9.5) { heat = 0.0; light = pow(max(1.0 - r, 0.0), 2.0); }
   else {                                                          // rings on water
@@ -129,6 +136,7 @@ export class Decals {
     if (this.list.length >= MAX) this.list.shift()!.live = false;
     this.list.push(d); return d;
   }
+  clear(): void { this.list.length = 0; }
   remove(d: Decal): void { d.live = false; }
   update(): boolean {
     this.list = this.list.filter((d) => d.live);

@@ -37,6 +37,9 @@ export const ZONES: Record<string, ZoneDef> = Object.fromEntries([
   Z({ id: 'arrowRain', radius: 5.4, dur: 4.4, delay: 0.4, tick: 0.4, coef: 0.34, element: 'physical', poise: 8, vfx: 'arrowRain', status: [{ id: 'slow', dur: 0.8 }] }),
   Z({ id: 'sanctuary', radius: 5.5, dur: 8, tick: 1, heal: 0.035, element: 'holy', poise: 0, vfx: 'sanctuary', loop: 'sanctuary_loop', allyStatus: [{ id: 'sanctuary', dur: 1.3 }] }),
   Z({ id: 'voidRift', radius: 5.8, dur: 5, tick: 0.5, coef: 0.3, element: 'shadow', pull: 5, vfx: 'voidRift', loop: 'void_rift_loop', status: [{ id: 'weak', dur: 2 }] }),
+  Z({ id: 'bellRing', radius: 8, dur: 0.3, tick: 0.25, once: true, coef: 0.9, element: 'holy', poise: 40, knock: 3, vfx: 'bossWave' }),
+  Z({ id: 'promiseWave', radius: 6, dur: 0.3, tick: 0.25, once: true, coef: 0.6, element: 'physical', poise: 60, knock: 3, vfx: 'shieldWave' }),
+  Z({ id: 'purgeEcho', radius: 6.5, dur: 1.2, delay: 1, tick: 1, once: true, coef: 0.7, element: 'holy', poise: 26, vfx: 'holyLight', status: [{ id: 'fear', dur: 3 }] }),
   // hostile areas
   Z({ id: 'web', radius: 2.4, dur: 9, tick: 0.4, hostile: true, vfx: 'poison', color: 0xdedede, element: 'nature', status: [{ id: 'slow', dur: 0.7 }] }),
   Z({ id: 'venomPool', radius: 2.4, dur: 6, delay: 0.3, tick: 0.7, coef: 0.28, hostile: true, vfx: 'poison', element: 'nature', status: [{ id: 'poison', dur: 4, power: 0.08 }] }),

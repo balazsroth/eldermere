@@ -167,7 +167,7 @@ export class Trail {
       }
       s.push(P(n - 1, 0), P(n - 1, 1), P(n - 1, 2)); pts = s; n = s.length / 3;
     }
-    r.strip(pts, n, this.style, alpha, 1, this.seed, this.len);
+    r.strip(pts, n, this.style, alpha, 1, this.seed, this.len, this.style.kind === 'fire' ? 0.12 : this.style.kind === 'thread' ? 0.05 : 0);
     return true;
   }
 }

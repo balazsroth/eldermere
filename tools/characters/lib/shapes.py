@@ -1,6 +1,7 @@
 """Parametric grids for accessories, boots, hats and armour pieces (all (rows, cols, 3) in metres)."""
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, gaussian_filter
+import bpy  # makes mathutils importable
 from mathutils.bvhtree import BVHTree
 import garment as G
 from garment import ray_out, circ, spline, frames, hull_radius, grid_normals, B

@@ -3,7 +3,7 @@ Conifers are generated around card sprays baked from scanned branches; broadleaf
 branch skeleton and replace the leaves with clump cards placed on the scanned leaf clusters."""
 import sys, os, json
 import numpy as np
-S, OUT, WHAT = sys.argv[1] + '/', sys.argv[2] + '/', sys.argv[3:]
+S, OUT, WHAT = sys.argv[1] + '/', (sys.argv + ['x'])[2] + '/', sys.argv[3:]
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), S + 'py']
 import glb
 TAU = 2 * np.pi
@@ -190,6 +190,23 @@ def broadleaf(name, src, scale, spec, seed, rects, leaves=True, cut=None, yaw=0.
         out.append(dict(name=f'{name}_LOD{lod}', prims=pr)); print(name, 'LOD', lod, 'trunk', trunk.tris(), 'br', br.tris(), 'fol', fol.tris(), 'H', round(float(H), 1), flush=True)
     return out
 
+def bush(name, seed, R, Hh, rects, n=(46, 18, 7)):
+    out = []
+    for lod in range(3):
+        rng = np.random.default_rng(seed); st, fol = Acc(), Acc(); blobs = [np.array([rng.uniform(-.45, .45) * R, rng.uniform(.4, .62) * Hh, rng.uniform(-.45, .45) * R]) for _ in range(4)]; c0 = np.array([0, .2 * Hh, 0])
+        for j in range([7, 3, 0][lod]):
+            a = rng.uniform(0, TAU); s = np.linspace(0, 1, 4); e = np.array([np.cos(a) * R * .55, Hh * .75, np.sin(a) * R * .55]); tube(st, e * s[:, None] ** [1.4, .8, 1.4] - [0, .05, 0], .022 * (1 - .7 * s), 5 - lod, 1, .5, Hh, None, np.full(4, .7), s * .3)
+        for j in range(n[lod]):
+            q = rng.random(10); a = j * 2.399 + q[0]; el = np.arcsin(((j + .5) / n[lod]) * 1.12 - .12); rr = 1 - .25 * q[1]; g = np.array([np.cos(a) * np.cos(el), np.sin(el), np.sin(a) * np.cos(el)]); pc = c0 + g * [R * .74 * rr, Hh * .62 * rr, R * .74 * rr]; pc[1] = max(pc[1], .16 * Hh)
+            size = R * (.95 if lod == 0 else 1.25 if lod == 1 else 1.75) * (.8 + .4 * q[2]); b = min(blobs, key=lambda b: np.linalg.norm(pc - b)); rect = rects[str(int(q[3] * 4) % 4)]['uv']
+            for c2 in range([2, 2, 1][lod]):
+                z = nrm(g + (q[4:7] - .5) * .7) if c2 == 0 else nrm(np.cross(g, [0, 1, .01]) + g * .25); u_ = nrm(np.array([0, 1, 0]) - z * z[1]); x_ = np.cross(u_, z); g2 = 2 if c2 == 0 and lod < 2 else 1; t = np.linspace(-1, 1, g2 + 1); yy, xx = np.meshgrid(-t, t, indexing='ij'); xx, yy = xx.ravel(), yy.ravel()
+                P = pc + (x_ * xx[:, None] + u_ * yy[:, None]) * size * .5 - z * ((xx ** 2 + yy ** 2) * .16 * size * (g2 == 2))[:, None]; P[:, 1] = np.maximum(P[:, 1], -.02); N = nrm(nrm(P - c0) + nrm(P - b) * .5 + [0, .3, 0])
+                U = np.stack([rect[0] + (rect[2] - rect[0]) * (xx * (1 if q[7] < .5 else -1) * .5 + .5), rect[1] + (rect[3] - rect[1]) * (.5 - yy * .5)], -1); h = np.clip(P[:, 1] / Hh, 0, 1); av = np.clip(.34 + .5 * h + .18 * np.linalg.norm(P - b, axis=1) / R, .3, 1)
+                fol.add(P, N, U, np.stack([h ** 1.4 * .6, .3 + .7 * np.sqrt(xx ** 2 + yy ** 2) / 1.42], -1), av[:, None] * (1 + (q[8] - .5) * np.array([.12, .06, .1])), grid_idx(g2, g2)[:, ::-1])
+        out.append(dict(name=f'{name}_LOD{lod}', prims=([st.prim(f'{SP}_branch')] if st.i else []) + [fol.prim(f'{SP}_foliage')])); print(name, lod, st.tris() + fol.tris())
+    return out
+
 def foliage_mat(sp): return dict(alb=S + f'web/{sp}_albedo.webp', nor=S + f'web/{sp}_normal.webp', nscale=.7, rough=.78, alpha='MASK', cutoff=.42, double=True)
 def wood_mat(sp, part): return dict(alb=S + f'web/{sp}_{part}_albedo.webp', nor=S + f'web/{sp}_{part}_normal.webp', rough=.92)
 if __name__ == '__main__':
@@ -210,6 +227,8 @@ if __name__ == '__main__':
             if SP == 'oak3': R = json.load(open(S + 'atlas/oak.json')); N = broadleaf('oak_c', 'island_tree_03', 2.6, I(3), 6, R, cut=(.06, .6), sink=.02)
             if SP == 'dead1': N = broadleaf('dead_a', 'island_tree_01', 2.7, I(1), 1, None, leaves=False, cut=(.12, .5), sink=.03, nbr=(5200, 1500, 350), ntr=(2800, 900, 240))
             if SP == 'dead3': N = broadleaf('dead_b', 'island_tree_03', 2.8, I(3), 1, None, leaves=False, cut=(.06, .6), sink=.02, nbr=(4800, 1400, 350), ntr=(2800, 900, 240))
+            if SP == 'elm': N += bush('bush_a', 3, 1.25, 1.7, R) + bush('bush_b', 4, .85, 1.05, R)
+            if SP == 'oak': N += bush('bush_c', 6, 1.6, 2.4, R)
             F = 'oak' if SP.startswith('oak') else SP
             M = {f'{SP}_trunk': wood_mat(SP, 'trunk'), f'{SP}_branch': wood_mat(F, 'branch')}
             if R: M[f'{SP}_foliage'] = foliage_mat(F)

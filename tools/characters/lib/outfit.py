@@ -6,6 +6,7 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from PIL import Image
 import garment as G, texkit, races, mh
 from texkit import Canvas
+import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 

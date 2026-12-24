@@ -65,7 +65,7 @@ void main() {
 	gl_FragColor = vec4( L2 / ( 1.0 - F ), 1.0 );
 }`;
 const SKYLUT = ATMO + /* glsl */ `varying vec2 vUv; uniform sampler2D tTrans, tMulti;
-uniform vec3 uSunDir, uMoonDir, uSunE, uMoonE, uNightSky, uTint; uniform vec4 uOvercast; uniform float uSat;
+uniform vec3 uSunDir, uMoonDir, uSunE, uMoonE, uNightSky, uTint; uniform vec4 uOvercast; uniform vec3 uGlow, uGlow2; uniform float uSat;
 vec3 trans( float r, float mu ) { return texture2D( tTrans, transUv( r, mu ) ).rgb; }
 vec3 scatter( vec3 d, vec3 s, float gm ) {
 	vec3 o = vec3( 0.0, Rg + 0.2, 0.0 );
@@ -92,6 +92,9 @@ void main() {
 	L += uNightSky * ( 0.45 + 0.8 * exp( - el * 4.0 ) );
 	float l = dot( L, vec3( 0.2126, 0.7152, 0.0722 ) );
 	L = max( vec3( 0.0 ), mix( vec3( l ), L, uSat ) ) * uTint;
+	// art-directed twilight: a warm band on the sun side, a pink belt opposite
+	{ vec2 az2 = normalize( d.xz + 1e-5 ); vec2 sz = normalize( uSunDir.xz + 1e-5 ); float side = dot( az2, sz ) * 0.5 + 0.5;
+	L += uGlow * exp( - el * 5.2 ) * ( 0.10 + 0.90 * pow( side, 3.0 ) ) + uGlow2 * exp( - pow( ( el - 0.10 ) * 4.2, 2.0 ) ) * ( 0.35 + 0.65 * ( 1.0 - side ) ); }
 	// overcast: even grey dome, a little brighter overhead
 	L = mix( L, uOvercast.rgb * ( 0.72 + 0.5 * sin( el ) ), uOvercast.a );
 	gl_FragColor = vec4( L, 1.0 );
@@ -116,17 +119,26 @@ void main() { vec3 p = vec3( vUv, uZ );
 const CLOUD = /* glsl */ `precision highp sampler3D; varying vec2 vUv;
 uniform sampler3D tN3; uniform sampler2D uSkyLut, uNoiseTex; uniform vec3 uSunDir, uSunCol, uAmbTop, uAmbBot; uniform vec4 uCloudSh; uniform float uTime, uDens; uniform vec2 uWind;
 vec2 skyUv( vec3 d ) { float el = asin( clamp( d.y, -1.0, 1.0 ) ) * 0.6366197723675814; return vec2( atan( d.z, d.x ) * 0.15915494309189535 + 0.5, 0.5 + 0.5 * sign( el ) * sqrt( abs( el ) ) ); }
-const float R0 = 90000.0; const float H0 = 700.0; const float H1 = 1900.0;
+const float R0 = 90000.0; const float H0 = 800.0; const float H1 = 2300.0;
+float remap01( float v, float lo ) { return clamp( ( v - lo ) / max( 1.0 - lo, 1e-3 ), 0.0, 1.0 ); }
 float density( vec3 p, float h, bool fine ) {
-	vec2 q = p.xz * 0.00016 + uCloudSh.xy;
-	float c = texture2D( uNoiseTex, q ).b * 0.72 + texture2D( uNoiseTex, q * 0.31 + 0.2 ).r * 0.28;
-	float cov = smoothstep( 1.0 - uCloudSh.z, 1.3 - uCloudSh.z, c + 0.12 );
-	float g = smoothstep( 0.0, 0.12, h ) * smoothstep( 1.0, 0.35, h );
-	vec3 s = ( p + vec3( uWind.x, 0.0, uWind.y ) * uTime ) * 0.00034;
-	float n = texture( tN3, s ).r;
-	float d = clamp( ( n * mix( 0.72, 1.0, g ) * smoothstep( 0.0, 0.3, g ) - ( 0.86 - cov * 0.40 ) ) * 3.4, 0.0, 1.0 );
-	if ( fine && d > 0.0 ) { vec4 e4 = texture( tN3, s * 4.7 + 0.1 ); float e = e4.g * 0.6 + e4.b * 0.4; d = clamp( d - ( 1.0 - e ) * 0.75 * ( 1.0 - d * 0.8 ), 0.0, 1.0 ); }
-	return d * d * ( 3.0 - 2.0 * d );
+	vec2 q = p.xz * 0.000105 + uCloudSh.xy;
+	float w = texture2D( uNoiseTex, q ).r * 0.6 + texture2D( uNoiseTex, q * 2.7 + 0.4 ).r * 0.4;
+	float c = clamp( ( w - 0.68 + uCloudSh.z * 0.62 ) * 2.5, 0.0, 1.0 );
+	if ( c < 0.01 ) return 0.0;
+	// tall where the cover is thick, thin and flat at its edge
+	float hh = h / mix( 0.22, 1.0, c * c );
+	float g = smoothstep( 0.0, 0.10, hh ) * ( 1.0 - smoothstep( 0.25, 1.0, hh ) );
+	vec3 s = ( p + vec3( uWind.x, 0.0, uWind.y ) * uTime + vec3( h * 260.0, 0.0, h * 120.0 ) ) * 0.00031;
+	vec4 n = texture( tN3, s );
+	float shape = remap01( n.r, 0.30 ) * 0.72 + n.b * 0.28;
+	float d = clamp( ( shape * ( 0.6 + 0.4 * g ) - mix( 0.82, 0.24, c ) ) * 2.6, 0.0, 1.0 ) * g;
+	if ( fine && d > 0.0 ) {
+		vec4 e4 = texture( tN3, s * 3.3 + vec3( 0.1, h * 0.4, 0.3 ) ), e5 = texture( tN3, s * 8.7 + 0.6 );
+		float e = e4.g * 0.55 + e5.g * 0.30 + e4.r * 0.15; e = mix( 1.0 - e, e, clamp( hh * 5.0, 0.0, 1.0 ) );
+		d = clamp( d - ( 1.0 - e ) * 0.62 * ( 1.0 - 0.7 * clamp( d, 0.0, 1.0 ) ), 0.0, 1.0 );
+	}
+	return clamp( d, 0.0, 1.0 );
 }
 float shell( vec3 d, float h ) { float R = R0 + h, b = R0 * d.y; return - b + sqrt( b * b + R * R - R0 * R0 ); }
 float hg( float c, float g ) { return 0.0795775 * ( 1.0 - g * g ) / pow( 1.0 + g * g - 2.0 * g * c, 1.5 ); }
@@ -134,7 +146,7 @@ void main() {
 	vec2 p2 = vUv * 2.0 - 1.0; float r2 = dot( p2, p2 );
 	if ( r2 > 1.08 ) { gl_FragColor = vec4( 0.0, 0.0, 0.0, 1.0 ); return; }
 	vec3 dir = normalize( vec3( 2.0 * p2.x, max( 0.004, 1.0 - r2 ), 2.0 * p2.y ) );
-	float t0 = shell( dir, H0 ), t1 = shell( dir, H1 ); t1 = min( t1, t0 + 9000.0 );
+	float t0 = shell( dir, H0 ), t1 = shell( dir, H1 ); t1 = min( t1, t0 + 14000.0 );
 	float dt = ( t1 - t0 ) / float( STEPS );
 	float j = 0.5 + 0.7 * ( texelFetch( uNoiseTex, ivec2( gl_FragCoord.xy ) & 255, 0 ).a - 0.5 );
 	float mu = dot( dir, uSunDir ); float ph = mix( hg( mu, 0.72 ), hg( mu, -0.18 ), 0.45 ) + 0.018;
@@ -229,7 +241,7 @@ const pass = (fragmentShader: string, uniforms: Record<string, { value: unknown 
 
 export interface SkyState {
   sunDir: Vector3; moonDir: Vector3; sunE: Color; moonE: Color; night: Color; tint: Color; sat: number; haze: number;
-  overcast: Vector4; coverage: number; cloudDensity: number; stars: number; sunDisk: Color; moonDisk: Color; ground: Color; flash: number;
+  overcast: Vector4; coverage: number; cloudDensity: number; stars: number; sunDisk: Color; moonDisk: Color; ground: Color; flash: number; glow: Color; glow2: Color;
   /** light that reaches the clouds */ cloudSun: Color; cloudDir: Vector3;
 }
 
@@ -253,7 +265,7 @@ export class Sky {
     this.mMulti = pass(MULTI, { uHaze: this.uHaze, tTrans: T });
     const v = () => ({ value: new Vector3(0, 1, 0) }), c = () => ({ value: new Color() });
     const sun = v(), moon = v();
-    this.mSky = pass(SKYLUT, { uHaze: this.uHaze, tTrans: T, tMulti: M, uSunDir: sun, uMoonDir: moon, uSunE: c(), uMoonE: c(), uNightSky: c(), uTint: c(), uSat: { value: 1 }, uOvercast: { value: new Vector4() } });
+    this.mSky = pass(SKYLUT, { uHaze: this.uHaze, tTrans: T, tMulti: M, uSunDir: sun, uMoonDir: moon, uSunE: c(), uMoonE: c(), uNightSky: c(), uTint: c(), uSat: { value: 1 }, uGlow: c(), uGlow2: c(), uOvercast: { value: new Vector4() } });
     this.lut.texture.minFilter = LinearFilter;
     WFX.uSkyLut.value = this.lut.texture;
     this.clouds = rt(opts.cloudSize, opts.cloudSize);
@@ -284,7 +296,7 @@ export class Sky {
   set(s: SkyState): void {
     if (Math.abs(this.haze - s.haze) > 0.05) { this.haze = this.uHaze.value = s.haze; runPass(this.r, this.mTrans, this.trans); runPass(this.r, this.mMulti, this.multi); }
     const u = this.mSky.uniforms, d = this.mDome.uniforms, c = this.mCloud.uniforms;
-    u.uSunDir.value.copy(s.sunDir); u.uMoonDir.value.copy(s.moonDir); u.uSunE.value.copy(s.sunE); u.uMoonE.value.copy(s.moonE); u.uNightSky.value.copy(s.night); u.uTint.value.copy(s.tint); u.uSat.value = s.sat; u.uOvercast.value.copy(s.overcast);
+    u.uSunDir.value.copy(s.sunDir); u.uMoonDir.value.copy(s.moonDir); u.uSunE.value.copy(s.sunE); u.uMoonE.value.copy(s.moonE); u.uNightSky.value.copy(s.night); u.uTint.value.copy(s.tint); u.uSat.value = s.sat; u.uOvercast.value.copy(s.overcast); u.uGlow.value.copy(s.glow); u.uGlow2.value.copy(s.glow2);
     d.uSunDisk.value.copy(s.sunDisk); d.uMoonDisk.value.copy(s.moonDisk); d.uStars.value = s.stars; d.uGround.value.copy(s.ground);
     c.uSunDir.value.copy(s.cloudDir); c.uSunCol.value.copy(s.cloudSun); c.uDens.value = s.cloudDensity;
     runPass(this.r, this.mSky, this.lut);

@@ -29,6 +29,61 @@ def save_alpha(a, name, q=90):
     a8 = (np.clip(a, 0, 1) * 255).astype('uint8'); rgba = np.dstack([np.full_like(a8, 255)] * 3 + [a8])
     Image.fromarray(rgba, 'RGBA').save(f'{OUT}/{name}.webp', quality=q, alpha_quality=88, method=6)
 
+def doll(H=1500):
+    """The cloaked traveller behind the equipment slots: no race, no class, no face."""
+    ss = 2; h = H * ss; w = int(h * .56); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32) / h
+    x = xx - .28; y = yy
+    def curve(pts, t): a = np.array(pts, np.float32); return np.interp(t, a[:, 0], a[:, 1]).astype(np.float32)
+    sm = lambda a, s: gaussian_filter(a, s * ss)
+    prof = lambda pts: gaussian_filter(curve(pts, y[:, 0]), (7 * ss,))[:, None]
+    tone = np.zeros((h, w), np.float32); mask = np.zeros((h, w), bool); z = np.zeros((h, w), np.float32)
+    L = np.array([-.55, -.42, .72]); L /= np.linalg.norm(L)
+    def lay(m, zz, gain=1.0, base=.10):                                # one solid over the last: lit by its own relief
+        nonlocal tone, mask, z
+        gy, gx = np.gradient(sm(zz, 1.4)); n = np.dstack([-gx * h, -gy * h, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+        d = np.clip(n @ L, 0, 1); t = base + gain * (.72 * d ** 1.25 + .3 * np.clip(n @ (L + [0, 0, 1]) / 1.72, 0, 1) ** 22)
+        edge = sm(m.astype(np.float32), 5)                             # contact shadow on whatever lies behind
+        tone = np.where(m, t, tone * (1 - .75 * edge)); z = np.where(m, zz, z); mask |= m
+    def tube(cx, r, m=None, flat=.8): q = (x - cx) / np.maximum(r, 1e-4); inn = np.abs(q) < 1; return (inn if m is None else inn & m), flat * r * np.sqrt(np.clip(1 - q * q, 0, 1))
+    # back of the cloak
+    r = prof([(0, .1), (.25, .12), (.5, .165), (.93, .205), (1, .21)]); hem = .948 + .008 * np.sin(x * 60); m, zz = tube(0, r, (y > .22) & (y < hem)); lay(m, zz * .3, .32, .05)
+    # legs and boots
+    for sx in (-1, 1):
+        cx = sx * prof([(.5, .036), (.75, .042), (1, .05)]); r = prof([(.5, .043), (.62, .038), (.72, .029), (.76, .033), (.86, .03), (.93, .024), (1, .024)])
+        m, zz = tube(cx, r, (y > .52) & (y < .955)); lay(m, zz + .004 * np.sin(y * 210 + x * 50) * (y > .76) * (y < .80), .55, .06)
+        fx = (x - sx * .058) / .036; fy = (y - .957) / .021; e = fx ** 2 + fy ** 2; lay((e < 1) & (y < .974), .03 * np.sqrt(np.clip(1 - e, 0, 1)), .85)
+    # tunic with a belt
+    r = prof([(.2, .085), (.3, .088), (.43, .07), (.47, .07), (.55, .085), (.66, .102), (1, .11)]); hemt = .665 + .006 * np.cos(x * 90)
+    m, zz = tube(0, r, (y > .2) & (y < hemt)); k = smooth(.46, .62, y); lay(m, zz + .0065 * k * np.sin(x * 210 + 2 * np.sin(y * 14)) + .003 * (1 - k) * np.sin((y * 95 + np.abs(x) * 60)), .78)
+    m, zz = tube(0, prof([(0, .075), (.5, .076), (1, .076)]), (y > .438) & (y < .462)); lay(m, zz + .008, 1.0, .16)
+    q = np.maximum(np.abs(x) / .017, np.abs(y - .45) / .0155); lay(q < 1, .075 + .014 * smooth(1, .75, q) - .02 * (q < .5), 1.1, .2)
+    # cloak front: two falls of cloth from the clasp, opening towards the ground
+    r = prof([(.17, .055), (.205, .098), (.235, .134), (.29, .152), (.4, .163), (.6, .186), (.93, .222), (1, .228)]); gap = prof([(.2, .0), (.24, .006), (.34, .03), (.5, .062), (.7, .088), (.95, .118), (1, .12)])
+    hem = .945 + .011 * np.sin(x * 48 + 1) + .02 * (np.abs(x) - .12); f = (np.abs(x) - gap) / np.maximum(r - gap, 1e-3)
+    deep = smooth(.24, .6, y); folds = .0125 * deep * np.sin(f * 17 + 1.6 * np.sin(y * 5.2) + 1.1 * np.sign(x)) + .005 * deep * np.sin(f * 37 + 4 * y)
+    roll = .012 * np.exp(-(f / .06) ** 2)                              # rolled edge of the cloth
+    m, zz = tube(0, r, (np.abs(x) > gap) & (y > .17) & (y < hem)); lay(m, zz * .95 + folds + roll + .02, .92)
+    # mantle over the shoulders
+    r = prof([(.15, .05), (.185, .088), (.215, .127), (.25, .147), (.31, .158), (1, .16)]); hem = .302 - .45 * x ** 2 * 4 + .006 * np.sin(x * 95)
+    m, zz = tube(0, r, (y > .152) & (y < hem)); lay(m, zz + .04 + .0045 * smooth(.2, .3, y) * np.sin(np.arcsin(np.clip(x / r, -1, 1)) * 17), .95, .12)
+    # hood: a peaked shell falling onto the shoulders, and the dark inside
+    r = prof([(0, 0), (.014, .004), (.03, .026), (.055, .046), (.09, .061), (.13, .066), (.165, .073), (.19, .09), (.21, .105), (1, .11)]); hem = .205 - 1.5 * x ** 2 + .003 * np.sin(x * 120)
+    m, zz = tube(.004 * smooth(.06, .0, y), r, (y > .012) & (y < hem), 1.0); fold = .0035 * np.sin(np.sqrt((x / .9) ** 2 + (y - .2) ** 2) * 230) * smooth(.02, .06, np.abs(x)) + .003 * smooth(.15, .2, y) * np.sin(x * 150)
+    lay(m, zz + .05 + fold, .88, .10)
+    ro = prof([(0, .0), (.045, .0), (.06, .016), (.085, .034), (.115, .041), (.145, .036), (.17, .02), (.182, .0), (1, 0)]); o = np.abs(x) / np.maximum(ro, 1e-4); inside = (o < 1) & (ro > 1e-3)
+    d = sm(inside.astype(np.float32), 3); lip = np.clip(4 * d * (1 - d), 0, 1) * ~inside; tone = np.maximum(np.where(inside, 0, tone), lip * np.clip(.62 - 4 * x, .2, .95))
+    # bell clasp
+    q = np.hypot(x, y - .213) / .0155; m = q < 1; tone = np.where(m, .25 + .7 * np.sqrt(np.clip(1 - q * q, 0, 1)) * np.clip(.7 - 22 * x - 22 * (y - .213), .15, 1), tone); mask |= m
+    tone *= .92 + .16 * noise(h, w, 40 * ss, 3, 11)
+    phase = (y + .34 * z) * 178; tone = np.where(tone > 0, np.clip(tone, .05, 1) ** 1.18 * .93, 0); ink = lines(phase, tone, minw=.02) * mask
+    ph2 = (y * .55 - x + .3 * z) * 150; ink = np.maximum(ink, lines(ph2, np.full_like(tone, .2)) * mask * smooth(.30, .14, tone) * smooth(.035, .08, tone) * .7)
+    a = sm(mask.astype(np.float32), .6); rim = np.clip(np.hypot(*np.gradient(a)) * 3.2, 0, 1); ink = np.maximum(ink, rim * .55 * ~inside)
+    gy = np.arange(12); ground = np.zeros_like(ink)
+    for i in gy: yy0 = .966 + i * .0034; half = .25 * (1 - (i / 12) ** 1.5); ground = np.maximum(ground, smooth(.0011, .0004, np.abs(y - yy0 - .0012 * np.sin(x * 70 + i))) * smooth(half, half * .3, np.abs(x)) * .6)
+    ink = np.where(mask & (y < .972), ink, np.maximum(ink * (y < .98), ground))
+    im = np.asarray(Image.fromarray((np.clip(ink, 0, 1) * 255).astype('uint8')).resize((w // ss, H), Image.LANCZOS)) / 255.
+    save_alpha(im, 'doll')
+
 def bell(S=1200):
     """A cast bell as a surface of revolution, lit from the upper left."""
     ss = 2; N = S * ss; yy, xx = np.mgrid[0:N, 0:N].astype(np.float32) / N
@@ -146,5 +201,5 @@ def slate(S=768):
     t = np.clip(.5 + v * .55 + g, 0, 1)[..., None]; img = np.array([9, 18, 20]) * (1 - t) + np.array([20, 35, 37]) * t
     Image.fromarray(img.astype('uint8')).save(f'{OUT}/slate.webp', quality=82, method=6)
 if __name__ == '__main__':
-    todo = sys.argv[2:] or ['bell', 'mere', 'paper', 'slate']
+    todo = sys.argv[2:] or ['bell', 'mere', 'paper', 'slate', 'doll']
     for n in todo: globals()[n](); print(n, flush=True)

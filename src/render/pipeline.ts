@@ -268,7 +268,7 @@ export class Pipeline {
     this.lastCamera = camera;
 
     // ---- effects
-    const vfx = this.vfxActive && on.vfx;
+    const vfx = this.vfxActive && on.vfx && scene === this.mainScene;
     if (vfx) {
       r.setRenderTarget(this.vfxRT);
       r.setClearColor(0x000000, 0);
@@ -351,7 +351,7 @@ export class Pipeline {
     c.u.tScene.value = hdr.texture; c.u.tVfx.value = this.vfxRT.texture; c.u.tDistort.value = this.distortRT.texture;
     c.u.tBloom.value = bloom ? this.up[0].texture : this.black; c.u.tExposure.value = this.exposure[1].texture;
     c.u.uVfxTexel.value.set(1 / this.vfxRT.width, 1 / this.vfxRT.height);
-    c.u.uExposure.value = ev; c.u.uBloom.value = 0.42 * g.bloom; c.u.uRays.value = rays * 0.9;
+    c.u.uExposure.value = ev; c.u.uBloom.value = 0.42 * g.bloom; c.u.uRays.value = rays * 0.42;
     c.u.uContrast.value = g.contrast; c.u.uSaturation.value = g.saturation; c.u.uVignette.value = g.vignette;
     c.u.uHealth.value = f.health; c.u.uAspect.value = this.width / this.height;
     c.u.uFade.value = f.fade; c.u.uFadeColor.value.copy(f.fadeColor);

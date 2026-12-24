@@ -46,7 +46,7 @@ void main() {
   float flow = texture(tNoise, n.xy * 0.35 + uClock * 0.06).r;
   float cell = smoothstep(0.07, 0.0, h.x), lit = smoothstep(0.55, 0.95, nz + 0.25 * sin(uClock * 1.7 + nz * 30.0));
   float hit = band(acos(clamp(dot(n, uQ.xyz), -1.0, 1.0)) - uQ.w * 2.4, 0.22) * step(0.001, uQ.w) * (1.0 - uQ.w);
-  float grow = smoothstep(0.0, 0.18, t * 1.25 - (0.5 - n.y * 0.5)), front = band(t * 1.25 - (0.5 - n.y * 0.5) - 0.06, 0.07);
+  float grow = smoothstep(0.0, 0.18, t * 1.25 - (0.5 + n.y * 0.5)), front = band(t * 1.25 - (0.5 + n.y * 0.5) - 0.06, 0.07);
   heat = (pow(fr, 3.2) * 0.62 + cell * (0.10 + 0.34 * pow(fr, 1.5) + hit * 0.7) + lit * 0.10 * (0.4 + flow) + hit * 0.45) * grow + front * 0.7 * step(t, 0.99);
   heat += band(gap, 0.09) * 0.32 * grow; cover = (0.05 + 0.18 * pow(fr, 2.0)) * grow; body = ramp(0.3) * 0.5;
 #elif KIND == 1
@@ -69,7 +69,7 @@ void main() {
   float n1 = texture(tNoise, vec2(x * 0.45 + seed, y * 0.75)).g, n2 = texture(tNoise, vec2(x * 0.9 - t * 0.7, y * 1.8 + seed)).r;
   float ends = smoothstep(0.0, 0.16, x) * smoothstep(1.0, 0.84, x); float thin = mix(0.72, 0.1, ends);
   float e = smoothstep(thin, 1.0, y); float edge = band(y - 0.955, 0.022) * 0.85 + band(y - 0.93, 0.07) * 0.4;
-  heat = (edge + pow(e, 2.2) * (0.24 + 0.5 * n1 * n2) ) * w * ends + band(tail, 0.035) * e * 0.4 * ends * smoothstep(1.4, 1.0, t);
+  heat = (edge + pow(e, 1.5) * (0.3 + 0.55 * n1 * n2) ) * w * ends + band(tail, 0.035) * e * 0.4 * ends * smoothstep(1.4, 1.0, t);
   cover = e * w * ends * uQ.y; body = vec3(0.7, 0.78, 0.86) * (uAmbient * 0.4 + uSunColor * 0.15);
 #elif KIND == 5
   // hole: black inside, a bright grazing rim, matter spiralling in

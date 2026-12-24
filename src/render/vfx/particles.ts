@@ -2,7 +2,7 @@ import {
   AddEquation, Color, CustomBlending, DynamicDrawUsage, GLSL3, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute,
   Float32BufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Sphere, Vector3, Vector4, type IUniform, type Scene,
 } from 'three';
-import { COMMON, VERTEX_COMMON } from './glsl';
+import { COMMON, UNIFORMS, VERTEX_COMMON } from './glsl';
 import { RAMP, type RampId, type VfxTextures } from './textures';
 
 /** Sprite cells (sheet 3) and flipbooks. */
@@ -39,8 +39,8 @@ uniform mat4 viewMatrix, projectionMatrix;
 uniform vec4 uBookA[9], uBookB[9]; uniform vec4 uLightPos[${MAX_LIGHTS}]; uniform vec3 uLightColor[${MAX_LIGHTS}]; uniform float uSizeScale;
 in vec2 position;
 in vec4 aPos, aVel, aSize, aPhys, aLook, aLook2, aTint, aTarget, aExtra;
-out vec4 vUv; out vec4 vTint; out vec4 vParam; flat out ivec2 vIds; out vec3 vLight; out vec4 vMisc;
-${COMMON}${VERTEX_COMMON}
+out vec4 vUv; out vec4 vTint; out vec4 vParam; flat out ivec3 vIds; out vec3 vLight; out vec4 vMisc;
+${UNIFORMS}${VERTEX_COMMON}
 vec3 pathAt(float age, float t) {
   float d = max(aPhys.y, 1e-3), e = (1.0 - exp(-d * age)) / d;
   vec3 p = aPos.xyz + aVel.xyz * e; p.y += aPhys.x * (age - e) / d;
@@ -81,9 +81,9 @@ void main() {
     // Along the path on screen: sparks, flying shards, rising flames.
     vec3 p2 = pathAt(age + 0.016, t); vec3 dv = (viewMatrix * vec4(p2, 1.0)).xyz - mv.xyz;
     float speed = length(dv) / 0.016; vec2 ax = length(dv.xy) > 1e-5 ? normalize(dv.xy) : vec2(0.0, 1.0);
-    float len = 1.0 + abs(stretch) * speed;
-    vec2 r = vec2(position.x * size, position.y * aspect * size * len) * 0.5;
-    if (stretch < 0.0) r.y -= size * len * 0.4;
+    // stretch = seconds of motion that the streak covers; the streak sprite fills a fifth of its cell
+    float len = aspect * size + abs(stretch) * speed;
+    vec2 r = vec2(position.x * size * (id == 6 ? 4.0 : 1.0), position.y * len) * 0.5;
     mv.xy += vec2(ax.y, -ax.x) * r.x + ax * r.y;
   } else {
     float a = aSize.z + aSize.w * age, c = cos(a), s = sin(a);
@@ -94,15 +94,17 @@ void main() {
   float near = smoothstep(0.25, 1.1, -mv.z);
   vTint = vec4(aTint.rgb, fade * near);
   vParam = vec4(aLook.z, aLook.w, aLook2.x, blend);
-  vIds = ivec2(layer, int(aLook.y + 0.5));
+  vIds = ivec3(layer, int(aLook.y + 0.5), id == 0 ? 1 : 0);
   // Light on smoke: sky, wrapped sun, and the flashes of other spells.
   vLight = vec3(0.0);
   if (aExtra.z > 0.0) {
-    vLight = uAmbient * 0.32 + uSunColor * 0.16;
+    vLight = max(uAmbient * 0.32 + uSunColor * 0.16, vec3(0.05, 0.056, 0.072)); // smoke stays readable at night
+    vec3 flash = vec3(0.0);
     for (int i = 0; i < ${MAX_LIGHTS}; i++) {
       vec3 d = uLightPos[i].xyz - p; float r2 = dot(d, d), R = max(uLightPos[i].w, 0.01);
-      float w = max(1.0 - r2 / (R * R), 0.0); vLight += uLightColor[i] * (w * w / (r2 + 1.0)) * 0.16;
+      float w = max(1.0 - r2 / (R * R), 0.0); flash += uLightColor[i] * (w * w / (r2 + 1.0)) * 0.16;
     }
+    vLight += flash * 1.1 / (1.1 + max(flash.r, max(flash.g, flash.b)));  // a flash tints smoke, it does not bleach it
     vLight *= aExtra.z;
   }
   vMisc = id < 64 ? vMisc : vec4(0.0, 0.0, 1.0, 1.0);
@@ -111,7 +113,7 @@ void main() {
 const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
 uniform sampler2DArray tSheets; uniform sampler2D tRamps;
-in vec4 vUv; in vec4 vTint; in vec4 vParam; flat in ivec2 vIds; in vec3 vLight; in vec4 vMisc;
+in vec4 vUv; in vec4 vTint; in vec4 vParam; flat in ivec3 vIds; in vec3 vLight; in vec4 vMisc;
 out vec4 o;
 ${COMMON}
 void main() {
@@ -126,7 +128,9 @@ void main() {
   a *= soft;
   if (a < 0.002) discard;
   float heat = s.r * (0.5 + 0.5 * fade);
-  vec3 ramp = textureLod(tRamps, vec2(heat * 0.996 + 0.002, (float(vIds.y) + 0.5) / 16.0), 0.0).rgb;
+  // A plain glow keeps one hue and falls off smoothly; everything else runs through the whole ramp.
+  bool halo = vIds.z == 1;
+  vec3 ramp = (halo ? heat * heat : 1.0) * textureLod(tRamps, vec2((halo ? 0.62 : heat) * 0.996 + 0.002, (float(vIds.y) + 0.5) / 16.0), 0.0).rgb;
   vec3 light = ramp * vTint.rgb * (vParam.x * soft * min(fade * 1.6, 1.0));
   float cover = a * vParam.y;                      // opacity
   vec3 body = vTint.rgb * vLight * (0.25 + 1.5 * s.g * s.g + 0.35 * s.g) * cover;
@@ -175,6 +179,8 @@ class Layer {
     this.data = new Float32Array(capacity * STRIDE);
     this.deaths = new Float64Array(capacity).fill(-1);
     this.buffer = new InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buffer.setUsage(DynamicDrawUsage);
+    // The range stays pending until the GPU really has it: updates can run without a draw in between.
+    this.buffer.onUpload(() => { this.lo = Infinity; this.hi = -1; });
     const g = this.geometry;
     g.setAttribute('position', new Float32BufferAttribute([-1, -1, 1, -1, 1, 1, -1, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
     ['aPos', 'aVel', 'aSize', 'aPhys', 'aLook', 'aLook2', 'aTint', 'aTarget', 'aExtra'].forEach((n, i) => g.setAttribute(n, new InterleavedBufferAttribute(this.buffer, 4, i * 4)));
@@ -192,11 +198,12 @@ class Layer {
     if (now > this.lastDeath && this.high > 0) { this.cursor = this.high = 0; this.lo = Infinity; this.hi = -1; }
     if (this.hi >= 0) {
       this.buffer.clearUpdateRanges(); this.buffer.addUpdateRange(this.lo * STRIDE, (this.hi - this.lo + 1) * STRIDE);
-      this.buffer.needsUpdate = true; this.lo = Infinity; this.hi = -1;
+      this.buffer.needsUpdate = true;
     }
     this.geometry.instanceCount = this.high; this.mesh.visible = this.high > 0;
     return this.high > 0;
   }
+  clear(): void { for (let i = 0; i < this.high; i++) { this.data[i * STRIDE + 7] = 0; this.deaths[i] = -1; } this.lastDeath = -1; this.lo = 0; this.hi = this.high - 1; }
   shift(by: number): void {
     for (let i = 0; i < this.high; i++) { this.data[i * STRIDE + 3] -= by; this.deaths[i] -= by; }
     this.lastDeath -= by; this.lo = 0; this.hi = this.high - 1;
@@ -275,7 +282,7 @@ export class Particles {
         d[o + 28] = e.target.x; d[o + 29] = e.target.y; d[o + 30] = e.target.z;
         d[o + 31] = m === 'in' ? 1 + Math.min(9.9, Math.max(0.1, p)) / 10 : (m === 'orbit' ? 2 : 3) + Math.min(9.9, Math.max(0.1, p + 5)) / 10;
       } else d[o + 31] = 0;
-      d[o + 32] = e.floor ?? -1e6; d[o + 33] = e.loops ?? 0; d[o + 34] = e.lit ?? 1; d[o + 35] = r();
+      d[o + 32] = e.floor ?? -1e6; d[o + 33] = e.loops ?? 0; d[o + 34] = e.lit ?? (e.glow && e.ramp !== undefined && e.tint === undefined ? 0 : 1); d[o + 35] = r();
     }
   }
 
@@ -286,4 +293,5 @@ export class Particles {
     return a || b;
   }
   shift(by: number): void { this.body.shift(by); this.light.shift(by); }
+  clear(): void { this.body.clear(); this.light.clear(); }
 }

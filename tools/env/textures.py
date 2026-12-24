@@ -84,8 +84,8 @@ TERRAIN = {
  'snow':   ('ph:snow_02', 1024, 3.0, dict(sat=.5, mean=(214, 218, 226), k=1, contrast=.6, flat=.9), {}),
 }
 MATERIALS = {
- 'castle_wall':  ('fort:wall', 2048, 4.0, dict(sat=.72, mean=(122, 118, 108), k=.7, contrast=1.05), {}),
- 'castle_trim':  ('fort:trim', 2048, 4.0, dict(sat=.66, mean=(120, 116, 105), k=.7, contrast=1.05), {}),
+ 'castle_wall':  ('fort:wall', 2048, 6.0, dict(sat=.72, mean=(122, 118, 108), k=.7, contrast=1.05), {}),
+ 'castle_trim':  ('fort:trim', 2048, 2.7, dict(sat=.66, mean=(120, 116, 105), k=.7, contrast=1.05), {}),
  'castle_plaster': ('fort:plaster', 1024, 4.0, dict(sat=.8), {}),
  'ashlar':       ('ph:medieval_blocks_03', 1024, 2.0, dict(sat=.5, mean=(122, 118, 109), k=1, contrast=1.1, flat=.3), {}),
  'fieldstone':   ('ph:castle_wall_slates', 1024, 2.5, dict(sat=.7, mean=(120, 115, 102), k=.9, flat=.3), {}),

@@ -17,6 +17,7 @@ export class Flashes {
     const f: Flash = { at: at.clone(), color: new Color(o.color as number), power: o.power, radius: o.radius, attack: o.attack ?? 0.02, life: o.life, age: 0, held, flicker: o.flicker ?? 0, seed: this.list.length * 7.3, dead: false, level: 1 };
     this.list.push(f); return f;
   }
+  clear(): void { this.list.length = 0; }
   /** Lets a held light die away over `seconds`. */
   release(f: Flash, seconds: number): void { f.held = false; f.life = seconds; f.age = 0; f.attack = 0; }
   update(dt: number, clock: number, camera: Vector3): void {

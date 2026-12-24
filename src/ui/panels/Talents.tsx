@@ -3,6 +3,7 @@ import type { UiAbility, UiTalent } from '../../core/ui-contracts';
 import { act, st } from '../store';
 import { fmt1, t } from '../../core/i18n';
 import { S } from '../strings';
+import { bound } from '../keys';
 import { Button, KeyCap, Layer, Scroll, cx } from '../components/controls';
 import { Hints } from '../components/bits';
 import { Icon } from '../icons/Icon';
@@ -26,7 +27,7 @@ export function Talents() {
       <div class="veil" />
       <header class="panel-head"><h1 class="t-title">{t(S.talents)}</h1><p class={cx('points', pts > 0 && 'has')}><b class="num">{pts}</b>{t(S.points)}</p></header>
       <section class="tal-abil"><h2 class="t-sub">{t(S.yourAbilities)}</h2><Scroll><ul data-group>{abil.map((x: UiAbility, i) => (
-        <li key={x.id}><button type="button" class={cx('abil', ab === i && 'is-on', !x.unlocked && 'is-locked')} aria-pressed={ab === i} onClick={() => setAb(i)}><span class="slot"><Icon id={x.icon} size={2.1} tone={x.unlocked ? 'silver' : 'ink'} /></span><span><b>{t(x.name)}</b><small>{x.unlocked ? t(S.rank, { a: x.rank, b: x.maxRank }) : t(S.lockedUntil, { n: x.unlockLevel })}</small></span><KeyCap code={x.key} /></button></li>
+        <li key={x.id}><button type="button" class={cx('abil', ab === i && 'is-on', !x.unlocked && 'is-locked')} aria-pressed={ab === i} onClick={() => setAb(i)}><span class="slot"><Icon id={x.icon} size={2.1} tone={x.unlocked ? 'silver' : 'ink'} /></span><span><b>{t(x.name)}</b><small>{x.unlocked ? t(S.rank, { a: x.rank, b: x.maxRank }) : t(S.lockedUntil, { n: x.unlockLevel })}</small></span><KeyCap code={bound(`ability${i + 1}`) || x.key} /></button></li>
       ))}</ul></Scroll></section>
       <section class="tal-tree"><Scroll><div class="tree" style={{ width: `${W / 16}rem`, height: `${H / 16}rem` }} data-group>
         <svg viewBox={`0 0 ${W} ${H}`} fill="none" aria-hidden="true">{list.flatMap(x => x.requires.map(r => { const p = by.get(r); if (!p) return null; const [x0, y0] = at(p), [x1, y1] = at(x), on = p.rank > 0, full = on && x.rank > 0; return <g key={`${r}>${x.id}`} class={cx('stream', on && 'is-on', full && 'is-full')}>{[0, 1, 2, 3].map(k => <path key={k} d={stream(x0, y0 + 40, x1, y1 - 40, k)} />)}</g>; }))}</svg>

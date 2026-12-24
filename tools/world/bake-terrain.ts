@@ -27,8 +27,10 @@ export async function main(): Promise<void> {
   const Nc = 513, Hc = new Float32Array(Nc * Nc), Kc = new Float32Array(Nc * Nc), F2 = new Float32Array(Nc * Nc), S2 = new Float32Array(Nc * Nc);
   for (let j = 0; j < Nc; j++) for (let i = 0; i < Nc; i++) { Hc[j * Nc + i] = H[j * 2 * N + i * 2] / 2; Kc[j * Nc + i] = K[j * 2 * N + i * 2]; }
   const H0 = Hc.slice();
-  droplets(Hc, Kc, F2, S2, 230000, Nc, 0.10);
-  relax(Hc, Kc, Nc, 14);
+  droplets(Hc, Kc, F2, S2, 95000, Nc, 0.10);
+  strata(Hc, Nc);
+  relax(Hc, Kc, Nc, 10);
+  droplets(Hc, Kc, F2, S2, 45000, Nc, 0.10);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const u = Math.min(Nc - 2, i >> 1), v = Math.min(Nc - 2, j >> 1), a = i / 2 - u, b = j / 2 - v, k = v * Nc + u;
     const d = (q: number) => (Hc[q] - H0[q]) * 2;
@@ -114,6 +116,18 @@ function droplets(H: Float32Array, K: Float32Array, flow: Float32Array, sed: Flo
       }
       sp = Math.sqrt(Math.max(0, sp * sp - dh * grav)); if (sp > 9) sp = 9; wa *= 1 - evap;
     }
+  }
+}
+
+/** Tilted rock beds of uneven thickness: cliffs and benches that cross the gullies. Heights here are halved (2 m cells). */
+function strata(H: Float32Array, n: number): void {
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i * 2 - 512, z = j * 2 - 512, k = j * n + i, h = H[k] * 2, e = Math.max(Math.abs(x), Math.abs(z));
+    const m = smooth(48, 84, h) * smooth(270, 330, e + 60 * smooth(-240, -300, z)); if (m <= 0) continue;
+    const dip = 0.22 * x + 0.13 * z + 26 * noise2(x / 170, z / 170, 401) + 9 * noise2(x / 47, z / 47, 403);
+    let d = 0;
+    for (const [T, a, sd] of [[46, 0.62, 0], [19, 0.42, 7]] as const) { const q = (h + dip + 60 * sd) / T, id = Math.floor(q), f = q - id, r = 0.5 + 0.5 * noise2(id * 3.7 + sd, 5.5, 407); const b = 0.25 + 0.45 * r; d += a * (smooth(b, b + 0.3, f) - f) * T * (0.35 + 0.65 * r); }
+    H[k] = (h + d * m * (0.55 + 0.6 * smooth(-0.2, 0.4, noise2(x / 95, z / 95, 409)))) / 2;
   }
 }
 

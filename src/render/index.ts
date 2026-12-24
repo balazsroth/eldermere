@@ -7,6 +7,8 @@ import { Pipeline, type FrameState } from './pipeline';
 export { QUALITY, detectQuality, inspectGpu } from './quality';
 export { MOODS, type Grade, type MoodName } from './moods';
 export type { AtmosphereData } from './atmosphere';
+export { createPreview, type Preview } from './preview';
+export { createCinematic, type Cinematic } from './cinematic';
 
 /** A scene that takes the place of the game world on screen, e.g. the character studio. */
 export interface RenderView { scene: Scene; camera: PerspectiveCamera; mood?: MoodName }

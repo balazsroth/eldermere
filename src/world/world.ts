@@ -5,13 +5,15 @@ import { WFX } from './atmo/hooks';
 import { PLACES, SIZE, WATER } from './layout/layout';
 import { GRID, heightAt, terrain } from './terrain/height';
 import { Terrain } from './terrain/mesh';
+import { Trees, canopyMap } from './veg/trees';
+import { WIND } from './veg/field';
 import { REFLECT_LAYER, Water } from './water/water';
 
 const L = (hu: string, en: string): LText => ({ hu, en });
 
 export class World implements WorldApi {
   readonly size = SIZE; readonly waterLevel = WATER; readonly places: readonly Place[] = PLACES;
-  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water;
+  atmosphere!: Atmosphere; terrain!: Terrain; water!: Water; trees!: Trees;
   private time = 0; private loaded = false;
 
   constructor(readonly render: RenderApi, readonly quality: QualityConfig) {}
@@ -26,6 +28,9 @@ export class World implements WorldApi {
     scene.add(this.terrain.mesh, this.terrain.makeBackdrop());
     this.water = new Water(r, scene, this.quality, this.atmosphere);
     if (this.water.reflectionsOn) { const m = this.terrain.makeReflection(); m.layers.set(REFLECT_LAYER); scene.add(m); this.atmosphere.sky.dome.layers.enable(REFLECT_LAYER); this.terrain.backdrop!.layers.enable(REFLECT_LAYER); this.water.onReflect = (c) => this.terrain.updateReflection(c); }
+    onProgress(0.4, L('Az erdő suttogni kezd', 'The forest begins to whisper'));
+    this.atmosphere.setStatic(canopyMap());
+    this.trees = new Trees(r, scene, this.quality); await this.trees.load();
     onProgress(1, L('Kész', 'Ready'));
     this.loaded = true;
   }
@@ -46,6 +51,8 @@ export class World implements WorldApi {
     camera.updateMatrixWorld();
     this.atmosphere.update(dt, camera);
     this.terrain.update(camera);
+    const w = WIND.uWindV.value, a = this.atmosphere; w.z = 0.25 + a.wind; w.w = this.time; const wa = 0.7 + 0.25 * Math.sin(this.time * 0.03); w.x = Math.cos(wa); w.y = Math.sin(wa);
+    this.trees.field.update(camera, a.sun, !a.info.interior);
     this.water.update(camera);
   }
 }

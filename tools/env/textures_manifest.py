@@ -15,6 +15,7 @@ for i, (s, size, tile, g, x) in TERRAIN.items():
 for i, (s, size, tile, g, x) in MATERIALS.items():
     f = {k: f'materials/{i}_{k}.webp' for k in ('albedo', 'normal', 'arm', 'h')}
     m['materials'][i] = dict(**f, size=size, tile=tile, metal=x.get('metal', 0), bytes=sum(sz(v) or 0 for v in f.values()), ready=all(sz(v) for v in f.values()))
+m['materials']['castle_trim']['bands'] = dict(note='trim sheet: v ranges measured from the top edge of the image, tiles along u', cornice=[0, .262], cove=[.2, .262], plainThin=[.266, .372], blocksSmall=[.376, .497], blocksMid=[.5, .622], blocksLarge=[.626, .748], plain=[.754, .995])
 extra = R + 'extra.json'
 if os.path.exists(extra):
     for k, v in json.load(open(extra)).items(): m.setdefault(k, {}).update(v) if isinstance(v, dict) else m.__setitem__(k, v)

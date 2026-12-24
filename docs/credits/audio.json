@@ -1,0 +1,219 @@
+[
+ {
+  "name": "Fantasy Sound Effects Library",
+  "author": "Little Robot Sound Factory",
+  "source": "https://opengameart.org/content/fantasy-sound-effects-library",
+  "license": "CC BY 3.0",
+  "usedFor": "splash_big, step_water"
+ },
+ {
+  "name": "11 male human pain/death sounds",
+  "author": "Michel Baradari (submitted by qubodup)",
+  "source": "https://opengameart.org/content/11-male-human-paindeath-sounds",
+  "license": "CC BY 3.0",
+  "usedFor": "death_m, hurt_m"
+ },
+ {
+  "name": "Female Grunts For Games by SkyRaeVoicing",
+  "author": "SkyRaeVoicing",
+  "source": "https://freesound.org/people/SkyRaeVoicing/sounds/368843/",
+  "license": "CC BY 3.0",
+  "usedFor": "death_f, effort_f, hurt_f"
+ },
+ {
+  "name": "Bow Release (Bow and Arrow) 3 by Ali_6868",
+  "author": "Ali_6868",
+  "source": "https://freesound.org/people/Ali_6868/sounds/384918/",
+  "license": "CC0",
+  "usedFor": "bow_release"
+ },
+ {
+  "name": "RPG Sound Pack",
+  "author": "artisticdude",
+  "source": "https://opengameart.org/content/rpg-sound-pack",
+  "license": "CC0",
+  "usedFor": "armor_move, sword_draw"
+ },
+ {
+  "name": "Swishes sound pack",
+  "author": "artisticdude",
+  "source": "https://opengameart.org/content/swishes-sound-pack",
+  "license": "CC0",
+  "usedFor": "club_swing, dagger_stab, dagger_swing, hit_flesh, mace_swing, sword_swing, sword_swing_heavy"
+ },
+ {
+  "name": "Punches and hits by DSPena",
+  "author": "DSPena",
+  "source": "https://freesound.org/people/DSPena/sounds/241950/",
+  "license": "CC0",
+  "usedFor": "arrow_hit_flesh, backstab, dagger_stab, hit_flesh, mace_hit, shield_bash"
+ },
+ {
+  "name": "Bow Release Hit by EminYILDIRIM",
+  "author": "EminYILDIRIM",
+  "source": "https://freesound.org/people/EminYILDIRIM/sounds/536068/",
+  "license": "CC0",
+  "usedFor": "bow_release"
+ },
+ {
+  "name": "Knife Stab Melon.wav by jawbutch",
+  "author": "jawbutch",
+  "source": "https://freesound.org/people/jawbutch/sounds/344404/",
+  "license": "CC0",
+  "usedFor": "hit_flesh"
+ },
+ {
+  "name": "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01 by JoeDinesSound",
+  "author": "JoeDinesSound",
+  "source": "https://freesound.org/people/JoeDinesSound/sounds/534956/",
+  "license": "CC0",
+  "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood"
+ },
+ {
+  "name": "50 RPG sound effects (RPG Audio)",
+  "author": "Kenney",
+  "source": "https://opengameart.org/content/50-rpg-sound-effects",
+  "license": "CC0",
+  "usedFor": "bow_draw, dagger_swing, ui_click, ui_close, ui_equip, ui_open"
+ },
+ {
+  "name": "51 UI sound effects",
+  "author": "Kenney",
+  "source": "https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks",
+  "license": "CC0",
+  "usedFor": "ui_click, ui_hover"
+ },
+ {
+  "name": "Foley - Cotton clothes rustling - Fabric movement sound.wav by khenshom",
+  "author": "khenshom",
+  "source": "https://freesound.org/people/khenshom/sounds/481075/",
+  "license": "CC0",
+  "usedFor": "dodge, jump, land_heavy"
+ },
+ {
+  "name": "Knife Stab Pull.wav by neilsher",
+  "author": "neilsher",
+  "source": "https://freesound.org/people/neilsher/sounds/411742/",
+  "license": "CC0",
+  "usedFor": "backstab, dagger_stab"
+ },
+ {
+  "name": "Female hurt grunts and groans",
+  "author": "Nocturnal_Vanguard",
+  "source": "https://opengameart.org/content/female-hurt-grunts-groans",
+  "license": "CC0",
+  "usedFor": "death_f, effort_f, hurt_f"
+ },
+ {
+  "name": "Footsteps_Mountain_Boots_Grass_Mono.wav by Nox_Sound",
+  "author": "Nox_Sound",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/556042/",
+  "license": "CC0",
+  "usedFor": "step_grass"
+ },
+ {
+  "name": "Footsteps_Mountain_Boots_Gravel_Mono.wav by Nox_Sound",
+  "author": "Nox_Sound",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/556002/",
+  "license": "CC0",
+  "usedFor": "dodge, land, land_heavy, step_dirt"
+ },
+ {
+  "name": "Footsteps_Mountain_Boots_Snow_Walk_Mono.wav by Nox_Sound",
+  "author": "Nox_Sound",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/613849/",
+  "license": "CC0",
+  "usedFor": "step_snow"
+ },
+ {
+  "name": "Footsteps_Mountain_Boots_Wet_Sand_Sequence_Mono.wav by Nox_Sound",
+  "author": "Nox_Sound",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/564893/",
+  "license": "CC0",
+  "usedFor": "step_sand"
+ },
+ {
+  "name": "Footsteps_Wood_Walk_Mono.wav by Nox_Sound",
+  "author": "Nox_Sound",
+  "source": "https://freesound.org/people/Nox_Sound/sounds/543685/",
+  "license": "CC0",
+  "usedFor": "step_wood"
+ },
+ {
+  "name": "15 vocal male strain/hurt/pain/jump sounds",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds",
+  "license": "CC0",
+  "usedFor": "effort_m"
+ },
+ {
+  "name": "100 CC0 SFX #2",
+  "author": "rubberduck",
+  "source": "https://opengameart.org/content/100-cc0-sfx-2",
+  "license": "CC0",
+  "usedFor": "hit_wood, ui_click, ui_error"
+ },
+ {
+  "name": "40 CC0 water / splash / slime SFX",
+  "author": "rubberduck",
+  "source": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+  "license": "CC0",
+  "usedFor": "splash_big, splash_small, swim_stroke"
+ },
+ {
+  "name": "75 CC0 breaking / falling / hit SFX",
+  "author": "rubberduck",
+  "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "license": "CC0",
+  "usedFor": "arrow_hit_stone, arrow_hit_wood, hit_armor, hit_stone, hit_wood, mace_hit, shield_bash, shield_block"
+ },
+ {
+  "name": "80 CC0 RPG SFX",
+  "author": "rubberduck",
+  "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "license": "CC0",
+  "usedFor": "hit_stone"
+ },
+ {
+  "name": "Longbow Release 2.wav by saturdaysoundguy",
+  "author": "saturdaysoundguy",
+  "source": "https://freesound.org/people/saturdaysoundguy/sounds/394179/",
+  "license": "CC0",
+  "usedFor": "bow_release"
+ },
+ {
+  "name": "Concrete Footsteps by SoftDistortionFX",
+  "author": "SoftDistortionFX",
+  "source": "https://freesound.org/people/SoftDistortionFX/sounds/465299/",
+  "license": "CC0",
+  "usedFor": "step_stone"
+ },
+ {
+  "name": "Arrow Impact by Twisted_Euphoria",
+  "author": "Twisted_Euphoria",
+  "source": "https://freesound.org/people/Twisted_Euphoria/sounds/205938/",
+  "license": "CC0",
+  "usedFor": "arrow_hit_flesh, arrow_hit_stone, arrow_hit_wood"
+ },
+ {
+  "name": "Fantasy weapons and apparel SFX library",
+  "author": "Vehicle",
+  "source": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+  "license": "CC0",
+  "usedFor": "arrow_flyby, arrow_hit_stone, backstab, bow_draw, hit_armor, hit_stone, jump, shield_block, shield_parry, sword_sheathe, sword_swing, sword_swing_heavy"
+ },
+ {
+  "name": "Harness Armour straps - Baldric or military equipment by Vrymaa",
+  "author": "Vrymaa",
+  "source": "https://freesound.org/people/Vrymaa/sounds/805470/",
+  "license": "CC0",
+  "usedFor": "armor_move, land_heavy"
+ },
+ {
+  "name": "Cloth Rustle 3.wav by zazz.sound.design",
+  "author": "zazz.sound.design",
+  "source": "https://freesound.org/people/zazz.sound.design/sounds/435289/",
+  "license": "CC0",
+  "usedFor": "cloth_move"
+ }
+]

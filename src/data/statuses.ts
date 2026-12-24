@@ -67,3 +67,4 @@ export const REACTIONS: Reaction[] = [
   { id: 'echo', on: 'arcaneMark', by: 'frost', coef: 0.55, radius: 2.2, name: T('Visszhang', 'Echo'), mana: 6 },
   { id: 'echo', on: 'arcaneMark', by: 'storm', coef: 0.55, radius: 2.2, name: T('Visszhang', 'Echo'), mana: 6 },
 ];
+export const statusDef = (id: StatusId): StatusDef => STATUSES[id];

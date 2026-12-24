@@ -17,7 +17,7 @@ const alive = (seconds: number, cb?: (dt: number) => void) => (f: Fx): Step => (
 
 // ================================================================ fire
 const sparks = (c: Ctx, at: Vector3, n: number, o: { ramp?: RampId; tint?: Color | number; speed?: [number, number]; dir?: Vector3; cone?: number; size?: number; life?: [number, number]; gravity?: number; glow?: number } = {}) =>
-  c.ps.emit(n, { sprite: 'streak', at, dir: o.dir ?? UP, cone: o.cone ?? Math.PI, speed: o.speed ?? [3, 11], life: o.life ?? [0.25, 0.9], size: [0.03 * (o.size ?? 1), 0.065 * (o.size ?? 1)], grow: 0.4, gravity: o.gravity ?? -11, drag: 1.4, stretch: 0.055, ramp: o.ramp ?? 'ember', tint: o.tint, glow: o.glow ?? 1.3, fadeOut: 0.6, floor: c.ground(at) + 0.02 });
+  c.ps.emit(n, { sprite: 'streak', at, dir: o.dir ?? UP, cone: o.cone ?? Math.PI, speed: o.speed ?? [3, 11], life: o.life ?? [0.25, 0.9], size: [0.03 * (o.size ?? 1), 0.065 * (o.size ?? 1)], grow: 0.4, gravity: o.gravity ?? -11, drag: 1.4, stretch: 0.03, ramp: o.ramp ?? 'ember', tint: o.tint, glow: o.glow ?? 1.3, fadeOut: 0.6, floor: c.ground(at) + 0.02 });
 const embers = (c: Ctx, at: Vector3, n: number, r: number, ramp: RampId = 'ember', tint?: Color | number, life: [number, number] = [1.2, 3.2]) =>
   c.ps.emit(n, { sprite: 'ember', at, radius: r, dir: UP, cone: 0.9, speed: [0.4, 2.4], life, size: [0.035, 0.085], grow: 0.3, gravity: 0.5, drag: 0.8, noise: 0.55, noiseFreq: 0.9, ramp, tint, glow: 1.5, fadeOut: 0.5, delay: [0, 0.25] });
 const debris = (c: Ctx, at: Vector3, n: number, speed: number, size: [number, number], life = 2.4) => {
@@ -31,9 +31,9 @@ const fireball: Script = (c, f) => {
   const s = f.scale, trail = new Trail({ kind: 'fire', ramp: 'ember', width: 0.4 * s, taper: 0.75, glow: 0.8 }, 0.34, c.rand());
   const core = new Trail({ kind: 'glow', ramp: 'ember', width: 0.16 * s, taper: 1, glow: 0.55 }, 0.16, 0);
   const l = f.light(f.at, { color: LIGHT.ember, power: 26 * s, radius: 11, life: 1, attack: 0.08, flicker: 0.25 });
-  const heat = f.bend(1, f.at, 1.5 * s);
+  const heat = f.bend(1, f.at, 1.5 * s), orb = f.surface('orb', 'ember');
   // muzzle: flames lick back from the staff before the ball leaves
-  c.ps.emit(9, { sprite: 'fireball', at: f.at, radius: 0.12 * s, dir: f.dir, cone: 1.1, speed: [0.6, 3.2], life: [0.16, 0.34], size: [0.35 * s, 0.7 * s], grow: 1.5, loops: 0.5, ramp: 'ember', glow: 0.5, opacity: 0.3, spin: [0, 3] });
+  c.ps.emit(9, { sprite: 'fireball', at: f.at, radius: 0.12 * s, dir: f.dir, cone: 1.1, speed: [0.6, 3.2], life: [0.1, 0.22], size: [0.25 * s, 0.5 * s], grow: 1.5, loops: 0.5, ramp: 'ember', glow: 0.3, opacity: 0.3, spin: [0, 3] });
   c.ps.emit(1, { sprite: 'star', at: f.at, life: [0.14, 0.14], size: [1.8 * s, 1.8 * s], grow: 0.4, ramp: 'ember', glow: 0.6, rot: [0, 0] });
   sparks(c, f.at, 14, { dir: f.dir, cone: 0.7, speed: [2, 9] });
   let seen = false;
@@ -50,9 +50,11 @@ const fireball: Script = (c, f) => {
     const grow = smooth(0, 0.12, f.t);
     trail.push(f.at, c.time); core.push(f.at, c.time); trail.draw(c.rib, c.time, 0.9 * grow); core.draw(c.rib, c.time, 0.7);
     // body: overlapping turbulent flames that keep pace with the ball
-    f.rate('core', 70, dt, { sprite: 'fireball', at: f.at, radius: 0.07 * s, inherit: v2.copy(v).multiplyScalar(0.97), life: [0.12, 0.22], size: [0.62 * s * grow, 0.9 * s * grow], grow: 0.8, loops: 0.35, ramp: 'ember', glow: 0.42, opacity: 0.3, fadeIn: 0.25, spin: [0, 4] });
+    f.rate('core', 70, dt, { sprite: 'fireball', at: f.at, radius: 0.07 * s, inherit: v2.copy(v).multiplyScalar(0.97), life: [0.12, 0.22], size: [1.15 * s * grow, 1.6 * s * grow], grow: 0.8, loops: 0.35, ramp: 'ember', glow: 0.36, opacity: 0.3, fadeIn: 0.25, spin: [0, 4] });
+    orb.mesh.position.copy(f.at); orb.mesh.scale.setScalar(0.24 * s * Math.max(0.05, grow)); orb.glow = 0.75;
+    f.rate('halo', 30, dt, { sprite: 'glow', at: f.at, inherit: v2.copy(v).multiplyScalar(0.98), life: [0.07, 0.12], size: [1.5 * s, 1.9 * s], ramp: 'ember', glow: 0.14, fadeIn: 0.3 });
     // tongues torn off backwards
-    f.rate('tongue', 85, dt, { sprite: 'wispFire', at: f.at, radius: 0.16 * s, inherit: v2.copy(v).multiplyScalar(0.42), speed: [0.2, 1.1], cone: Math.PI, life: [0.18, 0.42], size: [0.45 * s, 0.85 * s], grow: 0.75, growPow: 1, loops: 0.7, gravity: 2.4, drag: 2, ramp: 'ember', glow: 0.85, opacity: 0.25, spin: [0, 3] });
+    f.rate('tongue', 85, dt, { sprite: 'wispFire', at: f.at, radius: 0.16 * s, inherit: v2.copy(v).multiplyScalar(0.6), speed: [0.2, 1.1], cone: Math.PI, life: [0.12, 0.34], size: [0.5 * s, 0.9 * s], grow: 0.3, growPow: 1, loops: 0.7, gravity: 2.4, drag: 2, ramp: 'ember', glow: 0.5, opacity: 0.25, spin: [0, 3] });
     f.rate('spark', 46, dt, { sprite: 'ember', at: f.at, radius: 0.2 * s, inherit: v2.copy(v).multiplyScalar(0.22), speed: [0.3, 1.8], cone: Math.PI, life: [0.35, 1.1], size: [0.03, 0.07], grow: 0.3, gravity: -1.2, drag: 1.2, noise: 0.5, ramp: 'ember', glow: 1.5 });
     f.rate('smoke', 22, dt, { sprite: 'wispy', at: f.at, radius: 0.15 * s, inherit: v2.copy(v).multiplyScalar(0.1), speed: [0.1, 0.5], cone: 1, life: [0.6, 1.2], size: [0.4 * s, 0.7 * s], grow: 2.2, gravity: 0.5, drag: 1.5, opacity: 0.2, tint: SMOKE, loops: 0.6, fadeIn: 0.3, fadeOut: 0.2 });
     l.at.copy(f.at); if (heat) { heat.mesh.position.copy(f.at); heat.p.x = 0; }
@@ -63,18 +65,18 @@ const fireball: Script = (c, f) => {
 /** The blast shared by explosion and meteor. */
 function blast(c: Ctx, f: Fx, at: Vector3, s: number): void {
   const y = c.ground(at), low = above(at, 0.35 * s);
-  c.ps.emit(1, { sprite: 'star6', at: low, life: [0.16, 0.16], size: [9 * s, 9 * s], grow: 0.5, ramp: 'ember', glow: 0.7, rot: [0, 0.5] });
-  c.ps.emit(2, { sprite: 'glow', at: low, life: [0.22, 0.3], size: [6 * s, 7 * s], grow: 1.25, ramp: 'ember', glow: 0.35, fadeOut: 0 });
+  c.ps.emit(1, { sprite: 'star6', at: low, life: [0.16, 0.16], size: [7 * s, 7 * s], grow: 0.5, ramp: 'ember', glow: 0.3, rot: [0, 0.5] });
+  c.ps.emit(1, { sprite: 'glow', at: low, life: [0.3, 0.3], size: [6 * s, 6 * s], grow: 1.25, ramp: 'ember', glow: 0.22, fadeOut: 0 });
   // simulated fireballs: one big in the middle, more around it at different ages
-  c.ps.emit(2, { sprite: 'explosion', at: above(at, 0.75 * s), radius: 0.15 * s, life: [0.95, 1.15], size: [4.4 * s, 5.0 * s], grow: 1.12, ramp: 'ember', glow: 0.75, opacity: 0.94, tint: 0x5a5048, spin: [0, 0.12], fadeIn: 0.01, fadeOut: 0.42, gravity: 0.9, lit: 1.1 });
-  c.ps.emit(7, { sprite: 'plume', at: above(at, 0.5 * s), radius: 0.75 * s, out: [1.8 * s, 4.4 * s], dir: UP, cone: 1.2, speed: [0.5, 2.4], life: [0.8, 1.5], size: [1.9 * s, 3.1 * s], grow: 1.3, drag: 2.6, ramp: 'ember', glow: 1.0, opacity: 0.9, tint: 0x4e463f, spin: [0, 0.5], fadeIn: 0.01, fadeOut: 0.35, delay: [0, 0.07] });
+  c.ps.emit(2, { sprite: 'explosion', at: above(at, 0.75 * s), radius: 0.15 * s, life: [1.25, 1.5], size: [4.4 * s, 5.0 * s], grow: 1.12, ramp: 'ember', glow: 0.75, opacity: 0.94, tint: 0x5a5048, spin: [0, 0.12], fadeIn: 0.01, fadeOut: 0.42, gravity: 0.9, lit: 1.1 });
+  c.ps.emit(7, { sprite: 'plume', at: above(at, 0.5 * s), radius: 0.75 * s, out: [1.8 * s, 4.4 * s], dir: UP, cone: 1.2, speed: [0.5, 2.4], life: [1.1, 2.0], size: [1.2 * s, 2.0 * s], grow: 2.1, growPow: 0.4, drag: 2.6, ramp: 'ember', glow: 0.8, opacity: 0.9, tint: 0x4e463f, spin: [0, 0.5], fadeIn: 0.01, fadeOut: 0.35, delay: [0, 0.07] });
   c.ps.emit(16, { sprite: 'wispFire', at: low, radius: 0.5 * s, out: [3 * s, 8 * s], dir: UP, cone: 1.4, speed: [0.6, 3], life: [0.3, 0.75], size: [1.0 * s, 1.9 * s], grow: 1.5, drag: 3.2, loops: 0.7, ramp: 'ember', glow: 1.0, opacity: 0.35, spin: [0, 2] });
   sparks(c, low, 70, { speed: [4 * s, 17 * s], cone: 1.65, life: [0.35, 1.3], size: 1.15, glow: 1.5 });
   embers(c, above(at, 0.8 * s), 46, 1.3 * s);
   ringDust(c, V(at.x, y, at.z), 0.8 * s, 22, [4 * s, 8.5 * s]);
-  c.ps.emit(9, { sprite: 'smoke', at: above(at, 1.2 * s), radius: 0.9 * s, dir: UP, cone: 0.5, speed: [0.7, 2.1], life: [1.8, 3.4], size: [1.6 * s, 2.6 * s], grow: 2, drag: 0.8, noise: 0.25, opacity: 0.4, tint: SMOKE, tintVar: 0.25, loops: 0.7, spin: [0, 0.3], fadeIn: 0.25, fadeOut: 0.15, delay: [0.2, 0.7] });
-  c.fl.add(above(at, 1.1 * s), { color: 0xffb066, power: 420 * s, radius: 20 * s, life: 0.24, attack: 0.012 });
-  c.fl.add(above(at, 1.4 * s), { color: 0xff6a26, power: 120 * s, radius: 16 * s, life: 1.0, attack: 0.05, flicker: 0.3 });
+  c.ps.emit(9, { sprite: 'smoke', at: above(at, 1.2 * s), radius: 0.9 * s, dir: UP, cone: 0.5, speed: [0.7, 2.1], life: [1.8, 3.4], size: [1.6 * s, 2.6 * s], grow: 2, drag: 0.8, noise: 0.25, opacity: 0.55, lit: 1.4, tint: 0x3a3532, tintVar: 0.25, loops: 0.7, spin: [0, 0.3], fadeIn: 0.25, fadeOut: 0.15, delay: [0.2, 0.7] });
+  c.fl.add(above(at, 1.1 * s), { color: 0xffbf80, power: 260 * s, radius: 20 * s, life: 0.24, attack: 0.012 });
+  c.fl.add(above(at, 1.4 * s), { color: 0xff8038, power: 85 * s, radius: 16 * s, life: 1.0, attack: 0.05, flicker: 0.3 });
 }
 
 const fireExplosion: Script = (c, f) => {
@@ -82,8 +84,9 @@ const fireExplosion: Script = (c, f) => {
   blast(c, f, f.at, s); debris(c, f.at, 9, 7.5, [0.07, 0.2]); c.shake(f.at, 0.6 * s);
   const scorch = f.decal('scorch', g, 2.6 * s, { ramp: 'ember', glow: 1.2, height: 1.4 }), wave = f.decal('wave', g, 5 * s, { ramp: 'ember', a: 0.05, b: 0.25, tint: DUST, glow: 0.5, height: 1.6 });
   const bend = f.bend(0, f.at, 6.5 * s);
-  return () => {
-    const t = f.t; wave.progress = easeOut(t / 0.5) * 0.98; wave.opacity = 1 - smooth(0.12, 0.5, t);
+  return (dt) => {
+    const t = f.t; if (t < 2.2) f.rate('burn', 11 * (1 - t / 2.2), dt, { sprite: 'flame', at: g, radius: 1.5 * s, flat: 1, life: [0.6, 1.1], size: [0.35, 0.75], grow: 0.9, loops: 0.9, ramp: 'ember', glow: 0.85, opacity: 0.2, fadeIn: 0.25 }, false);
+    wave.progress = easeOut(t / 0.5) * 0.98; wave.opacity = 1 - smooth(0.12, 0.5, t);
     if (bend) { bend.p.x = easeOut(t / 0.45, 2); bend.p.y = 1 - smooth(0.2, 0.45, t); }
     scorch.progress = clamp01(t / 5); scorch.opacity = 1 - smooth(5.5, 8, t); return t < 8;
   };
@@ -96,7 +99,7 @@ const meteor: Script = (c, f) => {
   const trail = new Trail({ kind: 'fire', ramp: 'ember', width: 1.25 * s, taper: 0.6, glow: 0.9 }, 0.42, c.rand(), 0.3);
   const hot = new Trail({ kind: 'glow', ramp: 'ember', width: 0.55 * s, taper: 1, glow: 0.7 }, 0.2, 0, 0.3);
   const l = f.light(p, { color: LIGHT.ember, power: 160, radius: 26, life: 1, attack: 0.3, flicker: 0.2 });
-  const rock = c.sol.add('rock', p, { scale: V(1.25 * s, 1.15 * s, 1.25 * s), spin: V(5, 3, 4), life: T, shrink: 0.001 });
+  const rock = c.sol.add('rock', p, { scale: V(0.95 * s, 0.85 * s, 0.95 * s), spin: V(5, 3, 4), life: T, shrink: 0.001 });
   let hit = false, scorch: Dec | null = null, crack: Dec | null = null, wave: Dec | null = null, bend: ReturnType<Fx['bend']> = null;
   return (dt) => {
     const t = f.t;
@@ -106,18 +109,18 @@ const meteor: Script = (c, f) => {
       const k = clamp01(t / T); last.copy(p); p.lerpVectors(from, g, k * k * 0.35 + k * 0.65); rock.pos.copy(p); l.at.copy(p);
       trail.push(p, c.time); hot.push(p, c.time); trail.draw(c.rib, c.time, 1); hot.draw(c.rib, c.time, 0.9);
       const v = v1.subVectors(p, last).divideScalar(Math.max(dt, 1e-3));
-      f.rate('core', 60, dt, { sprite: 'fireball', at: p, from: last, radius: 0.35 * s, inherit: v2.copy(v).multiplyScalar(0.95), life: [0.12, 0.22], size: [1.9 * s, 2.7 * s], grow: 0.8, loops: 0.3, ramp: 'ember', glow: 0.38, opacity: 0.3, fadeIn: 0.25 });
+      v3.copy(v).normalize().multiplyScalar(0.55 * s).add(p); f.rate('core', 60, dt, { sprite: 'fireball', at: v3, from: last, radius: 0.35 * s, inherit: v2.copy(v).multiplyScalar(0.95), life: [0.12, 0.22], size: [1.9 * s, 2.7 * s], grow: 0.8, loops: 0.3, ramp: 'ember', glow: 0.38, opacity: 0.3, fadeIn: 0.25 });
       f.rate('tongue', 110, dt, { sprite: 'wispFire', at: p, from: last, radius: 0.5 * s, inherit: v2.copy(v).multiplyScalar(0.3), life: [0.25, 0.6], size: [1.2 * s, 2.3 * s], grow: 0.8, drag: 1, loops: 0.7, ramp: 'ember', glow: 0.8, opacity: 0.3 });
       f.rate('smoke', 48, dt, { sprite: 'smoke', at: p, from: last, radius: 0.5 * s, speed: [0.2, 1], cone: 3, life: [1.2, 2.4], size: [1.2 * s, 2.0 * s], grow: 2, opacity: 0.38, tint: SMOKE, loops: 0.7, fadeIn: 0.12, fadeOut: 0.2, drag: 1 });
       f.rate('spark', 90, dt, { sprite: 'ember', at: p, from: last, radius: 0.5 * s, inherit: v2.copy(v).multiplyScalar(0.25), speed: [0.5, 3], cone: 3, life: [0.5, 1.5], size: [0.05, 0.12], grow: 0.3, gravity: -2, noise: 0.5, ramp: 'ember', glow: 1.6 });
       if (k >= 1) {
         hit = true; rock.dead = true; c.fl.release(l, 0.05); blast(c, f, g, 1.45 * s); debris(c, g, 20, 10.5, [0.12, 0.42], 3.4); c.shake(g, 1);
-        scorch = f.decal('scorch', g, 4.4 * s, { ramp: 'ember', glow: 1.4, height: 2 }); crack = f.decal('cracks', g, 4.6 * s, { ramp: 'ember', a: Math.floor(c.rand() * 4), glow: 1.4, height: 1.6 });
+        scorch = f.decal('scorch', g, 4.4 * s, { ramp: 'ember', glow: 1.4, height: 2 }); crack = f.decal('cracks', g, 4.6 * s, { ramp: 'ember', a: Math.floor(c.rand() * 4), glow: 0.9, height: 1.6 });
         wave = f.decal('wave', g, 9 * s, { ramp: 'ember', a: 0.045, b: 0.35, tint: DUST, glow: 0.55, height: 2.4 }); bend = f.bend(0, above(g, 1), 11 * s);
       }
     } else {
       const u = t - T; trail.draw(c.rib, c.time, 1 - u / 0.4);
-      scorch!.progress = clamp01(u / 6); scorch!.opacity = 1 - smooth(6, 9, u); crack!.progress = clamp01(u / 0.18); crack!.glow = 1.5 * (1 - smooth(0.4, 4.5, u)) + 0.02; crack!.opacity = 1 - smooth(6, 9, u);
+      scorch!.progress = clamp01(u / 6); scorch!.opacity = 1 - smooth(6, 9, u); crack!.progress = clamp01(u / 0.18); crack!.glow = 0.85 * (1 - smooth(0.4, 4.5, u)) + 0.02; crack!.opacity = 1 - smooth(6, 9, u);
       wave!.progress = easeOut(u / 0.7) * 0.98; wave!.opacity = 1 - smooth(0.2, 0.7, u); if (bend) { bend.p.x = easeOut(u / 0.6, 2); bend.p.y = 1.2 * (1 - smooth(0.25, 0.6, u)); }
       if (u < 3) f.rate('burn', 14 * (1 - u / 3), dt, { sprite: 'flame', at: g, radius: 2.4 * s, flat: 1, life: [0.7, 1.3], size: [0.45, 0.95], grow: 0.9, loops: 1, ramp: 'ember', glow: 0.95, opacity: 0.2, fadeIn: 0.2, gravity: 0.2 }, false);
       return u < 9;
@@ -245,8 +248,8 @@ const arcaneShield: Script = (c, f) => {
 /** Leaving or arriving: light collapses into a vertical slit. */
 function warp(c: Ctx, at: Vector3, ramp: RampId, tint: number, s: number, arrive: boolean): void {
   const o = above(at, 0.95 * s);
-  c.ps.emit(1, { sprite: 'streak', at: o, life: [0.28, 0.28], size: [2.6 * s, 2.6 * s], grow: arrive ? 0.7 : 1.3, ramp, glow: 0.8, rot: [0, 0], fadeOut: 0.05 }); c.ps.emit(1, { sprite: 'star', at: o, life: [0.22, 0.22], size: [2.8 * s, 2.8 * s], grow: 0.4, ramp, glow: 0.7, rot: [0, 0] });
-  c.ps.emit(34, { sprite: 'streak', at: o, radius: 0.55 * s, dir: UP, cone: 0.5, speed: [1.5, 5.5], life: [0.25, 0.7], size: [0.04, 0.09], grow: 0.4, stretch: 0.09, drag: 2, ramp, glow: 1.2 });
+  c.ps.emit(1, { sprite: 'streak', at: o, life: [0.28, 0.28], size: [2.6 * s, 2.6 * s], grow: arrive ? 0.7 : 1.3, ramp, glow: 0.22, rot: [0, 0], fadeOut: 0.05 }); c.ps.emit(1, { sprite: 'star', at: o, life: [0.22, 0.22], size: [2.8 * s, 2.8 * s], grow: 0.4, ramp, glow: 0.7, rot: [0, 0] });
+  c.ps.emit(34, { sprite: 'streak', at: o, radius: 0.55 * s, dir: UP, cone: 0.5, speed: [1.5, 5.5], life: [0.25, 0.7], size: [0.04, 0.09], grow: 0.4, stretch: 0.07, drag: 2, ramp, glow: 0.9 });
   c.ps.emit(30, { sprite: 'dot', at: o, radius: 0.8 * s, target: o, mode: 'vortex', pull: 1.9, life: [0.35, 0.9], size: [0.07, 0.16], grow: 0.4, ramp, glow: 0.9 });
   c.ps.emit(7, { sprite: 'wispy', at: o, radius: 0.4 * s, dir: UP, cone: 1, speed: [0.3, 1.2], life: [0.6, 1.2], size: [0.7, 1.1], grow: 1.7, opacity: 0.3, tint, loops: 0.6, fadeIn: 0.1, fadeOut: 0.1 });
   c.fl.add(o, { color: LIGHT[ramp], power: 80, radius: 9, life: 0.4 });
@@ -271,7 +274,7 @@ const travel = (ramp: RampId, smoke: number): Script => (c, f) => {
 // ================================================================ blades
 let swing = 0;
 function arcSwing(c: Ctx, f: Fx, o: { r: number; T: number; tilt: number; rev: boolean; ramp: RampId; tint?: Color | number; glow: number; pitch?: number; delay?: number; body: number }): Step {
-  const a = f.surface('arc', o.ramp, o.tint ?? 0xffffff), yaw = Math.atan2(f.dir.x, f.dir.z), q = new Quaternion(), e = new Quaternion(); a.q.set(3.1, o.body, 0, 0); a.glow = o.glow;
+  const a = f.surface('arc', o.ramp, o.tint ?? 0xffffff), yaw = Math.atan2(f.dir.x, f.dir.z), q = new Quaternion(), e = new Quaternion(); a.q.set(2.3, o.body, 0, 0); a.glow = o.glow;
   return () => {
     const t = (f.t - (o.delay ?? 0)) / o.T; a.mesh.visible = t > 0 && t < 1;
     q.setFromAxisAngle(UP, yaw).multiply(e.setFromAxisAngle(V(0, 0, 1), o.tilt + (o.rev ? Math.PI : 0))).multiply(e.setFromAxisAngle(V(1, 0, 0), o.pitch ?? 0)); a.mesh.quaternion.copy(q);
@@ -280,23 +283,26 @@ function arcSwing(c: Ctx, f: Fx, o: { r: number; T: number; tilt: number; rev: b
 }
 const slashTrail: Script = (c, f) => {
   const i = swing++, tilt = f.tilt ?? [0.32, -0.42, 0.08, -0.2][i % 4], rev = f.reverse ?? i % 2 === 1, s = f.scale;
-  const step = arcSwing(c, f, { r: 1.95 * s, T: f.duration ?? 0.32, tilt, rev, ramp: f.color ? 'mono' : 'steel', tint: f.color ?? undefined, glow: 0.42, body: 0.3 });
+  const step = arcSwing(c, f, { r: 1.95 * s, T: f.duration ?? 0.32, tilt, rev, ramp: f.color ? 'mono' : 'steel', tint: f.color ?? undefined, glow: 0.75, body: 0.5 });
   return (dt) => step(dt);
 };
 const daggerTrail: Script = (c, f) => {
   const i = swing++, s = f.scale, base = f.tilt ?? 0, col = f.color ?? undefined, ramp: RampId = f.color ? 'mono' : 'steel';
-  const a = arcSwing(c, f, { r: 1.25 * s, T: 0.22, tilt: base + 0.72, rev: i % 2 === 0, ramp, tint: col, glow: 0.42, body: 0.22 }), b = arcSwing(c, f, { r: 1.3 * s, T: 0.22, tilt: base - 0.72, rev: i % 2 === 1, ramp, tint: col, glow: 0.42, body: 0.22, delay: 0.09 });
+  const a = arcSwing(c, f, { r: 1.25 * s, T: 0.22, tilt: base + 0.72, rev: i % 2 === 0, ramp, tint: col, glow: 0.75, body: 0.35 }), b = arcSwing(c, f, { r: 1.3 * s, T: 0.22, tilt: base - 0.72, rev: i % 2 === 1, ramp, tint: col, glow: 0.75, body: 0.35, delay: 0.09 });
   return (dt) => { const x = a(dt), y = b(dt); return x || y; };
 };
 
+/** Hits happen inside bodies: bring the flash to their surface, as seen from the camera. */
+const surfaceHit = (c: Ctx, f: Fx, by = 0.32) => { v1.subVectors(c.cam, f.at); f.at.addScaledVector(v1.normalize(), Math.min(by, 0.3 * c.cam.distanceTo(f.at))); };
 const hitSpark: Script = (c, f) => {
-  const s = f.scale, d = f.dir;
+  const s = f.scale, d = f.dir; surfaceHit(c, f);
   c.ps.emit(1, { sprite: 'star', at: f.at, life: [0.1, 0.1], size: [1.0 * s, 1.0 * s], grow: 0.5, ramp: 'steel', glow: 0.55 }); c.ps.emit(1, { sprite: 'burst', at: f.at, life: [0.13, 0.13], size: [0.7 * s, 0.7 * s], grow: 1.7, ramp: 'steel', glow: 0.4 });
   sparks(c, f.at, 16, { ramp: 'steel', dir: d, cone: 1.1, speed: [2.5, 9], life: [0.12, 0.4], size: 0.8 * s, glow: 1.1 });
   c.ps.emit(5, { sprite: 'thin', at: f.at, dir: d, cone: 1.2, speed: [0.4, 1.6], life: [0.3, 0.6], size: [0.25 * s, 0.45 * s], grow: 2, drag: 3, opacity: 0.35, tint: 0xa89c8c, loops: 0.4, fadeOut: 0.1 }); c.fl.add(f.at, { color: LIGHT.steel, power: 12, radius: 5, life: 0.14 });
   return alive(0.05)(f);
 };
 const hitMagic: Script = (c, f) => {
+  surfaceHit(c, f);
   const s = f.scale, tint = f.color ?? new Color(LIGHT.arcane), ramp: RampId = f.color ? 'mono' : 'arcane', soft = tint.clone().lerp(new Color(1, 1, 1), 0.15);
   c.ps.emit(1, { sprite: 'star6', at: f.at, life: [0.16, 0.16], size: [1.7 * s, 1.7 * s], grow: 0.5, ramp, tint: soft, glow: 0.75 }); c.ps.emit(1, { sprite: 'softRing', at: f.at, life: [0.28, 0.28], size: [0.4 * s, 0.4 * s], grow: 4.6, ramp, tint, glow: 0.4, fadeOut: 0 });
   c.ps.emit(8, { sprite: 'wispFire', at: f.at, radius: 0.15 * s, dir: UP, cone: 3, speed: [0.6, 2.6], life: [0.25, 0.6], size: [0.45 * s, 0.85 * s], grow: 1.5, drag: 2, loops: 0.7, ramp, tint, glow: 0.8 }); c.ps.emit(5, { sprite: 'wisp', at: f.at, radius: 0.2, dir: UP, cone: 3, speed: [0.5, 1.8], life: [0.35, 0.7], size: [0.5 * s, 0.9 * s], grow: 1.3, ramp, tint, glow: 0.55, spin: [0, 2] });
@@ -304,6 +310,7 @@ const hitMagic: Script = (c, f) => {
   return alive(0.05)(f);
 };
 const blockSpark: Script = (c, f) => {
+  surfaceHit(c, f);
   const s = f.scale, bend = f.bend(0, f.at, 1.5 * s);
   c.ps.emit(1, { sprite: 'star6', at: f.at, life: [0.15, 0.15], size: [2.0 * s, 2.0 * s], grow: 0.45, ramp: 'steel', glow: 0.75, rot: [0.2, 0.5] }); c.ps.emit(1, { sprite: 'ring', at: f.at, life: [0.2, 0.2], size: [0.35 * s, 0.35 * s], grow: 4, ramp: 'steel', glow: 0.35, fadeOut: 0 });
   sparks(c, f.at, 34, { ramp: 'steel', dir: f.dir, cone: 1.45, speed: [4, 13], life: [0.18, 0.6], glow: 1.4 }); sparks(c, f.at, 10, { ramp: 'ember', dir: f.dir, cone: 1.2, speed: [1, 5], life: [0.4, 0.9], glow: 1.2 }); c.fl.add(f.at, { color: LIGHT.steel, power: 45, radius: 7, life: 0.2 }); c.shake(f.at, 0.12);
@@ -314,8 +321,8 @@ const blockSpark: Script = (c, f) => {
 const smokeBomb: Script = (c, f) => {
   const s = f.scale, y = c.ground(f.at), g = V(f.at.x, y, f.at.z), T = f.duration ?? 3.2;
   c.ps.emit(1, { sprite: 'burst', at: above(g, 0.3), life: [0.14, 0.14], size: [2.4 * s, 2.4 * s], grow: 1.3, ramp: 'steel', glow: 0.4 }); sparks(c, above(g, 0.2), 14, { ramp: 'ember', speed: [2, 7], life: [0.15, 0.5] }); c.fl.add(above(g, 0.6), { color: 0xffd9a0, power: 50, radius: 8, life: 0.18 });
-  c.ps.emit(10, { sprite: 'plume', at: above(g, 0.6 * s), radius: 0.5 * s, out: [2 * s, 4.6 * s], dir: UP, cone: 1.2, speed: [0.3, 1.8], life: [T * 0.6, T], size: [1.8 * s, 2.8 * s], grow: 1.5, growPow: 0.3, drag: 3.2, opacity: 0.92, tint: 0x4a4656, tintVar: 0.2, spin: [0, 0.25], fadeIn: 0.02, fadeOut: 0.3 });
-  c.ps.emit(26, { sprite: 'smoke', at: above(g, 0.7 * s), radius: 0.7 * s, out: [1.5 * s, 5 * s], dir: UP, cone: 1.2, speed: [0.2, 1.5], life: [T * 0.6, T * 1.1], size: [1.4 * s, 2.4 * s], grow: 1.7, growPow: 0.35, drag: 3, opacity: 0.7, tint: 0x565162, tintVar: 0.25, loops: 1.1, spin: [0, 0.35], fadeIn: 0.03, fadeOut: 0.35, noise: 0.18, noiseFreq: 0.5 });
+  c.ps.emit(10, { sprite: 'plume', at: above(g, 0.6 * s), radius: 0.5 * s, out: [2 * s, 4.6 * s], dir: UP, cone: 1.2, speed: [0.3, 1.8], life: [T * 0.6, T], size: [1.8 * s, 2.8 * s], grow: 1.5, growPow: 0.3, drag: 3.2, opacity: 0.92, lit: 1.7, tint: 0x7d7889, tintVar: 0.2, spin: [0, 0.25], fadeIn: 0.02, fadeOut: 0.3 });
+  c.ps.emit(26, { sprite: 'smoke', at: above(g, 0.7 * s), radius: 0.7 * s, out: [1.5 * s, 5 * s], dir: UP, cone: 1.2, speed: [0.2, 1.5], life: [T * 0.6, T * 1.1], size: [1.4 * s, 2.4 * s], grow: 1.7, growPow: 0.35, drag: 3, opacity: 0.7, lit: 1.7, tint: 0x8d8898, tintVar: 0.25, loops: 1.1, spin: [0, 0.35], fadeIn: 0.03, fadeOut: 0.35, noise: 0.18, noiseFreq: 0.5 });
   ringDust(c, g, 0.6 * s, 16, [4 * s, 7 * s], 0x6a6474); const wave = f.decal('wave', g, 4 * s, { ramp: 'mono', a: 0.06, b: 0.35, tint: 0x8d86a0, glow: 0.05 });
   return () => { wave.progress = easeOut(f.t / 0.45); wave.opacity = 1 - smooth(0.1, 0.5, f.t); return f.t < 0.6; };
 };
@@ -327,7 +334,7 @@ const poison: Script = (c, f) => {
     if (pool) { pool.at.copy(f.at); pool.progress = easeOut(f.t / 0.6) * 1.25; pool.opacity = e; } l.at.copy(above(o, 0.5));
     if (e > 0.5) {
       f.rate('fume', on ? 9 : 15, dt, { sprite: 'wispy', at: above(o, on ? 0 : 0.15), radius: R, flat: on ? 0.2 : 1, dir: UP, cone: 0.4, speed: [0.3, 0.9], life: [1, 2.1], size: [on ? 0.45 : 0.9, on ? 0.8 : 1.6], grow: 1.8, opacity: 0.34, tint: 0x8aa82a, lit: 1.35, loops: 0.7, noise: 0.25, fadeIn: 0.3, fadeOut: 0.3 }, false);
-      f.rate('glow', on ? 5 : 8, dt, { sprite: 'wisp', at: above(o, 0.3), radius: R, flat: 0.8, dir: UP, cone: 0.3, speed: [0.3, 0.8], life: [0.8, 1.5], size: [0.5, 0.95], grow: 1.3, ramp: 'poison', glow: 0.28, fadeIn: 0.35, spin: [0, 0.8] }, false);
+      f.rate('glow', on ? 5 : 8, dt, { sprite: 'glow', at: above(o, 0.3), radius: R, flat: 0.8, dir: UP, cone: 0.3, speed: [0.3, 0.8], life: [0.8, 1.5], size: [0.5, 0.95], grow: 1.3, ramp: 'poison', glow: 0.09, fadeIn: 0.35, spin: [0, 0.8] }, false);
       f.rate('bubble', on ? 5 : 16, dt, { sprite: 'bubble', at: above(o, 0.06), radius: R, flat: on ? 0 : 1, dir: UP, cone: 0.2, speed: [0.05, 0.45], life: [0.4, 1.1], size: [0.06, 0.2], grow: 1.7, ramp: 'poison', glow: 0.6, rot: [0, 0], fadeIn: 0.2, fadeOut: 0.9 }, false);
     }
     return true;
@@ -335,12 +342,12 @@ const poison: Script = (c, f) => {
 };
 const shieldWave: Script = (c, f) => {
   const s = f.scale, y = c.ground(f.at), g = V(f.at.x, y, f.at.z), d = V(f.dir.x, 0, f.dir.z).normalize(), yaw = Math.atan2(d.x, d.z), o = V(f.at.x, Math.max(f.at.y, y + 0.9), f.at.z).addScaledVector(d, 0.5);
-  const arcs = [0, 1, 2].map((i) => { const a = f.surface('arc', 'steel', 0xfff0d8); a.q.set(0.9, 0.25, 0, 0); a.mesh.quaternion.setFromAxisAngle(UP, yaw).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), [Math.PI / 2, 0.0, Math.PI][i] * (i ? 1 : 1))); return a; });
-  const wave = f.decal('tCone', g, 5 * s, { ramp: 'steel', yaw, a: 0.62, tint: 0xffe4b8, glow: 0.25 }), bend = f.bend(0, o, 4 * s); f.dir.copy(d);
+  const arcs = [0, 1, 2].map((i) => { const a = f.surface('arc', 'steel', 0xfff0d8); a.q.set(0.9, 0.25, 0, 0); a.mesh.quaternion.setFromAxisAngle(UP, yaw + (i - 1) * 0.42).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2)); return a; });
+  const bend = f.bend(0, o, 4 * s); f.dir.copy(d);
   c.ps.emit(1, { sprite: 'star', at: o, life: [0.16, 0.16], size: [2.8 * s, 2.8 * s], grow: 0.5, ramp: 'steel', glow: 0.7 }); sparks(c, o, 26, { ramp: 'steel', dir: d, cone: 0.7, speed: [6, 16], life: [0.2, 0.5] });
-  c.ps.emit(26, { sprite: 'smoke', at: above(g, 0.2), dir: d, cone: 0.65, speed: [5, 12], life: [0.6, 1.3], size: [0.6, 1.1], grow: 2.4, drag: 2.8, opacity: 0.42, tint: DUST, loops: 0.6, fadeOut: 0.1, floor: y + 0.1 }); c.ps.emit(12, { sprite: 'wisp', at: o, dir: d, cone: 0.5, speed: [6, 12], life: [0.25, 0.45], size: [0.8, 1.4], drag: 2, ramp: 'steel', glow: 0.35 });
+  c.ps.emit(26, { sprite: 'smoke', at: above(g, 0.2), dir: d, cone: 0.65, speed: [5, 12], life: [0.6, 1.3], size: [0.6, 1.1], grow: 2.4, drag: 2.8, opacity: 0.42, tint: DUST, loops: 0.6, fadeOut: 0.1, floor: y + 0.1 }); c.ps.emit(26, { sprite: 'streak', at: o, radius: 0.5, dir: d, cone: 0.6, speed: [8, 18], life: [0.2, 0.42], size: [0.03, 0.07], stretch: 0.045, drag: 2, ramp: 'steel', glow: 0.7 });
   c.fl.add(o, { color: LIGHT.steel, power: 70, radius: 9, life: 0.3 }); c.shake(o, 0.35); debris(c, V(g.x + d.x, g.y, g.z + d.z), 6, 5, [0.05, 0.13], 1.6);
-  return () => { const t = f.t / 0.42; arcs.forEach((a, i) => { a.mesh.position.copy(o).addScaledVector(d, easeOut(t, 2) * 3.6 * s); a.mesh.scale.setScalar((0.55 + 1.35 * easeOut(t, 2)) * s); a.progress = 0.25 + 0.75 * clamp01(t); a.opacity = 1 - smooth(0.35, 1, t); a.glow = 0.5; }); wave.progress = easeOut(t); wave.opacity = 0.55 * (1 - smooth(0.3, 1, t)); if (bend) { bend.mesh.position.copy(o).addScaledVector(d, easeOut(t, 2) * 2.5); bend.p.x = easeOut(t, 2); bend.p.y = 1 - clamp01(t); } return t < 1; };
+  return () => { const t = f.t / 0.42; arcs.forEach((a) => { a.mesh.position.copy(o).addScaledVector(d, easeOut(t, 2) * 3.6 * s); a.mesh.scale.setScalar((0.55 + 1.35 * easeOut(t, 2)) * s); a.progress = 0.25 + 0.75 * clamp01(t); a.opacity = 1 - smooth(0.35, 1, t); a.glow = 0.5; }); if (bend) { bend.mesh.position.copy(o).addScaledVector(d, easeOut(t, 2) * 2.5); bend.p.x = easeOut(t, 2); bend.p.y = 1 - clamp01(t); } return t < 1; };
 };
 const groundSlam: Script = (c, f) => {
   const s = f.scale, y = c.ground(f.at), g = V(f.at.x, y, f.at.z), crack = f.decal('cracks', g, 4 * s, { ramp: 'ember', a: Math.floor(c.rand() * 4), glow: 1, height: 1.4, yaw: c.rand() * 6 }), wave = f.decal('wave', g, 5.4 * s, { ramp: 'ember', a: 0.05, b: 0.5, tint: DUST, glow: 0.3, height: 2 }), bend = f.bend(0, above(g, 0.4), 7 * s);
@@ -350,11 +357,11 @@ const groundSlam: Script = (c, f) => {
   // slabs heave up around the blow
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + range(c, -0.2, 0.2), r = range(c, 0.9, 1.7) * s, h = range(c, 0.35, 0.75); c.sol.add('rock', onRing(g, a, r, -0.06), { scale: V(0.55, h, 0.4).multiplyScalar(s), quat: growAlong(V(Math.sin(a) * 0.9, 1, Math.cos(a) * 0.9), a), delay: 0.02 * i * 0.5, grow: 0.09, life: range(c, 2.6, 3.4), shrink: 0.6, sink: 0.6 }); }
   c.fl.add(above(g, 0.8), { color: 0xff9a50, power: 120, radius: 11, life: 0.4 }); c.shake(g, 0.8);
-  return () => { const t = f.t; crack.progress = clamp01(t / 0.14); crack.glow = 1.3 * (1 - smooth(0.2, 2.2, t)) + 0.02; crack.opacity = 1 - smooth(4, 6, t); wave.progress = easeOut(t / 0.55) * 0.98; wave.opacity = 1 - smooth(0.15, 0.55, t); if (bend) { bend.p.x = easeOut(t / 0.5, 2); bend.p.y = 1 - smooth(0.2, 0.5, t); } return t < 6; };
+  return () => { const t = f.t; crack.progress = clamp01(t / 0.14); crack.glow = 0.62 * (1 - smooth(0.15, 1.3, t)) + 0.02; crack.opacity = 1 - smooth(4, 6, t); wave.progress = easeOut(t / 0.55) * 0.98; wave.opacity = 1 - smooth(0.15, 0.55, t); if (bend) { bend.p.x = easeOut(t / 0.5, 2); bend.p.y = 1 - smooth(0.2, 0.5, t); } return t < 6; };
 };
 const warCry: Script = (c, f) => {
-  const s = f.scale, g = f.at.clone(), o = above(g, 1.25), waves = [0, 1, 2].map(() => f.decal('wave', g, 6 * s, { ramp: 'red', a: 0.045, glow: 0.75, height: 1.6 })), bends = [0, 1, 2].map(() => f.bend(0, o, 5 * s)), beam = f.surface('beam', 'red', 0xffc8a0); beam.q.set(0.7, 1.3, 1, 0);
-  c.ps.emit(1, { sprite: 'burst', at: o, life: [0.35, 0.35], size: [2.4 * s, 2.4 * s], grow: 2, ramp: 'red', glow: 0.35, fadeOut: 0 }); c.ps.emit(34, { sprite: 'streak', at: above(g, 0.1), radius: 0.8 * s, ring: true, dir: UP, cone: 0.12, speed: [2.5, 7], life: [0.35, 0.9], size: [0.05, 0.1], stretch: 0.12, drag: 1.2, ramp: 'red', glow: 1.1, delay: [0, 0.35] }); embers(c, o, 26, 0.9 * s, 'red'); ringDust(c, g, 0.5, 14, [3, 6]);
+  const s = f.scale, g = f.at.clone(), o = above(g, 1.25), waves = [0, 1, 2].map(() => f.decal('wave', g, 6 * s, { ramp: 'red', a: 0.045, glow: 0.5, height: 1.6 })), bends = [0, 1, 2].map(() => f.bend(0, o, 5 * s)), beam = f.surface('beam', 'red', 0xffc8a0); beam.q.set(0.7, 1.3, 1, 0);
+  c.ps.emit(1, { sprite: 'burst', at: o, life: [0.35, 0.35], size: [2.4 * s, 2.4 * s], grow: 2, ramp: 'red', glow: 0.35, fadeOut: 0 }); c.ps.emit(34, { sprite: 'streak', at: above(g, 0.1), radius: 0.8 * s, ring: true, dir: UP, cone: 0.12, speed: [2.5, 7], life: [0.35, 0.9], size: [0.03, 0.06], stretch: 0.1, drag: 1.2, ramp: 'red', glow: 0.8, delay: [0, 0.35] }); embers(c, o, 26, 0.9 * s, 'red'); ringDust(c, g, 0.5, 14, [3, 6]);
   c.fl.add(o, { color: LIGHT.red, power: 90, radius: 11, life: 0.8, attack: 0.05 }); c.shake(o, 0.35);
   return () => { const t = f.t; waves.forEach((w, i) => { const u = t - i * 0.17; w.progress = u < 0 ? 0 : easeOut(u / 0.75, 2); w.opacity = u < 0 ? 0 : 1 - smooth(0.25, 0.75, u); const b = bends[i]; if (b) { b.p.x = clamp01(u / 0.5); b.p.y = u < 0 ? 0 : 0.9 * (1 - clamp01(u / 0.5)); } }); beam.mesh.position.copy(f.follow ? f.at : g); beam.mesh.scale.set(0.95 * s, 2.8 * s, 0.95 * s); beam.opacity = smooth(0, 0.08, t) * (1 - smooth(0.3, 0.95, t)); beam.glow = 0.55; return t < 1.15; };
 };
@@ -436,7 +443,7 @@ const smite: Script = (c, f) => {
   return (dt) => {
     const t = f.t, u = t - A; glyph.progress = clamp01(t / A); glyph.opacity = 1 - smooth(0.3, 0.7, t);
     if (f.at_(A, dt)) {
-      c.ps.emit(1, { sprite: 'star6', at: above(g, 0.7), life: [0.2, 0.2], size: [6 * s, 6 * s], grow: 0.45, ramp: 'holy', glow: 0.8, rot: [0, 0] }); c.ps.emit(1, { sprite: 'burst', at: above(g, 0.7), life: [0.3, 0.3], size: [3 * s, 3 * s], grow: 1.6, ramp: 'holy', glow: 0.5, fadeOut: 0 }); sparks(c, above(g, 0.3), 56, { ramp: 'holy', speed: [4, 14], cone: 1.5 }); embers(c, above(g, 0.4), 26, 0.8 * s, 'holy'); ringDust(c, g, 0.4, 16, [3, 7]); c.ps.emit(12, { sprite: 'wispFire', at: above(g, 0.3), radius: 0.4, out: [2, 5], dir: UP, cone: 1, speed: [0.5, 3], life: [0.25, 0.6], size: [0.8, 1.5], grow: 1.5, drag: 2, ramp: 'holy', glow: 0.8, loops: 0.6 });
+      c.ps.emit(1, { sprite: 'star6', at: above(g, 0.7), life: [0.2, 0.2], size: [6 * s, 6 * s], grow: 0.45, ramp: 'holy', glow: 0.8, rot: [0, 0] }); c.ps.emit(1, { sprite: 'burst', at: above(g, 0.7), life: [0.3, 0.3], size: [3 * s, 3 * s], grow: 1.6, ramp: 'holy', glow: 0.5, fadeOut: 0 }); sparks(c, above(g, 0.3), 56, { ramp: 'holy', speed: [4, 14], cone: 1.5 }); embers(c, above(g, 0.4), 26, 0.8 * s, 'holy'); ringDust(c, g, 0.4, 16, [3, 7]); c.ps.emit(14, { sprite: 'wispFire', at: above(g, 0.3), radius: 0.4, out: [2, 5], dir: UP, cone: 1, speed: [0.5, 3], life: [0.18, 0.42], size: [0.8, 1.5], grow: 1.5, drag: 2, ramp: 'holy', glow: 0.42, loops: 0.6 });
       c.fl.add(above(g, 1.5), { color: 0xffe2a8, power: 330, radius: 16, life: 0.5 }); c.shake(g, 0.55); debris(c, g, 6, 6, [0.05, 0.14], 1.6);
     }
     if (u > 0 && u < 0.32) { if (c.time > next) { next = c.time + 0.04; arcs = []; const top = above(g, 13).add(V(range(c, -0.6, 0.6), 0, range(c, -0.6, 0.6))); boltSet(c, top, g, arcs, 0.13 * s, 3, 1e9); } for (const a of arcs) c.rib.strip(a.pts, a.n, { kind: 'bolt', ramp: 'holy', width: a.w * 2.4, taper: 0.1, glow: 0.9 }, a.a * (1 - smooth(0.15, 0.32, u)), 0); }
@@ -449,12 +456,12 @@ const smite: Script = (c, f) => {
 // ================================================================ warlock
 const shadowBolt: Script = (c, f) => {
   const s = f.scale, trail = new Trail({ kind: 'fire', ramp: 'shadow', width: 0.36 * s, taper: 0.8, glow: 0.75 }, 0.4, c.rand()), coil = [0, 1].map((i) => new Trail({ kind: 'glow', ramp: 'shadow', width: 0.05 * s, taper: 1, glow: 0.9 }, 0.34, i)), l = f.light(f.at, { color: LIGHT.shadow, power: 20, radius: 9, life: 1, attack: 0.1 }), orb = f.surface('orb', 'shadow'), d = f.dir.clone(), hole = f.surface('rift', 'shadow'); let done = false;
-  c.ps.emit(16, { sprite: 'dot', at: f.at, radius: 0.55 * s, target: f.at.clone(), mode: 'vortex', pull: 2.6, life: [0.15, 0.32], size: [0.08, 0.16], ramp: 'shadow', glow: 0.9 }); c.ps.emit(5, { sprite: 'wispFire', at: f.at, dir: d, cone: 1.2, speed: [0.5, 2.5], life: [0.2, 0.4], size: [0.4, 0.75], grow: 1.4, ramp: 'shadow', glow: 0.8, loops: 0.5 });
+  c.ps.emit(16, { sprite: 'dot', at: f.at, radius: 0.55 * s, target: f.at.clone(), mode: 'vortex', pull: 2.6, life: [0.15, 0.32], size: [0.08, 0.16], ramp: 'shadow', glow: 0.9 }); c.ps.emit(5, { sprite: 'wispFire', at: f.at, dir: d, cone: 1.2, speed: [0.5, 2.5], life: [0.2, 0.4], size: [0.22, 0.4], grow: 1.4, ramp: 'shadow', glow: 0.3, loops: 0.5 });
   return (dt) => {
     if (f.stopping) {
       if (!done) {
         done = true; f.end(); const o = f.at.clone();
-        c.ps.emit(1, { sprite: 'star', at: o, life: [0.18, 0.18], size: [2.4 * s, 2.4 * s], grow: 0.4, ramp: 'shadow', glow: 0.75 }); c.ps.emit(1, { sprite: 'softRing', at: o, life: [0.4, 0.4], size: [0.5, 0.5], grow: 5.5 * s, ramp: 'shadow', glow: 0.4, fadeOut: 0 }); c.ps.emit(16, { sprite: 'wispFire', at: o, radius: 0.2, dir: UP, cone: 3, speed: [1, 4.6], life: [0.3, 0.8], size: [0.7 * s, 1.3 * s], grow: 1.5, drag: 2.4, loops: 0.7, ramp: 'shadow', glow: 0.9, opacity: 0.3, tint: 0xffffff });
+        c.ps.emit(1, { sprite: 'star', at: o, life: [0.18, 0.18], size: [2.4 * s, 2.4 * s], grow: 0.4, ramp: 'shadow', glow: 0.75 }); c.ps.emit(1, { sprite: 'softRing', at: o, life: [0.4, 0.4], size: [0.5, 0.5], grow: 5.5 * s, ramp: 'shadow', glow: 0.4, fadeOut: 0 }); c.ps.emit(18, { sprite: 'wispFire', at: o, radius: 0.2, dir: UP, cone: 3, speed: [1, 4.6], life: [0.3, 0.8], size: [0.7 * s, 1.3 * s], grow: 1.5, drag: 2.4, loops: 0.7, ramp: 'shadow', glow: 0.34, opacity: 0.25 });
         c.ps.emit(9, { sprite: 'smoke', at: o, radius: 0.3, dir: UP, cone: 3, speed: [0.4, 1.8], life: [0.8, 1.7], size: [0.7, 1.2], grow: 2, drag: 1.5, opacity: 0.55, tint: 0x2a2036, loops: 0.7, noise: 0.25, fadeOut: 0.15 }); c.ps.emit(26, { sprite: 'dot', at: o, radius: 0.25, dir: UP, cone: 3, speed: [1.5, 5], target: o, mode: 'orbit', pull: 1.4, life: [0.5, 1.2], size: [0.05, 0.12], drag: 2, ramp: 'shadow', glow: 1 }); sparks(c, o, 22, { ramp: 'shadow', gravity: -3, speed: [2, 8] }); c.fl.add(o, { color: 0x86f08a, power: 80, radius: 10, life: 0.4 }); c.shake(o, 0.15);
       }
       const a = trail.draw(c.rib, c.time, 1 - f.since / 0.4); for (const k of coil) k.draw(c.rib, c.time, 1 - f.since / 0.3); return a && f.since < 0.42;
@@ -462,7 +469,7 @@ const shadowBolt: Script = (c, f) => {
     if (f.vel.lengthSq() > 0.5) d.copy(f.vel).normalize(); const g = easeOut(f.t / 0.15), side = v1.crossVectors(d, Math.abs(d.y) > 0.9 ? V(1, 0, 0) : UP).normalize(), up = v3.crossVectors(side, d);
     trail.push(f.at, c.time); trail.draw(c.rib, c.time, 0.95); coil.forEach((k, i) => { const a = f.t * 24 + i * Math.PI; k.push(v2.copy(f.at).addScaledVector(side, Math.cos(a) * 0.24 * s).addScaledVector(up, Math.sin(a) * 0.24 * s), c.time); k.draw(c.rib, c.time, 0.9); });
     hole.mesh.position.copy(f.at); hole.mesh.scale.setScalar(0.15 * s * g); hole.glow = 1; orb.mesh.position.copy(f.at); orb.mesh.scale.setScalar(0.25 * s * g); orb.glow = 0.32; l.at.copy(f.at);
-    f.rate('flame', 70, dt, { sprite: 'wispFire', at: f.at, radius: 0.12 * s, inherit: v2.copy(f.vel).multiplyScalar(0.72), speed: [0.2, 0.9], cone: 3, life: [0.16, 0.4], size: [0.45 * s, 0.8 * s], grow: 0.7, loops: 0.6, gravity: 1, ramp: 'shadow', glow: 0.75, fadeIn: 0.15 }); f.rate('smoke', 34, dt, { sprite: 'wispy', at: f.at, radius: 0.1, inherit: v2.copy(f.vel).multiplyScalar(0.1), speed: [0.1, 0.6], cone: 3, life: [0.5, 1.1], size: [0.32 * s, 0.6 * s], grow: 2.2, opacity: 0.42, tint: 0x241a30, loops: 0.6, noise: 0.25, fadeIn: 0.15, fadeOut: 0.15 }); f.rate('mote', 36, dt, { sprite: 'ember', at: f.at, radius: 0.2, inherit: v2.copy(f.vel).multiplyScalar(0.15), life: [0.4, 1.1], size: [0.03, 0.07], noise: 0.7, ramp: 'shadow', glow: 1.3 }); return f.t < 12;
+    f.rate('flame', 70, dt, { sprite: 'wispFire', at: f.at, radius: 0.12 * s, inherit: v2.copy(f.vel).multiplyScalar(0.72), speed: [0.2, 0.9], cone: 3, life: [0.16, 0.4], size: [0.45 * s, 0.8 * s], grow: 0.7, loops: 0.6, gravity: 1, ramp: 'shadow', glow: 0.32, fadeIn: 0.15 }); f.rate('smoke', 34, dt, { sprite: 'wispy', at: f.at, radius: 0.1, inherit: v2.copy(f.vel).multiplyScalar(0.1), speed: [0.1, 0.6], cone: 3, life: [0.5, 1.1], size: [0.32 * s, 0.6 * s], grow: 2.2, opacity: 0.42, tint: 0x241a30, loops: 0.6, noise: 0.25, fadeIn: 0.15, fadeOut: 0.15 }); f.rate('mote', 36, dt, { sprite: 'ember', at: f.at, radius: 0.2, inherit: v2.copy(f.vel).multiplyScalar(0.15), life: [0.4, 1.1], size: [0.03, 0.07], noise: 0.7, ramp: 'shadow', glow: 1.3 }); return f.t < 12;
   };
 };
 const soulDrain: Script = (c, f) => {
@@ -470,8 +477,8 @@ const soulDrain: Script = (c, f) => {
   const l1 = f.light(f.at, { color: 0x7ff08a, power: 14, radius: 6, life: 1, attack: 0.3 }), l2 = f.light(f.target, { color: LIGHT.shadow, power: 26, radius: 8, life: 1, attack: 0.2 }), th = Array.from({ length: 5 }, (_, i) => ({ r: range(c, 0.2, 0.62), p: c.rand() * TAU, w: range(c, 0.07, 0.16), k: range(c, 0.7, 1.3), seed: i * 1.7 }));
   return (dt) => {
     const e = envelope(f, T, 0.3, 0.35); if (e < 0) return false; const a = f.target, b = f.at, dir = v1.subVectors(b, a), L = dir.length(); dir.normalize(); const side = v2.crossVectors(dir, UP).normalize().clone(), up = v3.crossVectors(side, dir).clone(), reach = smooth(0, 0.35, f.t);
-    for (const q of th) { const p: number[] = [], n = 34; for (let i = 0; i < n; i++) { const u = 1 - reach + (i / (n - 1)) * reach, w = Math.sin(Math.pow(1 - u, 0.8) * Math.PI) * q.r * s, an = q.p + u * 5.5 * q.k + f.t * 2.6 * q.k; const x = Math.cos(an) * w, y = Math.sin(an) * w + Math.sin(u * Math.PI) * 0.22; p.push(b.x + (a.x - b.x) * u + side.x * x + up.x * y, b.y + (a.y - b.y) * u + side.y * x + up.y * y, b.z + (a.z - b.z) * u + side.z * x + up.z * y); } c.rib.strip(p, n, { kind: 'thread', ramp: 'shadow', width: q.w * s * 1.5, taper: -0.5, glow: 0.8 }, e * 0.9, 0.12, q.seed, -f.t * 5, 0.06); }
-    f.rate('soul', 34 * e, dt, { sprite: 'wisp', at: a, radius: 0.35 * s, target: b.clone(), pull: 1.5, noise: 0.5, life: [0.6, 1.05], size: [0.35, 0.65], grow: 0.35, ramp: 'shadow', glow: 0.6, fadeIn: 0.15, fadeOut: 0.85, spin: [0, 2] }, false); f.rate('dot', 48 * e, dt, { sprite: 'dot', at: a, radius: 0.45 * s, target: b.clone(), pull: 1.8, noise: 0.7, life: [0.5, 1.1], size: [0.07, 0.15], grow: 0.5, ramp: 'shadow', glow: 1.1, fadeOut: 0.9 }, false); f.rate('dark', 11 * e, dt, { sprite: 'wispy', at: a, radius: 0.35, dir: UP, cone: 1, speed: [0.2, 0.8], life: [0.6, 1.2], size: [0.5, 0.9], grow: 1.6, opacity: 0.5, tint: 0x1d1428, loops: 0.6, fadeIn: 0.25 }, false); f.rate('core', 18 * e, dt, { sprite: 'glow', at: b, life: [0.1, 0.18], size: [0.45 * s, 0.7 * s], ramp: 'shadow', glow: 0.22, fadeIn: 0.3 }, false);
+    for (const q of th) { const p: number[] = [], n = 34; for (let i = 0; i < n; i++) { const u = 1 - reach + (i / (n - 1)) * reach, w = Math.sin(Math.pow(1 - u, 0.8) * Math.PI) * q.r * s, an = q.p + u * 5.5 * q.k + f.t * 2.6 * q.k; const x = Math.cos(an) * w, y = Math.sin(an) * w + Math.sin(u * Math.PI) * 0.22; p.push(b.x + (a.x - b.x) * u + side.x * x + up.x * y, b.y + (a.y - b.y) * u + side.y * x + up.y * y, b.z + (a.z - b.z) * u + side.z * x + up.z * y); } c.rib.strip(p, n, { kind: 'thread', ramp: 'shadow', width: q.w * s * 1.2, taper: -0.5, glow: 0.42 }, e * 0.9, 0.12, q.seed, -f.t * 5, 0.06); }
+    f.rate('soul', 34 * e, dt, { sprite: 'wispFire', at: a, radius: 0.35 * s, target: b.clone(), pull: 1.5, noise: 0.5, life: [0.6, 1.05], size: [0.3, 0.55], grow: 0.35, ramp: 'shadow', glow: 0.3, fadeIn: 0.15, fadeOut: 0.85, spin: [0, 2] }, false); f.rate('dot', 48 * e, dt, { sprite: 'dot', at: a, radius: 0.45 * s, target: b.clone(), pull: 1.8, noise: 0.7, life: [0.5, 1.1], size: [0.07, 0.15], grow: 0.5, ramp: 'shadow', glow: 1.1, fadeOut: 0.9 }, false); f.rate('dark', 11 * e, dt, { sprite: 'wispy', at: a, radius: 0.35, dir: UP, cone: 1, speed: [0.2, 0.8], life: [0.6, 1.2], size: [0.5, 0.9], grow: 1.6, opacity: 0.5, tint: 0x1d1428, loops: 0.6, fadeIn: 0.25 }, false); f.rate('core', 18 * e, dt, { sprite: 'glow', at: b, life: [0.1, 0.18], size: [0.45 * s, 0.7 * s], ramp: 'shadow', glow: 0.22, fadeIn: 0.3 }, false);
     l1.at.copy(b); l2.at.copy(a); l1.power = 14 * e; l2.power = 26 * e * (0.8 + 0.3 * Math.sin(f.t * 17)); return true;
   };
 };
@@ -492,26 +499,26 @@ const voidRift: Script = (c, f) => {
     const e = envelope(f, T, 0.35, 0.3); if (e < 0) return false; const open = f.stopping ? 1 + 0.35 * Math.sin(Math.min(1, f.since / 0.3) * Math.PI) - smooth(0.12, 0.3, f.since) : easeOut(f.t / 0.4) * (1 + 0.035 * Math.sin(f.t * 9));
     hole.mesh.position.copy(o); hole.mesh.scale.setScalar(Math.max(0.01, 0.72 * s * open)); hole.glow = 0.9; pool.progress = easeOut(f.t / 0.7) * 1.25; pool.opacity = e; cr.progress = clamp01(f.t / 0.3); cr.opacity = e; cr.glow = 0.7 + 0.25 * Math.sin(f.t * 5); l.power = 60 * e * (0.85 + 0.2 * Math.sin(f.t * 13)); if (lens) lens.p.y = e * open;
     for (const r of rocks) { r.a += r.w * dt * 1.6; const q = r.r * (1 - 0.45 * smooth(0, T, f.t)) * (f.stopping ? 1 - smooth(0, 0.28, f.since) : 1); r.s.pos.set(o.x + Math.sin(r.a) * q, o.y + r.y + Math.sin(r.a * 1.7) * 0.15, o.z + Math.cos(r.a) * q); }
-    for (let k = 0; k < 5; k++) { const p: number[] = [], n = 26, tl = [0.25, -0.35, 0.6, -0.1, 0.05][k]; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = f.t * (4.2 - k * 0.3) - u * 3.6 + k * 1.3, q = (0.78 + u * 1.15 + k * 0.05) * s * open, x = Math.sin(a) * q, z = Math.cos(a) * q; p.push(o.x + x, o.y + x * tl + z * tl * 0.4, o.z + z); } c.rib.strip(p, n, { kind: 'thread', ramp: 'shadow', width: 0.17 * s, taper: 0.8, glow: 0.85 }, e * 0.95, 0.8, k * 0.77, f.t * 3); }
-    f.rate('in', 64 * e, dt, { sprite: 'dot', at: o, radius: 2.7 * s, target: o, mode: 'vortex', pull: 1.4, life: [0.6, 1.4], size: [0.06, 0.15], grow: 0.4, ramp: 'shadow', glow: 1, fadeIn: 0.25, fadeOut: 0.85 }, false); f.rate('fog', 22 * e, dt, { sprite: 'wispy', at: above(g, 0.25), radius: R * 0.95, flat: 1, target: o, mode: 'vortex', pull: 0.7, life: [1, 1.9], size: [0.8, 1.5], grow: 0.8, opacity: 0.5, tint: 0x2a1c3c, loops: 0.7, fadeIn: 0.3 }, false); f.rate('flame', 20 * e, dt, { sprite: 'wispFire', at: o, radius: 0.72 * s, target: o, mode: 'orbit', pull: 1.4, life: [0.3, 0.6], size: [0.6 * s, 1.0 * s], ramp: 'shadow', glow: 0.55, loops: 0.6, fadeIn: 0.3 }, false);
-    if (f.stopping && !closed && f.since > 0.2) { closed = true; c.ps.emit(1, { sprite: 'star6', at: o, life: [0.24, 0.24], size: [5.5 * s, 5.5 * s], grow: 0.4, ramp: 'shadow', glow: 0.8 }); c.ps.emit(20, { sprite: 'wispFire', at: o, dir: UP, cone: 3, speed: [2, 7], life: [0.3, 0.8], size: [0.9, 1.6], grow: 1.4, drag: 2.5, ramp: 'shadow', glow: 0.9, loops: 0.6 }); sparks(c, o, 40, { ramp: 'shadow', speed: [3, 12], gravity: -4 }); c.fl.add(o, { color: 0xa0ffb0, power: 220, radius: 15, life: 0.45 }); c.shake(o, 0.5); } return true;
+    for (let k = 0; k < 5; k++) { const p: number[] = [], n = 26, tl = [0.25, -0.35, 0.6, -0.1, 0.05][k]; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = f.t * (4.2 - k * 0.3) - u * 3.6 + k * 1.3, q = (0.78 + u * 1.15 + k * 0.05) * s * open, x = Math.sin(a) * q, z = Math.cos(a) * q; p.push(o.x + x, o.y + x * tl + z * tl * 0.4, o.z + z); } c.rib.strip(p, n, { kind: 'thread', ramp: 'shadow', width: 0.12 * s, taper: 0.8, glow: 0.4 }, e * 0.95, 0.8, k * 0.77, f.t * 3); }
+    f.rate('in', 64 * e, dt, { sprite: 'dot', at: o, radius: 2.7 * s, target: o, mode: 'vortex', pull: 1.4, life: [0.6, 1.4], size: [0.06, 0.15], grow: 0.4, ramp: 'shadow', glow: 1, fadeIn: 0.25, fadeOut: 0.85 }, false); f.rate('fog', 22 * e, dt, { sprite: 'wispy', at: above(g, 0.25), radius: R * 0.95, flat: 1, target: o, mode: 'vortex', pull: 0.7, life: [1, 1.9], size: [0.8, 1.5], grow: 0.8, opacity: 0.5, tint: 0x2a1c3c, loops: 0.7, fadeIn: 0.3 }, false); f.rate('flame', 16 * e, dt, { sprite: 'wispFire', at: o, radius: 0.72 * s, target: o, mode: 'orbit', pull: 1.4, life: [0.3, 0.6], size: [0.6 * s, 1.0 * s], ramp: 'shadow', glow: 0.26, loops: 0.6, fadeIn: 0.3 }, false);
+    if (f.stopping && !closed && f.since > 0.2) { closed = true; c.ps.emit(1, { sprite: 'star6', at: o, life: [0.24, 0.24], size: [5.5 * s, 5.5 * s], grow: 0.4, ramp: 'shadow', glow: 0.8 }); c.ps.emit(20, { sprite: 'wispFire', at: o, dir: UP, cone: 3, speed: [2, 7], life: [0.3, 0.8], size: [0.9, 1.6], grow: 1.4, drag: 2.5, ramp: 'shadow', glow: 0.45, loops: 0.6 }); sparks(c, o, 40, { ramp: 'shadow', speed: [3, 12], gravity: -4 }); c.fl.add(o, { color: 0xa0ffb0, power: 220, radius: 15, life: 0.45 }); c.shake(o, 0.5); } return true;
   };
 };
 const summon: Script = (c, f) => {
   const s = f.scale, g = V(f.at.x, c.ground(f.at), f.at.z), T = f.duration ?? 2, ramp: RampId = 'shadow', glyph = f.decal('glyph', g, 1.9 * s, { ramp, a: 2, b: 0.08, glow: 0.9 }), pool = f.decal('pool', g, 1.35 * s, { ramp, a: 0.92, b: 2.2, glow: 0.8, height: 0.9 }), beam = f.surface('beam', ramp), l = f.light(above(g, 0.8), { color: LIGHT.shadow, power: 40, radius: 9, life: 1, attack: 0.6, flicker: 0.2 }); beam.q.set(0.8, 1.1, 1, 0);
   return (dt) => {
     const e = envelope(f, T, 0.3, 0.6); if (e < 0) return false; const k = clamp01(f.t / T); glyph.progress = clamp01(f.t / 0.7); glyph.opacity = e; pool.progress = 1.25 * easeOut((f.t - 0.35) / 0.8, 2); pool.opacity = f.t < 0.35 ? 0 : e; beam.mesh.position.copy(g); beam.mesh.scale.set(1.15 * s, (0.6 + 2.8 * k) * s, 1.15 * s); beam.opacity = e * smooth(0.3, 1, f.t) * 0.85; beam.glow = 0.55; l.power = 40 * e * (0.4 + k);
-    f.rate('fl', 30 * e * smooth(0.3, 0.8, f.t), dt, { sprite: 'flame', at: g, radius: 1.15 * s, ring: true, life: [0.4, 0.8], size: [0.5 * s, 0.95 * s], loops: 0.8, ramp, glow: 0.8, fadeIn: 0.2 }, false); f.rate('sm', 26 * e, dt, { sprite: 'smoke', at: above(g, 0.15), radius: 1.3 * s, flat: 1, dir: UP, cone: 0.4, speed: [0.3, 1.4], life: [0.9, 1.9], size: [0.7, 1.2], grow: 1.8, opacity: 0.55, tint: 0x251a32, loops: 0.7, noise: 0.25, fadeIn: 0.2 }, false); f.rate('mt', 40 * e, dt, { sprite: 'ember', at: above(g, 0.1), radius: 1.3 * s, flat: 1, target: above(g, 1.6), mode: 'orbit', pull: 0.9, dir: UP, speed: [0.6, 2.2], life: [0.7, 1.5], size: [0.035, 0.08], ramp, glow: 1.3 }, false);
+    f.rate('fl', 30 * e * smooth(0.3, 0.8, f.t), dt, { sprite: 'flame', at: g, radius: 1.15 * s, ring: true, life: [0.4, 0.8], size: [0.5 * s, 0.95 * s], loops: 0.8, ramp, glow: 0.5, fadeIn: 0.2 }, false); f.rate('sm', 26 * e, dt, { sprite: 'smoke', at: above(g, 0.15), radius: 1.3 * s, flat: 1, dir: UP, cone: 0.4, speed: [0.3, 1.4], life: [0.9, 1.9], size: [0.7, 1.2], grow: 1.8, opacity: 0.55, tint: 0x251a32, loops: 0.7, noise: 0.25, fadeIn: 0.2 }, false); f.rate('mt', 40 * e, dt, { sprite: 'ember', at: above(g, 0.1), radius: 1.3 * s, flat: 1, target: above(g, 1.6), mode: 'orbit', pull: 0.9, dir: UP, speed: [0.6, 2.2], life: [0.7, 1.5], size: [0.035, 0.08], ramp, glow: 1.3 }, false);
     if (f.at_(T - 0.05, dt)) { const o = above(g, 1); c.ps.emit(1, { sprite: 'star', at: o, life: [0.25, 0.25], size: [3.6 * s, 3.6 * s], grow: 0.5, ramp, glow: 0.7, rot: [0, 0] }); c.ps.emit(16, { sprite: 'plume', at: o, radius: 0.5, out: [1, 3], dir: UP, cone: 1, speed: [0.3, 1.2], life: [0.7, 1.4], size: [1.0, 1.7], grow: 1.4, drag: 2, opacity: 0.75, tint: 0x2a1e38, fadeOut: 0.2 }); sparks(c, o, 30, { ramp, gravity: -3 }); c.fl.add(o, { color: 0x9dffae, power: 130, radius: 12, life: 0.5 }); c.shake(o, 0.3); } return true;
   };
 };
 
 // ================================================================ general
-const dust: Script = (c, f) => { const s = f.scale, y = c.ground(f.at), col = f.color ?? new Color(DUST); c.ps.emit(6, { sprite: 'smoke', at: V(f.at.x, y + 0.08, f.at.z), radius: 0.18 * s, ring: true, out: [0.6 * s, 1.8 * s], dir: UP, cone: 0.6, speed: [0.1, 0.7], life: [0.45, 1.0], size: [0.28 * s, 0.55 * s], grow: 2.2, drag: 2.6, opacity: 0.32, tint: col, tintVar: 0.15, loops: 0.5, spin: [0, 0.6], fadeOut: 0.1 }); c.ps.emit(4, { sprite: 'chip', at: V(f.at.x, y + 0.04, f.at.z), dir: UP, cone: 0.9, speed: [0.8, 2.2], life: [0.25, 0.5], size: [0.015, 0.04], gravity: -9, opacity: 1, tint: col, spin: [3, 9] }); return alive(0.05)(f); };
+const dust: Script = (c, f) => { const s = f.scale, y = c.ground(f.at), col = f.color ?? new Color(DUST); c.ps.emit(9, { sprite: 'smoke', at: V(f.at.x, y + 0.08, f.at.z), radius: 0.18 * s, ring: true, out: [0.6 * s, 1.8 * s], dir: UP, cone: 0.6, speed: [0.1, 0.7], life: [0.45, 1.0], size: [0.36 * s, 0.7 * s], grow: 2.3, drag: 2.6, opacity: 0.6, tint: col, tintVar: 0.15, loops: 0.5, spin: [0, 0.6], fadeOut: 0.1 }); c.ps.emit(4, { sprite: 'chip', at: V(f.at.x, y + 0.04, f.at.z), dir: UP, cone: 0.9, speed: [0.8, 2.2], life: [0.25, 0.5], size: [0.015, 0.04], gravity: -9, opacity: 1, tint: col, spin: [3, 9] }); return alive(0.05)(f); };
 const splash: Script = (c, f) => {
   const s = f.scale, g = f.at.clone(), rip = f.decal('ripple', g, 2.4 * s, { ramp: 'water', glow: 0.55, tint: 0xffffff, height: 0.6 });
-  c.ps.emit(16, { sprite: 'drops', at: above(g, 0.05), radius: 0.2 * s, ring: true, out: [0.4 * s, 1.5 * s], dir: UP, cone: 0.35, speed: [2 * s, 5 * s], life: [0.45, 0.95], size: [0.3 * s, 0.65 * s], grow: 1.3, gravity: -11, opacity: 0.85, tint: 0xd4e6ee, lit: 1.5, rot: [0, 6], fadeOut: 0.6, floor: g.y });
-  c.ps.emit(36, { sprite: 'streak', at: above(g, 0.05), radius: 0.25 * s, dir: UP, cone: 0.75, speed: [2 * s, 6.5 * s], life: [0.35, 0.9], size: [0.03, 0.06], stretch: 0.045, gravity: -12, opacity: 0.8, tint: 0xe4f2f8, lit: 1.7, floor: g.y }); c.ps.emit(9, { sprite: 'wispy', at: above(g, 0.2 * s), radius: 0.3 * s, dir: UP, cone: 0.8, speed: [0.5, 2 * s], life: [0.5, 1.1], size: [0.5 * s, 0.9 * s], grow: 1.9, drag: 1.8, gravity: -1.5, opacity: 0.42, tint: 0xd8e8f0, lit: 1.4, loops: 0.5, fadeOut: 0.1 });
+  c.ps.emit(26, { sprite: 'drops', at: above(g, 0.05), radius: 0.2 * s, ring: true, out: [0.4 * s, 1.5 * s], dir: UP, cone: 0.35, speed: [2 * s, 5 * s], life: [0.45, 0.95], size: [0.1 * s, 0.26 * s], grow: 1.3, gravity: -11, opacity: 0.6, tint: 0xd4e6ee, lit: 1.5, rot: [0, 6], fadeOut: 0.6, floor: g.y });
+  c.ps.emit(60, { sprite: 'streak', at: above(g, 0.05), radius: 0.25 * s, dir: UP, cone: 0.75, speed: [2 * s, 6.5 * s], life: [0.35, 0.9], size: [0.012, 0.028], stretch: 0.03, gravity: -12, opacity: 0.8, tint: 0xe4f2f8, lit: 1.7, floor: g.y }); c.ps.emit(9, { sprite: 'wispy', at: above(g, 0.2 * s), radius: 0.3 * s, dir: UP, cone: 0.8, speed: [0.5, 2 * s], life: [0.5, 1.1], size: [0.5 * s, 0.9 * s], grow: 1.9, drag: 1.8, gravity: -1.5, opacity: 0.42, tint: 0xd8e8f0, lit: 1.4, loops: 0.5, fadeOut: 0.1 });
   return () => { rip.progress = clamp01(f.t / 1.5); rip.opacity = 1 - smooth(0.8, 1.5, f.t); return f.t < 1.5; };
 };
 const levelUp: Script = (c, f) => {
@@ -531,14 +538,14 @@ const pickup: Script = (c, f) => {
 const death: Script = (c, f) => {
   const s = f.scale, ramp: RampId = f.color ? 'mono' : 'frost', tint = f.color ?? undefined, g = V(f.at.x, c.ground(f.at), f.at.z), l = f.light(above(g, 0.7), { color: f.color ?? 0x9fc4d8, power: 14, radius: 6, life: 1, attack: 0.3 }), T = 1.3;
   c.ps.emit(8, { sprite: 'smoke', at: above(g, 0.3), radius: 0.6 * s, flat: 0.6, dir: UP, cone: 0.8, speed: [0.2, 0.9], life: [1, 2], size: [0.7 * s, 1.2 * s], grow: 1.7, opacity: 0.45, tint: ASH, loops: 0.7, fadeIn: 0.2, fadeOut: 0.2 });
-  return (dt) => { const e = envelope(f, T, 0.2, 0.7); if (e < 0) return false; l.power = 14 * e; f.rate('ash', 50 * e, dt, { sprite: 'ember', at: above(g, 0.35), radius: 0.75 * s, flat: 0.55, dir: UP, cone: 0.35, speed: [0.3, 1.3], life: [1, 2.3], size: [0.03, 0.08], grow: 0.3, noise: 0.5, ramp, tint, glow: 1.1, fadeIn: 0.15 }, false); f.rate('soul', 13 * e, dt, { sprite: 'wisp', at: above(g, 0.35), radius: 0.5 * s, flat: 0.7, dir: UP, cone: 0.15, speed: [0.7, 1.7], life: [0.9, 1.7], size: [0.5, 1.0], grow: 1.4, noise: 0.3, ramp, tint, glow: 0.32, fadeIn: 0.3, rot: [-0.5, 0.5] }, false); f.rate('flake', 16 * e, dt, { sprite: 'chip', at: above(g, 0.4), radius: 0.6 * s, flat: 0.5, dir: UP, cone: 0.5, speed: [0.3, 1.1], life: [1, 2], size: [0.02, 0.055], grow: 0.4, noise: 0.5, opacity: 0.9, tint: 0x2c2a2a, spin: [1, 5] }, false); return true; };
+  return (dt) => { const e = envelope(f, T, 0.2, 0.7); if (e < 0) return false; l.power = 14 * e; f.rate('ash', 50 * e, dt, { sprite: 'ember', at: above(g, 0.35), radius: 0.75 * s, flat: 0.55, dir: UP, cone: 0.35, speed: [0.3, 1.3], life: [1, 2.3], size: [0.03, 0.08], grow: 0.3, noise: 0.5, ramp, tint, glow: 1.1, fadeIn: 0.15 }, false); f.rate('soul', 13 * e, dt, { sprite: 'wispFire', at: above(g, 0.35), radius: 0.5 * s, flat: 0.7, dir: UP, cone: 0.15, speed: [0.7, 1.7], life: [0.9, 1.7], size: [0.35, 0.7], grow: 1.4, noise: 0.3, ramp, tint, glow: 0.16, fadeIn: 0.3, rot: [-0.5, 0.5] }, false); f.rate('flake', 16 * e, dt, { sprite: 'chip', at: above(g, 0.4), radius: 0.6 * s, flat: 0.5, dir: UP, cone: 0.5, speed: [0.3, 1.1], life: [1, 2], size: [0.02, 0.055], grow: 0.4, noise: 0.5, opacity: 0.9, tint: 0x2c2a2a, spin: [1, 5] }, false); return true; };
 };
 const bossWave: Script = (c, f) => {
   const s = f.scale, g = V(f.at.x, c.ground(f.at), f.at.z), R = 12 * s, T = f.duration ?? 1.4, ramp: RampId = f.color ? 'mono' : 'water', tint = f.color ?? 0x9fe0d8, wall = f.surface('wall', ramp, tint), wall2 = f.surface('wall', ramp, tint), wave = f.decal('wave', g, R * 1.02, { ramp, tint, a: 0.035, b: 0.3, glow: 0.9, height: 3 }), crack = f.decal('cracks', g, 4 * s, { ramp, tint, a: 0, glow: 1, height: 1.6 }), l = f.light(above(g, 1), { color: 0x8fe0d0, power: 200, radius: 18, life: 1 }), bend = f.bend(0, above(g, 0.6), R * 1.05);
-  c.ps.emit(1, { sprite: 'burst', at: above(g, 0.6), life: [0.25, 0.25], size: [6 * s, 6 * s], grow: 1.3, ramp, tint, glow: 0.45 }); c.ps.emit(34, { sprite: 'drops', at: above(g, 0.1), radius: 0.8 * s, dir: UP, cone: 0.6, speed: [4, 11], life: [0.6, 1.3], size: [0.5, 1.1], gravity: -12, opacity: 0.85, tint: 0xb8d6d8, lit: 1.5, floor: g.y }); debris(c, g, 12, 8, [0.08, 0.28]); c.shake(g, 1);
+  c.ps.emit(1, { sprite: 'burst', at: above(g, 0.6), life: [0.25, 0.25], size: [6 * s, 6 * s], grow: 1.3, ramp, tint, glow: 0.45 }); c.ps.emit(60, { sprite: 'drops', at: above(g, 0.1), radius: 0.8 * s, dir: UP, cone: 0.6, speed: [4, 11], life: [0.6, 1.3], size: [0.12, 0.34], gravity: -12, opacity: 0.6, tint: 0xb8d6d8, lit: 1.5, floor: g.y }); debris(c, g, 12, 8, [0.08, 0.28]); c.shake(g, 1);
   return (dt) => {
     const k = clamp01(f.t / T), r = Math.max(0.1, k * R), fade = 1 - smooth(0.78, 1, k); wall.mesh.position.copy(g); wall.mesh.scale.set(r, 1.9 * s * (1 - 0.35 * k), r); wall.opacity = fade; wall.glow = 0.8; wall2.mesh.position.copy(g); wall2.mesh.scale.set(r * 0.93, 1.1 * s, r * 0.93); wall2.opacity = fade * 0.7; wall2.glow = 0.5; if (k >= 1) wall.mesh.visible = wall2.mesh.visible = false; wave.progress = k * 0.98; wave.opacity = fade; crack.progress = clamp01(f.t / 0.2); crack.opacity = 1 - smooth(3, 4.5, f.t); crack.glow = 1 - smooth(0.4, 2, f.t) + 0.02; l.power = 200 * (1 - k); if (bend) { bend.p.x = k; bend.p.y = 0.8 * fade; }
-    if (k < 0.95) { f.rate('foam', 130 * s, dt, { sprite: 'wispy', at: above(g, 0.4), radius: r, ring: true, out: [2, 5], dir: UP, cone: 0.4, speed: [0.6, 2.4], life: [0.4, 0.95], size: [0.8, 1.6], grow: 1.6, drag: 1.6, gravity: -2, opacity: 0.45, tint: f.color ?? 0xb4d2d4, lit: 1.35, loops: 0.5, fadeOut: 0.1 }, false); f.rate('drop', 170 * s, dt, { sprite: 'streak', at: above(g, 0.3), radius: r, ring: true, out: [3, 8], dir: UP, cone: 0.5, speed: [2, 6], life: [0.35, 0.8], size: [0.035, 0.08], stretch: 0.05, gravity: -13, ramp, tint, glow: 0.7, floor: g.y }, false); } return f.t < 4.5;
+    if (k < 0.95) { f.rate('foam', 130 * s, dt, { sprite: 'wispy', at: above(g, 0.4), radius: r, ring: true, out: [2, 5], dir: UP, cone: 0.4, speed: [0.6, 2.4], life: [0.4, 0.95], size: [0.8, 1.6], grow: 1.6, drag: 1.6, gravity: -2, opacity: 0.45, tint: f.color ?? 0xb4d2d4, lit: 1.35, loops: 0.5, fadeOut: 0.1 }, false); f.rate('drop', 170 * s, dt, { sprite: 'streak', at: above(g, 0.3), radius: r, ring: true, out: [3, 8], dir: UP, cone: 0.5, speed: [2, 6], life: [0.35, 0.8], size: [0.02, 0.045], stretch: 0.04, gravity: -13, ramp, tint, glow: 0.7, floor: g.y }, false); } return f.t < 4.5;
   };
 };
 const telegraph: Script = (c, f) => {

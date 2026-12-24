@@ -22,10 +22,10 @@
   --shade: 0 1px 2px rgb(3 8 9 / .92), 0 0 10px rgb(3 8 9 / .6);
 }
 #ui, #ui * { box-sizing: border-box; }
-#ui { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; color: var(--silver); font: 500 1rem/1.45 var(--text); font-feature-settings: 'lnum', 'kern'; -webkit-font-smoothing: antialiased; contain: strict; z-index: 10; }
-#ui h1, #ui h2, #ui h3, #ui p, #ui ul, #ui ol, #ui dl, #ui dd { margin: 0; padding: 0; list-style: none; font-weight: inherit; }
+#ui { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; color: var(--silver); font: 500 1rem/1.45 var(--text); font-feature-settings: 'lnum', 'kern'; -webkit-font-smoothing: antialiased; contain: strict; container: ui / size; z-index: 10; }
+:where(#ui) :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; padding: 0; list-style: none; font-weight: inherit; }
 #ui ::selection { background: var(--verdigris-deep); color: var(--bone); }
-#ui button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; border-radius: 0; }
+:where(#ui) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; border-radius: 0; }
 #ui button:disabled { cursor: default; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 .icon { display: block; flex: none; } .mark { display: inline-block; flex: none; vertical-align: -.16em; }
@@ -109,7 +109,7 @@
 .stepper { display: grid; grid-template-columns: 2.75rem 1fr 2.75rem; align-items: center; min-height: 2.75rem; border: 1px solid var(--line); background: rgb(6 13 15 / .55); } .stepper:hover { border-color: var(--line-strong); }
 .stepper-arrow { display: grid !important; place-items: center; height: 2.75rem; color: var(--silver) !important; } .stepper-arrow:hover { color: var(--candle) !important; background: var(--silt) !important; }
 .stepper-value { text-align: center; font-weight: 600; color: var(--bone); } .stepper-value i { margin: 0 .3em; color: var(--tarnish); font-style: normal; } .stepper-value span { color: var(--pewter); }
-.swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: .35rem; }
 .swatch { position: relative; width: 2.5rem; height: 2.5rem; display: grid !important; place-items: center; } .swatch i { width: 2rem; height: 2rem; border-radius: 50%; background: radial-gradient(circle at 34% 28%, color-mix(in oklab, var(--c), #fff 26%), var(--c) 46%, color-mix(in oklab, var(--c), #000 34%)); box-shadow: 0 0 0 1px rgb(6 13 15 / .9), 0 0 0 2px var(--line-strong); display: grid; place-items: center; color: #fff; transition: transform .16s var(--ease), box-shadow .16s; }
 .swatch i .mark { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); } .swatch:hover i { box-shadow: 0 0 0 1px rgb(6 13 15 / .9), 0 0 0 2.5px var(--candle); } .swatch.is-on i { transform: scale(1.14); box-shadow: 0 0 0 2px rgb(6 13 15 / .9), 0 0 0 4px var(--bone); }
 
@@ -146,7 +146,7 @@
 #ui[data-input='mouse'] .hints .only-keys { display: none; }
 
 /* ---- backdrop for screens without a scene ---- */
-.mere { position: absolute; inset: 0; background: #071012 url('/assets/ui/art/mere.webp') 50% 38% / cover; z-index: -1; }
+.mere { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(5 13 15 / .82) 30%, rgb(5 13 15 / .3) 78%), url('/assets/ui/art/mere.webp') 0 12% / max(178vw, 316vh) auto, #071012; z-index: -1; }
 
 /* ---- reduced motion ---- */
 #ui[data-reduced='true'] *, #ui[data-reduced='true'] *::before, #ui[data-reduced='true'] *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }

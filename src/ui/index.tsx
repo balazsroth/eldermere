@@ -65,7 +65,7 @@ let actionsRef: UiActions | null = null;
 /** Text size follows the window, but slower than the window: small screens keep readable text. */
 function fit(scale: number): void {
   const k = Math.min(innerWidth / 1920, innerHeight / 1080);
-  document.documentElement.style.fontSize = `${(Math.min(30, Math.max(11.5, 16 * (0.42 + 0.58 * k))) * scale).toFixed(2)}px`;
+  document.documentElement.style.fontSize = `${(Math.min(32, Math.max(12, 17.5 * (0.4 + 0.6 * k))) * scale).toFixed(2)}px`;
 }
 
 function mount(root: HTMLElement): HTMLElement {

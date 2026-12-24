@@ -74,7 +74,7 @@ export function createVfx(renderApi: RenderApi, quality: QualityConfig): Vfx {
   const live: Fx[] = [], camPos = new Vector3();
 
   const ctx: Ctx = {
-    ps, rib, dec, surf, sol, fl, dist, rand, now: 0, time: 0,
+    ps, rib, dec, surf, sol, fl, dist, cam: camPos, rand, now: 0, time: 0,
     ground(p) { if (!groundFn) return p.y; const h = groundFn(p.x, p.z); return p.y - h > -1 && p.y - h < 6 ? h : p.y; },
     shake(at, k) { vfx.onShake?.(at, k); },
   };
@@ -107,7 +107,7 @@ export function createVfx(renderApi: RenderApi, quality: QualityConfig): Vfx {
     weaponTrail(view, seconds, style = 'steel') { const f = make(view.weaponTip(new Vector3())); f.duration = seconds; return start(f, weaponTrail(view, style)); },
     ambient(kind, at, opts) { return start(make(at, opts), AMBIENT[kind](camPos)); },
     setGround(fn) { groundFn = fn; },
-    clear() { for (const f of live) f.end(); live.length = 0; ps.shift(1e6); },
+    clear() { for (const f of live) f.end(); live.length = 0; ps.clear(); sol.clear(); fl.clear(); dec.clear(); },
     seed(n) { s = n | 0; },
     update(dt, camera: PerspectiveCamera) {
       camPos.setFromMatrixPosition(camera.matrixWorld);

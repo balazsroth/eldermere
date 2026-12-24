@@ -33,7 +33,7 @@ function rockGeometry(): BufferGeometry {
     for (const [a, b, c, d] of [[0.7, 0.5, 0.5, 0.4], [-0.8, 0.2, 0.55, 0.42], [0.1, -0.6, -0.79, 0.41], [-0.3, 0.75, -0.6, 0.4]]) { const s = x * a + y * b + z * c - d; if (s > 0) { x -= a * s; y -= b * s; z -= c * s; } }
     p.setXYZ(i, x, y, z);
   }
-  g.deleteAttribute('uv'); const f = g.toNonIndexed(); f.computeVertexNormals(); return f;
+  g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
 }
 function paint(g: BufferGeometry, r: number, gr: number, b: number): BufferGeometry {
   const f = g.index ? g.toNonIndexed() : g; f.deleteAttribute('uv'); const n = f.getAttribute('position').count, c = new Float32Array(n * 3);
@@ -67,7 +67,12 @@ export class Solids {
   private list: Solid[] = [];
   readonly iceGlow = { value: 0 };
   constructor(scene: Scene, shadows: boolean) {
-    const ice = new MeshStandardMaterial({ color: 0xa9d2ee, roughness: 0.16, metalness: 0.0, vertexColors: true, emissive: 0x2f7fc0, emissiveIntensity: 0.16, envMapIntensity: 1.6, flatShading: true, name: 'VfxIce' });
+    const ice = new MeshStandardMaterial({ color: 0xa9d2ee, roughness: 0.16, metalness: 0.0, vertexColors: true, emissive: 0x3f95dc, emissiveIntensity: 0.42, envMapIntensity: 1.6, flatShading: true, name: 'VfxIce' });
+    ice.onBeforeCompile = (s) => {
+      // Light gathers in the edges and towards the tip.
+      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0); totalEmissiveRadiance *= vColor.r * vColor.r * (0.35 + 2.4 * rim); }`);
+    };
     const stone = new MeshStandardMaterial({ color: 0x6d665d, roughness: 0.95, flatShading: true, name: 'VfxStone' });
     const wood = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, name: 'VfxWood' });
     const make = (k: SolidKind, g: BufferGeometry, m: MeshStandardMaterial, n: number) => {
@@ -106,6 +111,7 @@ export class Solids {
     for (const k of ['crystal', 'shard', 'rock', 'arrow', 'root'] as SolidKind[]) { const o = this.meshes[k]; o.count = n[k] ?? 0; o.visible = o.count > 0; if (o.count) o.instanceMatrix.needsUpdate = true; }
     this.dirty = this.list.length > 0;
   }
+  clear(): void { this.list.length = 0; this.dirty = true; }
   private dirty = false;
 }
 

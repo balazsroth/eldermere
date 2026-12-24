@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createRender, QUALITY, type MoodName } from '../../src/render/index';
+import { createPreview, createRender, QUALITY, type MoodName } from '../../src/render/index';
 import { createVfx } from '../../src/render/vfx/index';
 import type { QualityLevel, VfxHandle, VfxId } from '../../src/core/contracts';
 import { buildStage, figure } from './stage';
@@ -44,7 +44,7 @@ const STAGE: Partial<Record<string, () => Drive>> = {
   slashTrail: at('slashTrail', V(-0.9, 1.15, 1), { dir: V(1, 0, 0.55) }), daggerTrail: at('daggerTrail', V(-0.9, 1.15, 1), { dir: V(1, 0, 0.55) }),
   shieldWave: at('shieldWave', V(-2.2, 1, 1.1), { dir: V(1, 0, -0.1) }), arcaneShield: at('arcaneShield', me, { duration: 2.2 }), heal: at('heal', me), levelUp: at('levelUp', me), warCry: at('warCry', me),
   poison: at('poison', foot, { duration: 3 }), curse: at('curse', foot, { duration: 3 }), hitSpark: at('hitSpark', chest, { dir: V(-1, 0.3, 0.3) }), hitMagic: at('hitMagic', chest), blockSpark: at('blockSpark', chest, { dir: V(-1, 0.3, 0.4) }),
-  holyLight: at('holyLight', foot), smite: at('smite', foot), rootTrap: at('rootTrap', foot, { duration: 2.4 }), death: at('death', foot), pickup: at('pickup', V(0.6, 0.2, 2), { target: V(-1, 1, 2) }), dust: at('dust', V(0.6, 0, 3)), splash: at('splash', V(0.6, 0.02, 2)),
+  holyLight: at('holyLight', foot), smite: at('smite', foot), rootTrap: at('rootTrap', foot, { duration: 2.4 }), death: at('death', foot), pickup: at('pickup', V(0.6, 0.2, 2), { target: V(-1, 1, 2) }), dust: at('dust', V(0.6, 0, 1.4)), splash: at('splash', V(0.6, 0.02, 2)),
   telegraphCone: () => { vfx.spawn('telegraph', V(-2, 0, 1), { ...base, scale: 5 * scale, dir: V(1, 0, 0), duration: 1.2 }); return () => {}; },
   telegraphLine: () => { vfx.spawn('telegraph', V(-2.4, 0, 1), { ...base, scale: 1.6 * scale, target: V(5, 0, 0.5), duration: 1.2 }); return () => {}; },
   telegraph: at('telegraph', mid, { scale: 3 * scale, duration: 1.2 }), voidRift: at('voidRift', mid, { duration: 3 }), sanctuary: at('sanctuary', V(-0.5, 0, -0.5), { duration: 4 }),
@@ -72,6 +72,14 @@ const api = window as unknown as { ready: boolean; shoot: typeof shoot; vfx: typ
 api.shoot = shoot; api.vfx = vfx; api.render = render;
 await vfx.ready;
 render.render(5);
+if (p.has('preview')) {
+  // ?preview=x,y,w,h (fractions of the window)&yaw=&zoom=
+  const pv = createPreview(render), f = figure(0x54402f); let r = 0;
+  pv.setCharacter({ root: f, height: 1.82, update() {} } as never);
+  const v = p.get('preview')!.split(',').map(Number); if (v.length === 4) pv.setRect({ left: v[0] * innerWidth, top: v[1] * innerHeight, width: v[2] * innerWidth, height: v[3] * innerHeight });
+  pv.rotate(Number(p.get('yaw') ?? 0) / 0.009); pv.zoom(Number(p.get('zoom') ?? 0)); pv.active = true; pv.update(3); for (r = 0; r < 30; r++) pv.update(0.1); render.render(0.5); render.render(0.5); render.render(0);
+  api.ready = true; await new Promise(() => {});
+}
 if (p.has('t') || fx === 'none') { await shoot(fx, Number(p.get('t') ?? 0)); api.ready = true; }
 else {
   let last = performance.now(), repeat = 0; begin(fx); api.ready = true;

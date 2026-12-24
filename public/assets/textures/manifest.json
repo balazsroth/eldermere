@@ -134,7 +134,7 @@
    "arm": "materials/castle_wall_arm.webp",
    "h": "materials/castle_wall_h.webp",
    "size": 2048,
-   "tile": 4.0,
+   "tile": 6.0,
    "metal": 0,
    "bytes": 2472992,
    "ready": true
@@ -145,10 +145,41 @@
    "arm": "materials/castle_trim_arm.webp",
    "h": "materials/castle_trim_h.webp",
    "size": 2048,
-   "tile": 4.0,
+   "tile": 2.7,
    "metal": 0,
    "bytes": 2068568,
-   "ready": true
+   "ready": true,
+   "bands": {
+    "note": "trim sheet: v ranges measured from the top edge of the image, tiles along u",
+    "cornice": [
+     0,
+     0.262
+    ],
+    "cove": [
+     0.2,
+     0.262
+    ],
+    "plainThin": [
+     0.266,
+     0.372
+    ],
+    "blocksSmall": [
+     0.376,
+     0.497
+    ],
+    "blocksMid": [
+     0.5,
+     0.622
+    ],
+    "blocksLarge": [
+     0.626,
+     0.748
+    ],
+    "plain": [
+     0.754,
+     0.995
+    ]
+   }
   },
   "castle_plaster": {
    "albedo": "materials/castle_plaster_albedo.webp",
@@ -337,5 +368,33 @@
    "bytes": 184958,
    "ready": true
   }
+ },
+ "glass": {
+  "window_lit": {
+   "albedo": "materials/window_albedo.webp",
+   "normal": "materials/window_normal.webp",
+   "arm": "materials/window_arm.webp",
+   "emissive": "materials/window_emissive.webp",
+   "tile": 1,
+   "note": "village windows with light inside"
+  },
+  "window_dark": {
+   "albedo": "materials/window_albedo.webp",
+   "normal": "materials/window_normal.webp",
+   "arm": "materials/window_arm.webp",
+   "tile": 1,
+   "note": "same glass, never lit"
+  },
+  "gothic_glass": {
+   "albedo": "materials/gothic_glass_albedo.webp",
+   "normal": "materials/gothic_glass_normal.webp",
+   "arm": "materials/gothic_glass_arm.webp",
+   "emissive": "materials/gothic_glass_emissive.webp",
+   "tile": 1
+  }
+ },
+ "banner": {
+  "albedo": "materials/banner_albedo.webp",
+  "note": "512x1024, uv 0..1, alpha tested; Eldermere crest"
  }
 }

@@ -211,7 +211,7 @@ export class Water {
     if (!this.copy || this.copy.width !== rt.width || this.copy.height !== rt.height) {
       this.copy?.dispose(); const dt = new DepthTexture(rt.width, rt.height, rt.depthTexture?.type ?? UnsignedIntType); dt.format = rt.depthTexture?.format ?? DepthFormat; dt.minFilter = dt.magFilter = NearestFilter;
       if (!rt.depthTexture) { this.copyBad = true; set(0); return; }
-      this.copy = new WebGLRenderTarget(rt.width, rt.height, { type: rt.texture.type, format: rt.texture.format, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: dt });
+      this.copy = new WebGLRenderTarget(rt.width, rt.height, { type: rt.texture.type, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: dt });
       r.initRenderTarget(this.copy);
     }
     const gl = r.getContext() as WebGL2RenderingContext, P = r.properties as unknown as { get(o: object): { __webglFramebuffer: WebGLFramebuffer } };

@@ -75,6 +75,7 @@ const SPLAT_MAIN = /* glsl */ `
 	float green = clamp( W[ 0 ] + W[ 1 ] + W[ 7 ] * 0.6, 0.0, 1.0 );
 	vec3 gcol = mix( vec3( 0.86, 1.0, 0.80 ), vec3( 1.22, 1.06, 0.72 ), smoothstep( 0.38, 0.68, macro * 0.7 + macro3 * 0.3 ) ); gcol *= 0.84 + 0.34 * macro2;
 	albedo *= mix( vec3( 0.80 + 0.42 * macro ), gcol, green );
+	rough = max( rough, 0.78 * clamp( green + w0.g, 0.0, 1.0 ) );
 	vec3 N = normalize( gN + ( vec3( 1.0, 0.0, 0.0 ) * nxy.x + vec3( 0.0, 0.0, 1.0 ) * nxy.y ) * 1.0 );
 	// rock on steep faces, projected from the sides
 	float sl = 1.0 - gN.y;
@@ -173,7 +174,7 @@ float hAt( ivec2 p ) { return texelFetch( tH, clamp( p, ivec2( 0 ), ivec2( ${GRI
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( rough, 0.03, 1.0 );')
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( ( viewMatrix * vec4( N, 0.0 ) ).xyz ); vec3 nonPerturbedNormal = normal;')
         .replace('#include <normal_fragment_maps>', '')
-        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.45; material.specularColorBlended *= 0.45;')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.45; material.specularColorBlended *= 0.45; material.specularF90 *= 0.35;')
         .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= ao * ao; reflectedLight.directDiffuse *= 0.55 + 0.45 * ao;');
     };
     return m;

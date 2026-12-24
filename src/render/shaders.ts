@@ -12,7 +12,7 @@ ${LUMA}
 vec3 soft(vec3 c, float t) { float l = max(max(c.r, c.g), c.b); float k = max(l - t, 0.0); return c * (k * k / (k + t * 0.5)) / max(l, 1e-4); }
 vec3 tap(vec2 uv) {
   vec3 s = min(texture(tScene, uv).rgb, vec3(60.0)) * uExposure;
-  vec4 v = texture(tVfx, uv);
+  vec4 v = texture(tVfx, uv); v.rgb *= 11.0 / (11.0 + max(v.r, max(v.g, v.b)));
   return soft(s, uSceneThreshold) * (1.0 - v.a) * 0.5 + soft(min(v.rgb, vec3(60.0)) * uExposure, uVfxThreshold) * uVfxGain;
 }
 void add(inout vec4 acc, vec3 c, float w) { float k = w / (1.0 + luma(c)); acc += vec4(c * k, k); }
@@ -60,7 +60,7 @@ void main() {
            + sky(vUv + uTexel * vec2(-0.5, 0.5)) + sky(vUv + uTexel * vec2(0.5, 0.5))) * 0.25;
   vec2 d = (vUv - uSun) * vec2(uAspect, 1.0);
   float r2 = dot(d, d);
-  float halo = exp(-r2 * 26.0) + 0.28 * exp(-r2 * 4.5);
+  float halo = exp(-r2 * 22.0) + 0.2 * exp(-r2 * 5.5) * smoothstep(1.6, 0.4, sqrt(r2));
   float l = luma(min(texture(tScene, vUv).rgb, vec3(8.0)));
   o = vec4(uColor * (s * halo * smoothstep(0.12, 1.1, l)), 1.0);
 }`;
@@ -190,7 +190,7 @@ void main() {
   if (ca > 0.0008) { c.r = texture(tScene, clamp(uv + bend.xy * 0.22, 0.001, 0.999)).r; c.b = texture(tScene, clamp(uv - bend.xy * 0.22, 0.001, 0.999)).b; }
 #endif
 #ifdef VFX
-  vec4 v = vfx(uv);
+  vec4 v = vfx(uv); v.rgb *= 11.0 / (11.0 + max(v.r, max(v.g, v.b))); // overlapping flames keep their hue
   c = c * (1.0 - v.a) + v.rgb;
 #endif
 #ifdef RAYS
