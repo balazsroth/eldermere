@@ -92,7 +92,7 @@ function Compass() {
   return (
     <div class="compass">
       <div class="compass-strip" role="img" aria-label={`${Math.round(h)}°`}>
-        <svg viewBox="-50 0 100 6" preserveAspectRatio="none" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => i * 15).filter(a => a % 45 && Math.abs(x(a)) < 50).map(a => <path key={a} d={`M${x(a).toFixed(2)} ${a % 45 ? 2.4 : 0}V6`} stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />)}</svg>
+        <svg viewBox="-50 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path d={Array.from({ length: 24 }, (_, i) => i * 15).filter(a => a % 45 && Math.abs(x(a)) < 50).map(a => `M${x(a).toFixed(2)} 2.4V6`).join('')} stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" /></svg>
         {ROSE.filter(([a]) => Math.abs(x(a)) < 49).map(([a, n]) => <span key={a} class={cx('rose', a % 90 === 0 && 'is-main')} style={{ left: `${50 + x(a)}%` }}>{t(n)}</span>)}
         {pins.map(({ p, a, d }) => <span key={p.id} class={cx('cpin', `is-${p.kind}`)} style={{ left: `${50 + x(a)}%`, opacity: p.kind === 'quest' ? 1 : Math.max(0.45, 1 - d / 600) }}>
           {p.kind === 'quest' ? <Bell s={1.35} /> : p.kind === 'ally' ? <Arrow s={1} /> : p.kind === 'enemy' ? <i class="dot" /> : <Icon id={p.kind === 'place' ? `place/${p.id.replace(/^place[:_-]?/, '')}` : PIN_ICON[p.kind] ?? 'ui/compass'} size={1.35} />}
@@ -105,15 +105,17 @@ function Compass() {
 }
 
 const R = 96;                                                      // metres shown from the middle to the edge
+// Built once: Preact skips an element it has already seen, and the map moves every frame.
+const RING = <svg class="minimap-ring" viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="97" stroke="#c6cfc6" stroke-width="1.6" /><circle cx="100" cy="100" r="92" stroke="#c6cfc6" stroke-opacity=".4" />{Array.from({ length: 36 }, (_, i) => <path key={i} d={`M100 ${i % 9 ? 5 : 3}V${i % 9 ? 8 : 12}`} stroke="#c6cfc6" stroke-opacity={i % 9 ? 0.5 : 1} stroke-width={i % 9 ? 1 : 2.4} transform={`rotate(${i * 10} 100 100)`} />)}</svg>;
 function MiniMap() {
   const me = self.value; if (!me) return null;
   const k = 50 / R, pins = st.pins.value.filter(p => p.kind !== 'self' && p.kind !== 'place');
   return (
     <div class="minimap" aria-hidden="true">
-      <div class="minimap-water"><i style={{ width: `${(1024 / (R * 2)) * 100}%`, height: `${(1024 / (R * 2)) * 100}%`, left: `${50 - (me.x + 512) * k}%`, top: `${50 - (me.z + 512) * k}%` }} /></div>
+      <div class="minimap-water"><i style={{ width: `${(1024 / (R * 2)) * 100}%`, height: `${(1024 / (R * 2)) * 100}%`, left: '50%', top: '50%', transform: `translate(${(-(me.x + 512) / 10.24).toFixed(3)}%, ${(-(me.z + 512) / 10.24).toFixed(3)}%)` }} /></div>
       {pins.map(p => { let dx = (p.x - me.x) * k, dy = (p.z - me.z) * k; const d = Math.hypot(dx, dy), far = d > 43; if (far && p.kind !== 'quest' && p.kind !== 'ally') return null; if (far) { dx *= 45 / d; dy *= 45 / d; } return <span key={p.id} class={cx('mpin', `is-${p.kind}`, far && 'is-far')} style={{ left: `${50 + dx}%`, top: `${50 + dy}%` }}>{p.kind === 'quest' ? <Bell s={1.05} /> : p.kind === 'ally' ? <i style={{ transform: `rotate(${bearing(p.yaw ?? 0)}deg)` }}><Arrow s={0.85} /></i> : p.kind === 'enemy' ? <i class="dot" /> : <Icon id={PIN_ICON[p.kind] ?? 'ui/compass'} size={1.05} />}</span>; })}
       <i class="minimap-me" style={{ transform: `translate(-50%,-50%) rotate(${bearing(me.yaw ?? st.hud.heading.value)}deg)` }}><Arrow s={1.25} /></i>
-      <svg class="minimap-ring" viewBox="0 0 200 200" fill="none"><circle cx="100" cy="100" r="97" stroke="#c6cfc6" stroke-width="1.6" /><circle cx="100" cy="100" r="92" stroke="#c6cfc6" stroke-opacity=".4" />{Array.from({ length: 36 }, (_, i) => <path key={i} d={`M100 ${i % 9 ? 5 : 3}V${i % 9 ? 8 : 12}`} stroke="#c6cfc6" stroke-opacity={i % 9 ? 0.5 : 1} stroke-width={i % 9 ? 1 : 2.4} transform={`rotate(${i * 10} 100 100)`} />)}</svg>
+      {RING}
       <span class="minimap-n">{t(S.north)}</span><KeyCap code={bound('map')} class="minimap-key" />
     </div>
   );

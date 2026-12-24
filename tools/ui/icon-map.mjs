@@ -61,7 +61,7 @@ export const MAP = {
   // monsters (boss frames, journal)
   'monster/wolf': 'lorc/wolf-head', 'monster/direwolf': 'lorc/direwolf', 'monster/bandit': 'lorc/cowled', 'monster/banditArcher': 'lorc/hood', 'monster/drowned': 'lorc/death-zone', 'monster/drownedKnight': 'lorc/barbute', 'monster/golem': 'delapouite/rock-golem', 'monster/wraith': 'lorc/haunting', 'monster/spider': 'lorc/masked-spider', 'monster/drownedKing': 'lorc/crowned-skull',
   // npc portraits (fallback marks)
-  'portrait/elder': 'delapouite/wizard-face', 'portrait/smith': 'lorc/anvil-impact', 'portrait/innkeeper': 'lorc/beer-stein', 'portrait/merchant': 'lorc/swap-bag', 'portrait/fisher': 'lorc/fishing-hook', 'portrait/guard': 'lorc/spears', 'portrait/priest': 'lorc/holy-grail', 'portrait/scholar': 'lorc/quill-ink', 'portrait/ghost': 'lorc/haunting', 'portrait/child': 'lorc/butterfly', 'portrait/king': 'cathelineau/old-king',
+  'portrait/elder': 'lorc/candle-holder', 'portrait/smith': 'lorc/anvil-impact', 'portrait/innkeeper': 'lorc/beer-stein', 'portrait/merchant': 'lorc/swap-bag', 'portrait/fisher': 'lorc/fishing-hook', 'portrait/guard': 'lorc/spears', 'portrait/priest': 'lorc/holy-grail', 'portrait/scholar': 'lorc/quill-ink', 'portrait/ghost': 'lorc/haunting', 'portrait/child': 'lorc/butterfly', 'portrait/king': 'cathelineau/old-king',
   'portrait/captain': 'lorc/crested-helmet', 'portrait/bandit': 'lorc/cowled', 'portrait/elf': 'delapouite/woman-elf-face', 'portrait/dwarf': 'delapouite/dwarf-face', 'portrait/bellringer': 'lorc/carillon',
   // ids used by the game data (src/data)
   'aim': 'lorc/on-target', 'arc': 'lorc/focused-lightning', 'arrow-rain': 'lorc/striking-arrows', 'backstab': 'lorc/backstab', 'blink': 'lorc/teleport',

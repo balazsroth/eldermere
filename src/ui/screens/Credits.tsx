@@ -18,6 +18,10 @@ const areas = Object.entries(files).map(([path, data]) => {
   return { id, items: (raw as unknown[]).filter(isCredit) };
 }).filter(a => a.items.length);
 
+/** The licences ask for a link to their text. */
+const LICENCES: [RegExp, string][] = [[/CC0/i, 'https://creativecommons.org/publicdomain/zero/1.0/'], [/CC.?BY.?3/i, 'https://creativecommons.org/licenses/by/3.0/'], [/CC.?BY.?4/i, 'https://creativecommons.org/licenses/by/4.0/'], [/OFL/i, 'https://openfontlicense.org']];
+const Out = ({ href, children }: { href?: string; children: string }) => (href && /^https?:/.test(href) ? <a href={href} target="_blank" rel="noreferrer noopener">{children}</a> : <>{children}</>);
+
 export function Credits() {
   return (
     <Layer class="credits" label={t(S.credits)} onBack={() => act.navigate('title')}>
@@ -28,7 +32,7 @@ export function Credits() {
           {areas.map(a => (
             <section key={a.id}><h2 class="t-head">{t(TITLES[a.id] ?? L(a.id, a.id))}</h2>
               <ul>{a.items.map((c, i) => (
-                <li key={i}><b>{c.name}</b><span>{c.author}</span><small>{t(c.usedFor)}</small><em>{/^https?:/.test(c.source) ? <a href={c.source} target="_blank" rel="noreferrer noopener">{c.license}</a> : c.license}</em></li>
+                <li key={i}><b><Out href={c.source}>{c.name}</Out></b><span>{c.author}</span><small>{t(c.usedFor)}</small><em><Out href={LICENCES.find(([k]) => k.test(c.license))?.[1]}>{c.license}</Out></em></li>
               ))}</ul>
             </section>
           ))}

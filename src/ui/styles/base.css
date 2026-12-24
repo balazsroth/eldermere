@@ -15,7 +15,7 @@
   /* resources */
   --res-mana: #6aa3e0; --res-energy: #d9d26a; --res-rage: #e2834a; --res-focus: #86c37c; --res-faith: #efd58c; --res-souls: #ac93d6;
   /* paper world */
-  --ink: #1f2320; --ink-soft: #4d4a3c; --ink-red: #83281d; --paper: #d6cbb0;
+  --ink: #1f2320; --ink-soft: #423f31; --ink-red: #83281d; --paper: #d6cbb0;
   --display: Texturina, 'Iowan Old Style', Georgia, serif; --text: 'Ysabeau Office', 'Gill Sans', Calibri, sans-serif;
   --line: rgb(169 186 177 / .26); --line-strong: rgb(169 186 177 / .5);
   --ease: cubic-bezier(.22, .8, .24, 1); --ease-in-out: cubic-bezier(.6, .02, .3, 1);
@@ -150,4 +150,5 @@
 
 /* ---- reduced motion ---- */
 #ui[data-reduced='true'] *, #ui[data-reduced='true'] *::before, #ui[data-reduced='true'] *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+#ui[data-reduced='true'] .moment { animation: none !important; }
 @media (forced-colors: active) { .btn, .tab, .swatch { border: 1px solid ButtonText !important; } }

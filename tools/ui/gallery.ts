@@ -94,7 +94,7 @@ const log = (name: string) => (...a: unknown[]) => { if (name !== 'sound' && nam
 const actions = new Proxy({} as UiActions, { get: (_, name: string) => name === 'navigate' ? (x: Screen) => ui?.patch({ screen: x }) : name === 'openPanel' ? (x: Panel) => ui?.patch({ panel: x }) : name === 'setSettings' ? (x: object) => ui?.patch({ settings: x }) : log(name) });
 const root = document.getElementById('app')!;
 const ui = view === 'error' ? (showFatalError(root, { kind: 'webgl', detail: 'WebGL2: context creation failed' }), null) : createUi(root, actions, s);
-Object.assign(window, { ui, VIEWS });
+Object.assign(window, { ui, VIEWS, AB: abilities });
 if (ui && base === 'hud') {
   ui.toast({ kind: 'item', item: { name: L('Gyógyfű', 'Healing Herb'), rarity: 'common', icon: 'item/herb' }, count: 3 });
   ui.toast({ kind: 'item', item: inventory[3], count: 1 });

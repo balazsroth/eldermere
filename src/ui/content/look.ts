@@ -1,14 +1,15 @@
 /** Appearance choices of the creator, read from the character manifest once it is there. */
 import { signal } from '@preact/signals';
-import type { BodyType, RaceId } from '../../core/contracts';
+import type { BodyType, ClassId, RaceId } from '../../core/contracts';
 import { DEFAULT_LOOK, type LookOptions } from './identity';
 
 type Lists = Partial<LookOptions>;
-export const lookOptions = signal<{ all: Lists; race: Record<string, Lists> }>({ all: {}, race: {} });
+export const lookOptions = signal<{ all: Lists; race: Record<string, Lists>; dyes: Record<string, string[]> }>({ all: {}, race: {}, dyes: {} });
 
-export function raceLook(race: RaceId, body: BodyType): LookOptions {
+/** Dyes belong to the outfit, so to the class; everything else to the race and body. */
+export function raceLook(race: RaceId, body: BodyType, cls?: ClassId): LookOptions {
   const o = lookOptions.value;
-  return { ...DEFAULT_LOOK, ...o.all, ...(o.race[race] ?? {}), ...(o.race[`${race}_${body}`] ?? {}) };
+  return { ...DEFAULT_LOOK, ...o.all, ...(o.race[race] ?? {}), ...(o.race[`${race}_${body}`] ?? {}), ...(cls && o.dyes[cls]?.length ? { dyes: o.dyes[cls] } : {}) };
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -26,6 +27,8 @@ export async function loadLook(): Promise<void> {
     const m = (await r.json()) as Record<string, unknown>, top = ((m.appearance ?? m.options ?? m) as Record<string, unknown>), race: Record<string, Lists> = {};
     const per = (top.races ?? m.races) as Record<string, Record<string, unknown>> | undefined;
     if (per && !Array.isArray(per)) for (const [id, v] of Object.entries(per)) if (v && typeof v === 'object') { race[id] = read((v.appearance ?? v.options ?? v) as Record<string, unknown>); for (const b of ['m', 'f']) if (v[b] && typeof v[b] === 'object') race[`${id}_${b}`] = read(v[b] as Record<string, unknown>); }
-    lookOptions.value = { all: read(top), race };
+    const dyes: Record<string, string[]> = {};
+    for (const [id, v] of Object.entries((top.classDyes ?? {}) as Record<string, unknown>)) if (Array.isArray(v)) { const c = v.map(d => hex(Array.isArray(d) ? d[0] : d)); if (c.every(Boolean)) dyes[id] = c as string[]; }
+    lookOptions.value = { all: read(top), race, dyes };
   } catch { /* the defaults stay */ }
 }

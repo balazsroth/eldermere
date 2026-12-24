@@ -51,3 +51,13 @@ export const ICON_PATHS: string[] = ${JSON.stringify(shapes, null, 0).replace(/"
 `);
 fs.writeFileSync(path.join(here, 'icon-authors.json'), JSON.stringify(Object.fromEntries(authors), null, 1));
 console.log(Object.keys(ids).length, 'ids', shapes.length, 'shapes', JSON.stringify(shapes).length >> 10, 'KB');
+// The published id list, and the credits: one line per artist, as the licence asks.
+const groups = new Map();
+for (const id of Object.keys(ids)) { const k = id.lastIndexOf('/'), g = id.slice(0, k + 1); groups.set(g, [...(groups.get(g) ?? []), id.slice(k + 1)]); }
+const list = [...groups].map(([g, n]) => `**\`${g}\`** ${n.map(x => `\`${x}\``).join(', ')}`).join('\n\n'), readme = path.join(here, '../../src/ui/icons/README.md');
+fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/<!-- ids -->[\s\S]*<!-- \/ids -->/, `<!-- ids -->\n${list}\n<!-- /ids -->`));
+const NAMES = { lorc: ['Lorc', 'http://lorcblog.blogspot.com'], delapouite: ['Delapouite', 'http://delapouite.com'], darkzaitzev: ['DarkZaitzev', 'http://darkzaitzev.deviantart.com'], 'caro-asercion': ['Caro Asercion', 'https://game-icons.net'], skoll: ['Skoll', 'https://game-icons.net'], willdabeast: ['Willdabeast', 'http://wjbstories.blogspot.com'], cathelineau: ['Cathelineau', 'https://game-icons.net'] };
+const credits = path.join(here, '../../docs/credits/ui.json'), other = fs.existsSync(credits) ? JSON.parse(fs.readFileSync(credits, 'utf8')).filter(c => !c.name.startsWith('Icons: ')) : [];
+for (const a of authors.keys()) if (!NAMES[a]) throw new Error(`check the licence of ${a} in license.txt, then name them here`);
+const lines = [...authors].sort((a, b) => b[1].length - a[1].length).map(([a, n]) => ({ name: `Icons: ${n.length <= 6 ? n.join(', ') : `${n.length} drawings`}`, author: NAMES[a][0], source: 'https://game-icons.net', license: 'CC-BY-3.0', usedFor: `Ability, item, status and interface icons, redrawn with engraved hatching (full list in tools/ui/icon-authors.json). ${NAMES[a][1]}` }));
+fs.writeFileSync(credits, `[\n${[...other, ...lines].map(c => '  ' + JSON.stringify(c)).join(',\n')}\n]\n`);
