@@ -12,7 +12,6 @@ import { LocalHost, me, type SimLink } from './client/link';
 import { initPhysics, Physics } from './client/physics';
 import { Session } from './client/session';
 import type { RichVfx } from './client/fx';
-import { withStandIns } from './client/standin';
 import type { NetApi, NetContext } from './net-api';
 import { SAVE_VERSION, SaveStore, exportText, importText, loadSettings, storeSettings, type SaveFile } from './save/store';
 import { newProgress } from './sim/progress';
@@ -64,7 +63,7 @@ export class Game implements NetContext {
     const unlock = () => { void this.audio.unlock(); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, unlock, { once: true, capture: true });
     const [saves] = await Promise.all([this.store.list(), initPhysics()]); this.setSaves(saves);
     step(0.06, T('A lakók ébresztése', 'Waking the villagers'));
-    this.factory = withStandIns(m.createCharacters(this.render)); await this.factory.preload((f) => step(0.06 + f * 0.1, T('A lakók ébresztése', 'Waking the villagers')));
+    this.factory = m.createCharacters(this.render); await this.factory.preload((f) => step(0.06 + f * 0.1, T('A lakók ébresztése', 'Waking the villagers')));
     this.world = m.createWorld(this.render, q); await this.world.load((f, label) => step(0.16 + f * 0.66, label));
     step(0.84, T('A varázslatok felírása', 'Writing down the spells'));
     this.physics = new Physics(this.world); this.vfx = m.createVfx(this.render, q);
@@ -84,6 +83,8 @@ export class Game implements NetContext {
     this.last = performance.now(); requestAnimationFrame(this.frame); this.ticker();
     document.documentElement.dataset.ready = 'true';
     void this.audio.preload?.();
+    // While the player reads the title, the files of the first body come in: the creator and the first step are then ready at once.
+    setTimeout(() => { if (this.live || this.preview.active) return; const s = this.saves[0]?.profile; void this.factory.createPlayer(s?.appearance ?? { race: 'human', body: 'm', skin: 1, face: 0, hair: 1, hairColor: 1, beard: 0, eyes: 0, dye: 0 }, s?.classId ?? 'wizard').then((v) => v.dispose()).catch(() => undefined); }, 1800);
   }
   private config(): QualityConfig { const lv = this.settings.quality === 'auto' ? this.m.detectQuality() : this.settings.quality; return this.m.QUALITY[lv]; }
   private volumes(): void { const s = this.settings; this.audio.setVolumes({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.ambience }); this.audio.setHrtf?.(this.config().level !== 'low' && (navigator.hardwareConcurrency ?? 4) >= 8); }
@@ -92,10 +93,12 @@ export class Game implements NetContext {
   private frame = (t: number): void => {
     if (this.stopped) return; requestAnimationFrame(this.frame);
     const dt = Math.min(0.1, Math.max(0, (t - this.last) / 1000)); this.last = t;
+    // Some browsers still grant a hidden tab a few frames; there the worker already keeps the time.
+    if (document.hidden && this.net?.active) return;
     try {
       this.net?.update(dt);
       if (this.live && this.interlude.active) { this.live.background(dt); this.interlude.update(dt); this.world.update(dt, this.render.camera, this.interlude.focus); this.vfx.update(dt, this.render.camera); }
-      else if (this.live && this.screen === 'game') for (let i = 0; i < this.turbo && this.live && !this.interlude.active; i++) this.live.update(this.turbo > 1 ? 1 / 30 : dt);
+      else if (this.live && this.screen === 'game') for (let i = 0; i < this.turbo && this.live && !this.interlude.active; i++) { this.live.blind = this.turbo > 1 && (!this.draw || i < this.turbo - 1); this.live.update(this.turbo > 1 ? 1 / 30 : dt); }
       else if (this.preview.active) { this.preview.setRect(this.ui.previewRect()); this.preview.update(dt); }
       else if (this.cinematic.active) { this.cinematic.update(dt); this.world.update(dt, this.render.camera, this.cinematic.focus); this.vfx.update(dt, this.render.camera); }
       if (this.draw) { this.render.render(dt); this.shots++; if (t - this.slimAt > 4000) { this.slimAt = t; slim(this.render.renderer, this.render.scene); } } this.faults = 0;
@@ -183,7 +186,7 @@ export class Game implements NetContext {
       this.live = new Session({ render: this.render, world: this.world, physics: this.physics, vfx: this.vfx, audio: this.audio, ui: this.ui, factory: this.factory, input: this.input, link, view: v, settings: () => this.settings, meta: (q) => this.net?.meta(q) ?? {}, solo: () => !this.net?.active, save: () => { void this.save(); }, panel: (n) => this.openPanel(n), currentPanel: () => this.panel });
       this.file = f; this.startedAt = performance.now(); this.panel = 'none'; this.ui.patch({ panel: 'none' }); this.navigate('game'); this.input.capture();
       // Two frames behind the curtain: shaders, shadows and the first ring of grass settle before the player sees anything.
-      this.live.update(1 / 60); this.render.cut(); this.live.cinematic = (id) => { void this.staged(id); };
+      this.live.update(1 / 60); this.render.cut(); await Promise.race([this.render.warmup().catch(() => undefined), new Promise((ok) => setTimeout(ok, 6000))]); this.live.cinematic = (id) => { void this.staged(id); };
       if (this.intro && !f.pos && !Object.values(f.prog.quests).some((q) => q.state === 'done') && f.played === 0 && !this.net?.active) void this.staged('arrival', true); else void this.render.fade(0, 1.4);
     } finally { this.busy = false; }
   }

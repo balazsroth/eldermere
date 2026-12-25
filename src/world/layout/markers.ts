@@ -4,6 +4,7 @@ import { rand2 } from '../core/noise';
 import { heightAt, slopeAt } from '../terrain/height';
 import { CASTLE_Y, place, type P2 } from './layout';
 import { keepOut, rasterAt } from './biome';
+import { GATE, HALL } from '../places/castle';
 import { HOUSES, PIER, SQUARE, local } from './village';
 
 /** Crypt interior: x, z like the entrance, floor heights by hall. */
@@ -44,7 +45,7 @@ export function allMarkers(): Map<string, WorldMarker> {
   const hh = (i: number, lx: number, lz: number) => local(HOUSES[i], lx, lz);
   at(['respawn_mereford', 'travel_mereford', 'shrine_mereford'], [S[0] + 7, S[1] - 6], S);
   at(['npc_odile', 'npc_innkeeper', 'inn'], hh(0, 2.4, 6.2), S); at('inn_inside', hh(0, 0, 0.6), hh(0, 0, 9), heightAt(HOUSES[0].x, HOUSES[0].z) + 0.38);
-  at(['npc_brannoc', 'npc_smith', 'smithy'], hh(1, 3.1, 4.9), S); at(['npc_amabel', 'npc_healer', 'npc_priest', 'npc_priestess'], hh(2, 1.8, 8.6), [-206, 108]);
+  at('smithy_inside', hh(1, -1.7, 1), hh(1, -1.7, 6), heightAt(HOUSES[1].x, HOUSES[1].z) + 0.16); at('chapel_inside', hh(2, 0, 1), hh(2, 0, 9), heightAt(HOUSES[2].x, HOUSES[2].z) + 0.3); at(['npc_brannoc', 'npc_smith', 'smithy'], hh(1, 3.1, 4.9), S); at(['npc_amabel', 'npc_healer', 'npc_priest', 'npc_priestess'], hh(2, 1.8, 8.6), [-206, 108]);
   at(['npc_hesper', 'npc_elder'], hh(3, -1.5, 5.8), S); at(['npc_pipkin', 'npc_merchant', 'market'], [S[0] - 7, S[1] + 5.2], S);
   at(['npc_nell', 'npc_child', 'npc_villager_1'], [S[0] + 3.4, S[1] - 3.2], [S[0], S[1]]); at(['npc_corin', 'npc_boy', 'npc_villager_2'], [-199, 178], S);
   at(['npc_jonas', 'npc_villager', 'npc_widower', 'npc_villager_3'], [-172, 146], [-140, 130]); at(['npc_moth', 'npc_gravedigger', 'graveyard', 'npc_villager_4'], [-250, 124.5], [-240, 122]);
@@ -84,8 +85,8 @@ export function allMarkers(): Map<string, WorldMarker> {
 
   // ---------------------------------------------------------------- castle
   const Y = CASTLE_Y;
-  at(['castle_gate', 'gate_castle'], [-75, -167.2], [-90, -162], 46.6); at(['castle_court', 'courtyard', 'spawn_castle'], [-20, -186], [-60, -172], Y); at(['npc_osric', 'npc_ghost', 'archive', 'npc_archivist'], [-7, -223.5], [-12, -214], Y); at(['confession', 'archive_desk', 'castle_archive', 'archive_book'], [-20, -224.5], [-16, -216], Y);
-  at('chest_06', [23, -146], [10, -146], Y); at('chest_07', [44, -222], [36, -214], Y); near(['shrine_castle', 'travel_castle'], -136, -143, [-100, -158]); at(['lore_7', 'lore_07'], [14, -206], [4, -200], Y); at(['lore_8', 'lore_08'], [-34, -172], [-20, -180], Y); near('rubbing_3', 118, -184, [90, -186]); at('npc_guard_4', [-51.5, -164.5], [-60, -168], Y); at('chest_14', [-46, -214], [-36, -206], Y);
+  put(['castle_gate', 'gate_castle'], GATE.x + Math.sin(GATE.yaw) * 3.4, GATE.z + Math.cos(GATE.yaw) * 3.4, GATE.yaw, CASTLE_Y); at(['castle_court', 'courtyard', 'spawn_castle'], [-20, -186], [-60, -172], Y); at(['npc_osric', 'npc_ghost', 'archive', 'npc_archivist'], [-7, -223.5], [-12, -214], Y); at(['confession', 'archive_desk', 'castle_archive', 'archive_book'], [-20.3, -220.3], [-19.6, -219], Y);
+  at(['hall_inside', 'great_hall'], [HALL.x + 17.5, HALL.z + 2.05], [HALL.x, HALL.z], Y); at('chest_06', [23, -146], [10, -146], Y); at('chest_07', [44, -222], [36, -214], Y); near(['shrine_castle', 'travel_castle'], -136, -143, [-100, -158]); at(['lore_7', 'lore_07'], [14, -206], [4, -200], Y); at(['lore_8', 'lore_08'], [-34, -172], [-20, -180], Y); near('rubbing_3', 118, -184, [90, -186]); at('npc_guard_4', [-51.5, -164.5], [-60, -168], Y); at('chest_14', [-46, -214], [-36, -206], Y);
 
   // ---------------------------------------------------------------- crypt: entrance above, halls below
   const K = CRYPT, k = (ids: string | string[], ox: number, oz: number, fx = 0, fz = 40) => put(ids, K.x + ox, K.z + oz, Math.atan2(fx - ox, fz - oz), K.y + cryptFloor(oz));

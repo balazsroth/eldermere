@@ -74,13 +74,13 @@ export function buildSplat(): { w0: Uint8Array; w1: Uint8Array; nrm: Uint8Array;
     const ao = sat(1 - Math.max(0, blur[k] - h) * 0.17); nrm[k4 + 2] = 255 * ao;
     nrm[k4 + 3] = 255 * sat(0.5 + (h - blur[k]) * 0.12);
     const fk = Math.min(M - 1, j >> 1) * M + Math.min(M - 1, i >> 1), flow = T.flow[fk] / 255;
-    const n1 = noise2(x / 21, z / 21, 601), n2 = noise2(x / 6.5, z / 6.5, 603), n3 = fbm2(x / 75, z / 75, 2, 607);
+    const n1 = noise2(x / 21, z / 21, 601), n2 = noise2(x / 6.5, z / 6.5, 603), n3 = fbm2(x / 75, z / 75, 2, 607), n4 = noise2(x / 2.4, z / 2.4, 609);
     const b = biomeAt(x, z, h, sl);
-    const rd = T.roadDist[k], onRoad = smooth(0.9, -0.5, rd + 0.5 * n2), paved = T.roadPaved[k] / 255;
+    const rd = T.roadDist[k], onRoad = smooth(0.9, -0.5, rd + 0.5 * n2 + 0.75 * n4), paved = T.roadPaved[k] / 255;
     let forest = sat(b.old * 1.35 + b.pine * 1.05 + b.grove * 0.45 * (0.5 + n1));
     let dirt = onRoad, cobble = 0;
     if (paved > 0.02) { cobble = onRoad * smooth(0.55 - paved, 0.95 - paved, 0.5 + 0.5 * n1 + 0.2 * n2) ; dirt *= 1 - cobble; }
-    cobble = Math.max(cobble, paintCobble[k] / 255 * smooth(-0.95, -0.35, n2 + n1 * 0.5 + paintCobble[k] / 255 - 0.15)); dirt = Math.max(dirt, paintDirt[k] / 255 * (0.75 + 0.25 * n2)) * (1 - cobble);
+    cobble = Math.max(cobble, paintCobble[k] / 255 * smooth(-0.45, 0.10, 0.8 * n2 + 0.4 * n1 + 0.5 * n4 + 1.75 * paintCobble[k] / 255 - 0.85)); dirt = Math.max(dirt, sat(paintDirt[k] / 255 * (0.85 + 0.35 * n2 + 0.35 * n4))) * (1 - cobble);
     dirt = Math.max(dirt, 0.55 * smooth(0.55, 0.85, flow) * smooth(0.25, 0.6, sl) * (1 - forest));
     let shore = smooth(1.5 + 0.8 * n1, 0.35, h) * (1 - cobble); { const s = paintSand[k] / 255; if (s > shore) { shore = s; dirt *= 1 - s; } }
     let scree = smooth(0.62, 0.95, sl + 0.12 * n2) * 0.85 + 0.35 * smooth(0.25, 0.6, n3) * smooth(60, 110, h);

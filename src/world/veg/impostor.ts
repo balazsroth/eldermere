@@ -3,6 +3,8 @@ import {
   Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Sphere, UnsignedByteType, Vector3, WebGLArrayRenderTarget, WebGLRenderTarget, SRGBColorSpace, NoColorSpace,
   type Texture, type WebGLRenderer,
 } from 'three';
+import { WFX } from '../atmo/hooks';
+import { SHADOW_LAYER } from '../atmo/sun';
 import { LayerArray, canCompress } from '../core/bc';
 import { FS_VERT, runPass } from '../core/gpu';
 import type { Part } from '../core/models';
@@ -32,6 +34,19 @@ export class Impostors {
     const a2 = new InstancedBufferAttribute(new Float32Array(cap * 4), 4), b2 = new InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     this.all = new Mesh(mkGeo(a2, b2), mat); this.all.frustumCulled = false; this.all.layers.set(reflectLayer); this.all.name = 'impostorsMirror';
   }
+  private cast: { mesh: Mesh; geo: InstancedBufferGeometry; a: InstancedBufferAttribute; b: InstancedBufferAttribute; n: number }[] = [];
+  /** One mesh per shadow cascade, each tree a single quad across the light. */
+  casters(scene: Scene, cascades: number, cap: number): void {
+    const depth = new ShaderMaterial({ side: DoubleSide, uniforms: { tIA: { value: this.albedo }, uWfxSunDir: WFX.uWfxSunDir }, vertexShader: `attribute vec4 iA, iB; uniform vec3 uWfxSunDir; varying vec2 vF; flat varying vec3 vC;\n${BASIS}
+void main() { float cy = cos( iB.y ), sy = sin( iB.y ); vec3 S = uWfxSunDir, V = normalize( vec3( S.x * cy - S.z * sy, max( S.y, 0.03 ), S.x * sy + S.z * cy ) ); vec2 g = floor( clamp( ( octEncode( V ) * 0.5 + 0.5 ) * ${N - 1}.0, 0.0, ${N - 1}.0 ) + 0.5 ); vec3 D = octDecode( g / ${N - 1}.0 * 2.0 - 1.0 ), r, u; frameBasis( D, r, u ); vC = vec3( g, iB.x ); vF = position.xy * 0.5 + 0.5;
+	vec3 lp = ( r * position.x + u * position.y - V * 0.35 ) * iA.w; gl_Position = projectionMatrix * viewMatrix * vec4( iA.xyz + vec3( lp.x * cy + lp.z * sy, lp.y, - lp.x * sy + lp.z * cy ), 1.0 ); }`,
+      fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray tIA; varying vec2 vF; flat varying vec3 vC; void main() { if ( texture( tIA, vec3( ( vC.xy + clamp( vF, 0.004, 0.996 ) ) / ${N}.0, vC.z ) ).a < 0.4 ) discard; gl_FragColor = vec4( 1.0 ); }` });
+    for (let c = 1; c < cascades; c++) {
+      const a = new InstancedBufferAttribute(new Float32Array(cap * 4), 4), b = new InstancedBufferAttribute(new Float32Array(cap * 4), 4), g = new InstancedBufferGeometry(), p = new PlaneGeometry(2, 2); a.setUsage(DynamicDrawUsage); b.setUsage(DynamicDrawUsage); g.setAttribute('position', p.getAttribute('position')); g.setIndex(p.index); g.setAttribute('iA', a); g.setAttribute('iB', b); g.instanceCount = 0; g.boundingSphere = new Sphere(new Vector3(), 1e5);
+      const m = new Mesh(g, new MeshStandardMaterial({ side: DoubleSide, shadowSide: DoubleSide })); m.customDepthMaterial = depth as never; m.castShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.layers.set(SHADOW_LAYER + c); m.name = 'treeShadows'; scene.add(m); this.cast[c] = { mesh: m, geo: g, a, b, n: 0 };
+    }
+  }
+  shadow(f: Field, c: number, i: number): void { const L = this.cast[c]; if (L && L.n < L.a.count) this.write(f, i, 1, L.a.array as Float32Array, L.b.array as Float32Array, L.n++); }
   fillAll(f: Field, keep: (x: number, z: number) => boolean): void {
     const g = this.all.geometry as InstancedBufferGeometry, a = g.getAttribute('iA') as InstancedBufferAttribute, b = g.getAttribute('iB') as InstancedBufferAttribute; let n = 0;
     for (let i = 0; i < f.count && n < a.count; i++) if (keep(f.pos[i * 4], f.pos[i * 4 + 2])) this.write(f, i, 1, a.array as Float32Array, b.array as Float32Array, n++);
@@ -42,9 +57,9 @@ export class Impostors {
     A[n * 4] = f.pos[p]; A[n * 4 + 1] = f.pos[p + 1] + o.h * s; A[n * 4 + 2] = f.pos[p + 2]; A[n * 4 + 3] = o.r * s;
     B[n * 4] = f.kinds[k].impostor!; B[n * 4 + 1] = yaw; B[n * 4 + 2] = f.tint[i]; B[n * 4 + 3] = fade;
   }
-  begin(): void { this.n = 0; }
+  begin(): void { this.n = 0; for (const L of this.cast) if (L) L.n = 0; }
   put(f: Field, i: number, fade: number): void { if (this.n < this.a.count) this.write(f, i, fade, this.a.array as Float32Array, this.b.array as Float32Array, this.n++); }
-  end(): void { this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const x of [this.a, this.b]) { x.clearUpdateRanges(); x.addUpdateRange(0, this.n * 4); x.needsUpdate = true; } }
+  end(): void { for (const L of this.cast) if (L) { L.geo.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) for (const x of [L.a, L.b]) { x.clearUpdateRanges(); x.addUpdateRange(0, L.n * 4); x.needsUpdate = true; } } this.geo.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const x of [this.a, this.b]) { x.clearUpdateRanges(); x.addUpdateRange(0, this.n * 4); x.needsUpdate = true; } }
 
   private bake(): void {
     const S = this.size, r = this.r, bc = canCompress(r), n = this.kinds.length, o = (srgb: boolean) => ({ depthBuffer: false, format: RGBAFormat, type: UnsignedByteType, colorSpace: srgb ? SRGBColorSpace : NoColorSpace, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 2 } as const);

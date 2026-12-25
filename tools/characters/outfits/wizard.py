@@ -117,7 +117,7 @@ def build(o, k):
     for i, d_ in enumerate((-.034, .034)): p, n = k.surf(bv, .735, by, .0); t = unit(np.cross(UP, n)); o.add(Part(f'strap{i}', S.tube(spline([p + t * d_ + n * .004 + UP * .026, p + t * d_ + n * .012, p + t * d_ + n * .050 - UP * .050, p + t * d_ + n * .049 - UP * .125, p + t * d_ + n * .026 - UP * .186, p + t * d_ + n * .004 - UP * .125, p + t * d_ + n * .003 - UP * .03], 30), .009, 8, ref=n, flat=.25), True, (14, 6), R.leather((.12, .07, .04), edge=()), share=None if i == 0 else 'strap0', **att))
     hat(k, o)
     k.boots(o, R.boot((.13, .085, .055)), R.sole, top=1.35)
-    for s in 'lr': P = k.trousers(s, .10, 1.62, 28, 30, .008); o.add(Part('trouser_' + s, P, True, (10, 12), hose_paint, share=None if s == 'l' else 'trouser_l', dens=.45, hem=(), allow=('thigh', 'calf', 'pelvis'), lod2=False))
+    for s in 'lr': P = k.trousers(s, .24, 1.62, 28, 30, .008); o.add(Part('trouser_' + s, P, True, (10, 12), hose_paint, share=None if s == 'l' else 'trouser_l', dens=.45, hem=(), allow=('thigh', 'calf', 'pelvis'), lod2=False))
 
 
 def bracer_paint(c):

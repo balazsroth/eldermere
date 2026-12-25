@@ -5,7 +5,7 @@ import { spot } from '../../data/spots';
 import { alive, hostile, pvpOn } from './combat';
 import { T } from '../../data/defs';
 import { stepAuras } from './effects';
-import { resolveSpot } from './env';
+import { resolveSpot, surface } from './env';
 import { statsOf, weaponModels } from './loadout';
 import { newProgress } from './progress';
 import { nearestWaystone, refreshQuests } from './story';
@@ -27,7 +27,7 @@ export function joinPlayer(S: Sim, c: Extract<SimCommand, { t: 'join' }>): void 
     level: prog.level, hp: 1, hpMax: 1, res: 0, resMax: 100, absorb: 0, life: 'alive', lifeAt: S.now, statuses: [], staff: c.profile.classId === 'wizard' ? prog.staff : null, main: 'none', off: 'none',
     team: 0, combatUntil: -1, cds: {}, ack: 0, dialogue: null, shop: null, prog, rev: 1, mem: {},
   };
-  S.s.players[p.id] = p;
+  Object.assign(p, apart(S, p.id, p.x, p.y, p.z, p.inside)); S.s.players[p.id] = p;
   refreshStats(S, p); p.hp = p.hpMax; p.res = CLASS_DEFS[p.classId].resource.start;
   for (const f of FLAG_PROPS) if (prog.flags[f.flag] && S.s.props[f.prop] !== f.state) { S.s.props[f.prop] = f.state; S.emit({ t: 'prop', id: f.prop, state: f.state }); }
   S.emit({ t: 'joined', id: p.id });
@@ -103,7 +103,18 @@ export function respawnPlayer(S: Sim, p: PlayerState): void {
   if ((p.mem.candles ?? 0) > (p.mem.candlesTold ?? 0)) { p.mem.candlesTold = p.mem.candles!; S.emit({ t: 'info', to: p.id, text: CANDLE[Math.min(CANDLE.length, p.mem.candles!) - 1]! }); }
   S.emit({ t: 'revived', id: p.id, by: null });
 }
+/** The nearest free standing place around a point, so that companions who arrive together do not stand inside each other. */
+export function apart(S: Sim, id: Id, x: number, y: number, z: number, inside: boolean): { x: number; y: number; z: number } {
+  const free = (ax: number, az: number) => !S.players.some((q) => q.id !== id && q.inside === inside && Math.abs(q.y - y) < 3 && Math.hypot(q.x - ax, q.z - az) < 0.95);
+  if (free(x, z)) return { x, y, z };
+  for (const r of [1.2, 1.9, 2.8]) for (let i = 0; i < 8; i++) {
+    const a = (i * 3 * Math.PI) / 4 + r, ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r; if (!free(ax, az) || !S.env.clear(x, y + 0.8, z, ax, y + 0.8, az, 0.35)) continue;
+    const f = S.env.floor(ax, az, y + 0.6); if (f !== null && Math.abs(f - y) < 0.7 && f > surface(S.env, f) - 0.6) return { x: ax, y: f, z: az };
+  }
+  return { x, y, z };
+}
 export function place(S: Sim, p: PlayerState, x: number, y: number, z: number, yaw: number, inside: boolean, fade: boolean): void {
+  if (!S.s.arena.active) ({ x, y, z } = apart(S, p.id, x, y, z, inside));
   p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.inside = inside; p.vx = p.vy = p.vz = 0;
   for (const m of S.monsters) if (m.target === p.id && Math.hypot(m.x - x, m.z - z) + Math.abs(m.y - y) > 60) { delete m.mind.threat[p.id]; m.target = null; }
   S.emit({ t: 'teleport', to: p.id, x, y, z, yaw, inside, fade });

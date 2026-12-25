@@ -128,13 +128,13 @@ export function buildCastle(m: Mesher): void {
   // ---------------------------------------------------------------- great hall
   m.at(HALL.x, Y, HALL.z, 0, () => {
     const L = HALL.len, bays = 8, p = L / bays, H = HALL.eave, win = (x: number): Op => ({ x, y: 4.2, w: 2.9, h: 10.6, kind: 'two', d: 0.7, lit: 1, glass: 'stained' }); const S: Op[] = [], N: Op[] = [];
-    for (let i = 0; i < bays; i++) { const x = -L / 2 + p * (i + 0.5); S.push(win(x)); if (i !== 2) N.push({ ...win(-x), y: 6.8, h: 8 }); } N.push({ x: L / 2 - p * 2.5, y: 0.15, w: 3.2, h: 5, kind: 'door', d: 1.1, glass: null });
+    for (let i = 0; i < bays; i++) { const x = -L / 2 + p * (i + 0.5); S.push(win(x)); if (i !== 5) N.push({ ...win(-x), y: 6.8, h: 8 }); } N.push({ x: -(L / 2 - p * 2.5), y: 0.15, w: 3.2, h: 5, kind: 'door', d: 1.1, glass: null });
     range(m, { len: L, w: HALL.w, eave: H, ridge: HALL.ridge, base: -13, front: S, back: N, gable: [{ x: 0, y: 7, w: 5.4, h: 11, kind: 'three', d: 0.7, lit: 1, glass: 'stained' }, { x: 0, y: 20.5, w: 2.2, h: 2.2, kind: 'oculus', d: 0.4, lit: 1 }], tint: WARM, courses: [3.4], crest: true, th: 1.2, roofTint: ROOF });
     for (let i = 0; i <= bays; i++) { const x = -L / 2 + p * i; m.with('ashlar', WARM, () => { m.at(x, 0, HALL.w / 2, 0, () => m.buttress(-12.5, H - 0.6, 1.25, 2.9, 5.6)); if (i !== 5 && i !== 6) m.at(x, 0, -HALL.w / 2, PI, () => m.buttress(-0.5, H - 0.6, 1.1, 1.9, 4.6)); }); }
     m.with('ashlar', PALE, () => m.at(0, 0, HALL.w / 2, 0, () => { for (let i = 0; i < bays; i++) m.at(-L / 2 + p * (i + 0.5), 0, 0, 0, () => m.battlement(p - 1.3, H + 0.4, { out: 0.35, ph: 0.7, mh: 0.5, pitch: 1.1, th: 0.3 })); }));
     // slender fleche over the crossing
     m.at(-4, H + HALL.ridge - 1.4, 0, 0, () => { m.use('timber', 0.62); m.lathe([[1.35, 0], [1.3, 3.6]], 8); for (let i = 0; i < 8; i++) m.at(0, 0, 0, ((i + 0.5) / 8) * PI * 2, () => m.at(0, 0, 1.23, 0, () => m.with('glow', [0.9, 0.5, 0.2], () => m.quad([-0.28, 1.4, 0.03], [0.28, 1.4, 0.03], [0.28, 3, 0.03], [-0.28, 3, 0.03]), 0.0))); m.at(0, 3.6, 0, 0, () => m.spire(1.6, 11, 8, { tint: ROOF2, fin: 1.6 })); });
-    for (const z of [HALL.w / 2 - 0.6, -HALL.w / 2 + 0.6]) { const door = z < 0; if (!door) m.solid(0, H / 2 - 6, z, L / 2, H / 2 + 6, 0.62); else { const dx = -(L / 2 - p * 2.5), a = -L / 2, b = L / 2; m.solid((a + dx - 1.6) / 2, H / 2, z, (dx - 1.6 - a) / 2, H / 2, 0.62); m.solid((b + dx + 1.6) / 2, H / 2, z, (b - dx - 1.6) / 2, H / 2, 0.62); m.solid(dx, (H + 5) / 2, z, 1.6, (H - 5) / 2, 0.62); } } for (const s of [-1, 1]) m.solid(s * (L / 2 - 0.6), H / 2, 0, 0.62, H / 2 + 4, HALL.w / 2);
+    for (const z of [HALL.w / 2 - 0.6, -HALL.w / 2 + 0.6]) { const door = z < 0; if (!door) m.solid(0, H / 2 - 6, z, L / 2, H / 2 + 6, 0.62); else { const dx = L / 2 - p * 2.5, a = -L / 2, b = L / 2; m.solid((a + dx - 1.6) / 2, H / 2, z, (dx - 1.6 - a) / 2, H / 2, 0.62); m.solid((b + dx + 1.6) / 2, H / 2, z, (b - dx - 1.6) / 2, H / 2, 0.62); m.solid(dx, (H + 5) / 2, z, 1.6, (H - 5) / 2, 0.62); } } for (const s of [-1, 1]) m.solid(s * (L / 2 - 0.6), H / 2, 0, 0.62, H / 2 + 4, HALL.w / 2);
   });
   m.at(HALL.x + 8.6, Y, HALL.z - 8, PI, () => { for (const s of [-1, 1]) m.torch(2.6, s * 2.6, 18, 15); });
   for (let i = 0; i < 4; i++) m.at(HALL.x - 17 + i * 11.5, Y, HALL.z + 12, 0, () => m.lamp(0, 3.5, 0, 16, 26, { c: CANDLE, halo: 0 }));
@@ -182,7 +182,7 @@ function bridge(m: Mesher): void {
     for (let i = 0; i < n; i++) m.at(p * (i + 0.5), 0, 0, 0, () => {
       const A = Mesher.outline({ x: 0, y: spring - 3, w: R * 2, h: R * 1.02 + 3, kind: 'gate', k: 0.53 }), arc = A.slice(1).concat([A[0]]);
       const C: V2[] = [[-p / 2, spring - 3], [A[0][0], A[0][1]], ...A.slice(2).reverse().map((q) => q as V2), [A[1][0], A[1][1]], [p / 2, spring - 3], [p / 2, y + 0.1], [-p / 2, y + 0.1]];
-      for (const s of [0, PI]) m.at(0, 0, 0, s, () => m.at(0, 0, W + 0.25, 0, () => { m.use('ashlar', 1); m.face(C, []); m.with('ashlar', PALE, () => { m.sweep(arc.slice(1, -1), 0.42, 0.12, 0); m.course(p, y + 0.1, 0.22, 0.4); }); m.battlement(p, y + 0.1, { out: 0.2, ph: 1.05, mh: 0, corbels: false, pitch: 99, mw: 0 }); }));
+      for (const s of [0, PI]) m.at(0, 0, 0, s, () => m.at(0, 0, W + 0.25, 0, () => { m.use('ashlar', 1); m.face(C, []); m.with('ashlar', PALE, () => { m.sweep(arc.slice(1, -1), 0.42, 0.12, 0); m.course(p, y + 0.1, 0.22, 0.4); }); m.battlement(p, y + 0.1, { out: 0.2, ph: 0.92, mh: 0.62, corbels: false, pitch: 2.1, mw: 0.62 }); }));
       m.use('ashlar', 0.85); for (let k = 1; k < A.length; k++) { const a = A[k], b = A[(k + 1) % A.length]; if (k === A.length - 0) continue; m.quad([a[0], a[1], W + 0.25], [b[0], b[1], W + 0.25], [b[0], b[1], -W - 0.25], [a[0], a[1], -W - 0.25]); }
       m.detail('fine', () => { for (const s of [-1, 1]) m.at(0, y + 1.1, s * (W + 0.2), 0, () => m.with('ashlar', PALE, () => m.box(0, 0.06, 0, p / 2 - 1.2, 0.09, 0.3, 0.05, true))); });
     });

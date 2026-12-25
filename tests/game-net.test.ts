@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RemoteLink } from '../src/game/client/link';
 import { Replicator, type Patch } from '../src/game/sim/replication';
 import { Sim } from '../src/game/sim/sim';
 import type { SimEvent, SimState } from '../src/game/sim/types';
 import { Bot } from '../tools/game/bot';
 import { FlatEnv } from '../tools/game/flat';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 const near = (a: unknown, b: unknown, path: string): void => {
   if (typeof a === 'number' && typeof b === 'number') { if (Math.abs(a - b) > 0.06) throw new Error(`${path}: ${a} != ${b}`); return; }

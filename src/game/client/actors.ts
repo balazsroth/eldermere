@@ -58,12 +58,17 @@ export class Actor {
     const v = this.view; if (!v) return;
     v.root.position.set(this.x, this.y, this.z); v.root.rotation.y = this.yaw;
     const d = Math.hypot(cam.position.x - this.x, cam.position.y - this.y, cam.position.z - this.z); v.root.visible = d < 170 && this.dissolve < 0.995;
-    this.freeze = Math.max(0, this.freeze - dt); if (v.root.visible) v.update(this.freeze > 0 ? dt * 0.06 : dt, d);
+    this.freeze = Math.max(0, this.freeze - dt);
+    // Who stands outside the picture gets the cheap body and few poses; only the shadow can be seen.
+    const e = cam.matrixWorld.elements, ahead = -((this.x - cam.position.x) * e[8]! + (this.y + 1 - cam.position.y) * e[9]! + (this.z - cam.position.z) * e[10]!) / (d || 1);
+    if (v.root.visible) v.update(this.freeze > 0 ? dt * 0.06 : dt, d > 7 && ahead < 0.35 ? Math.max(d, 85) : d);
   }
   get current(): AnimName | null { return this.action; }
   targetView(): TargetView { const d = this.kind === 'monster' ? monsterDef(this.def) : null; return { id: this.id, x: this.x, y: this.y, z: this.z, yaw: this.yaw, radius: d?.radius ?? 0.35, height: d?.height ?? this.height, def: d ? this.def : null }; }
 }
 
+/** Metres at which a creature gets its body and loses it again. */
+const BODY_IN = 125, BODY_OUT = 150;
 export class Actors {
   readonly map = new Map<Id, Actor>(); readonly npcs = new Map<string, Actor>();
   private pending = 0; private npcFail = new Set<string>(); private npcCheck = 0;
@@ -72,20 +77,28 @@ export class Actors {
 
   private make(a: Actor, build: () => Promise<CharacterView>, scale: number): void {
     this.pending++;
-    build().then((v) => { if (a.gone) { v.dispose(); return; } a.view = v; a.height = v.height * scale; if (scale !== 1) v.root.scale.multiplyScalar(scale); this.render.scene.add(v.root); this.onBody?.(a, true); }, (e) => { console.warn('[actors]', a.def, e); }).finally(() => { this.pending--; });
+    // Shaders are compiled before the body appears: nobody pops into the picture with a stutter.
+    const ready = async () => { const v = await build(), r = this.render; if (!a.gone) await Promise.race([r.renderer.compileAsync(v.root, r.camera, r.scene).catch(() => undefined), new Promise((ok) => setTimeout(ok, 2500))]); return v; };
+    ready().then((v) => { if (a.gone) { v.dispose(); return; } a.view = v; a.height = v.height * scale; if (scale !== 1) v.root.scale.multiplyScalar(scale); this.render.scene.add(v.root); this.onBody?.(a, true); }, (e) => { console.warn('[actors]', a.def, e); this.again(a); }).finally(() => { this.pending--; });
   }
+  /** A body that failed to load (lost connection) is tried again a little later, so that nobody fights against nothing. */
+  private again(a: Actor): void { setTimeout(() => { if (a.gone) return; a.gone = true; if (this.map.get(a.id) === a) this.map.delete(a.id); if (this.npcs.get(a.id) === a) this.npcs.delete(a.id); }, 4000); }
   get loading(): boolean { return this.pending > 0; }
   private drop(a: Actor): void { a.gone = true; if (a.view) { this.onBody?.(a, false); this.render.scene.remove(a.view.root); a.view.dispose(); a.view = null; } }
 
   /** Reads the state once per simulation tick and moves the bodies every frame. */
   update(s: SimState, now: number, delay: number, dt: number, cam: Camera, focus: { x: number; y: number; z: number; inside: boolean }): void {
     const t = now - delay;
+    // Bodies exist only near the player; when several are missing the nearest is made first.
+    let first: MonsterState | null = null, fd = BODY_IN;
+    if (this.pending <= 2) for (const m of Object.values(s.monsters)) if (!this.map.has(m.id) && m.inside === focus.inside) { const d = Math.hypot(m.x - focus.x, m.z - focus.z); if (d < fd) { fd = d; first = m; } }
     for (const m of Object.values(s.monsters)) {
       let a = this.map.get(m.id);
+      if (a && (m.inside !== focus.inside || Math.hypot(m.x - focus.x, m.z - focus.z) > BODY_OUT)) { this.drop(a); this.map.delete(m.id); continue; }
       if (!a) {
-        if (this.pending > 2) continue;
+        if (m !== first) continue;
         a = new Actor(m.id, 'monster', m.def); this.map.set(m.id, a); const d = monsterDef(m.def), o = m.def === 'decoy' && m.owner ? s.players[m.owner] : undefined;
-        this.make(a, () => (o ? this.factory.createPlayer(o.appearance, o.classId) : this.factory.createMonster(d.view)), o ? 1 : d.scale); if (d.weapon) { const w = d.weapon; void Promise.resolve().then(() => a!.arm(w[0], w[1], true)); }
+        this.make(a, () => (o ? this.factory.createPlayer(o.appearance, o.classId) : d.look ? this.factory.createNpc(d.look) : this.factory.createMonster(d.view)), o ? 1 : d.scale); if (d.weapon) { const w = d.weapon; void Promise.resolve().then(() => a!.arm(w[0], w[1], true)); }
       }
       if (a.lastTick !== s.tick) { a.lastTick = s.tick; a.push(s.time, m.x, m.y, m.z, m.yaw); }
       this.monster(a, m, t, dt, now, cam, s);
@@ -125,7 +138,7 @@ export class Actors {
   private villagers(s: SimState, f: { x: number; z: number; inside: boolean }): void {
     const p = s.players[this.self]; if (!p) return;
     for (const n of NPC_LIST) {
-      const at = resolveSpot(this.ph, n.spot), near = Math.hypot(at.x - f.x, at.z - f.z) < (this.npcs.has(n.id) ? 130 : 105) && !!n.spot.interior === f.inside && npcVisible(n, p, s.hours);
+      const at = resolveSpot(this.ph, n.spot), near = Math.hypot(at.x - f.x, at.z - f.z) < (this.npcs.has(n.id) ? 95 : 75) && !!n.spot.interior === f.inside && npcVisible(n, p, s.hours);
       let a = this.npcs.get(n.id);
       if (near && !a && this.pending < 2 && !this.npcFail.has(n.id)) { a = new Actor(n.id, 'npc', n.id); a.push(0, at.x, at.y, at.z, at.yaw); this.npcs.set(n.id, a); this.make(a, () => this.factory.createNpc(n.look).then((v) => { if (n.anim) void v.play(n.anim, { loop: true }); return v; }, (e) => { this.npcFail.add(n.id); throw e; }), 1); }
       if (!near && a) { this.drop(a); this.npcs.delete(n.id); }

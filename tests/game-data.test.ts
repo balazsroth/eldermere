@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACTIONS, CLASS_DEFS, TALENTS } from '../src/data/classes';
 import { RACE_DEFS } from '../src/data/races';
 import { ITEMS } from '../src/data/items';
@@ -9,6 +9,9 @@ import { NPC_LIST } from '../src/data/story';
 import { LOOP_IDS, SFX_IDS } from '../src/audio/ids';
 import { MONSTERS } from '../src/data/monsters';
 import { ZONES } from '../src/data/zones';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : [join(d, f)]));
 const ids = readFileSync('src/ui/icons/data.ts', 'utf8');

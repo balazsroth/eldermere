@@ -5,10 +5,10 @@ import { NB, Pose, UPPER, sample } from './pose';
 import { clamp, damp, smooth } from './quat';
 
 /** What a character carries decides its stance. */
-export type Stance = 'none' | 'staff' | 'sword' | 'shield' | 'dual' | 'bow' | 'mace' | 'zombie' | 'large';
+export type Stance = 'none' | 'staff' | 'sword' | 'shield' | 'dual' | 'bow' | 'mace' | 'zombie' | 'large' | 'float';
 export interface Segment { clip: string; from?: number; to?: number; speed?: number; hold?: boolean }
-interface Def { seg: Segment[]; loop?: boolean; /** legs may keep walking while it plays */ free?: boolean; fade?: number; stay?: boolean }
-const D = (clip: string, from = 0, to = 1, o: Partial<Def> & { speed?: number } = {}): Def => ({ seg: [{ clip, from, to, speed: o.speed }], ...o });
+export interface Def { seg: Segment[]; loop?: boolean; /** legs may keep walking while it plays */ free?: boolean; fade?: number; stay?: boolean }
+export const D = (clip: string, from = 0, to = 1, o: Partial<Def> & { speed?: number } = {}): Def => ({ seg: [{ clip, from, to, speed: o.speed }], ...o });
 
 /** AnimName -> clips. Values are fractions of the clip. */
 export const ACTIONS: Record<AnimName, Def> = {
@@ -20,13 +20,13 @@ export const ACTIONS: Record<AnimName, Def> = {
   heavy: D('overhead', 0.02, 0.95, { speed: 1.2 }), stab1: D('stab', 0.05, 0.85, { free: true, speed: 1.5 }), stab2: D('dualCross', 0.05, 0.85, { free: true, speed: 1.4 }), stab3: D('dualCombo', 0.05, 0.92, { free: true, speed: 1.35 }), dualSpin: D('dualCombo', 0.05, 0.95, { speed: 1.6 }),
   blockIdle: D('defend', 0, 0.55, { stay: true, free: true, speed: 1.8 }), blockHit: D('shieldBreak', 0, 0.7, { free: true, speed: 1.5 }), shieldBash: D('shieldOne', 0, 1, { free: true, speed: 1.2 }),
   bowDraw: D('bowPull', 0, 1, { stay: true, free: true, speed: 1.6 }), bowAim: D('bowAim', 0, 1, { loop: true, free: true }), bowRelease: D('bowRelease', 0, 1, { free: true, speed: 1.3 }),
-  cast1: D('castShoot', 0, 1, { free: true, speed: 1.1 }), cast2: { seg: [{ clip: 'staffCombo', from: 0.02, to: 0.36, speed: 1.4 }], free: true }, castHeavy: D('groundPound', 0.05, 0.85, { speed: 1.5 }), castUp: D('powerBurst', 0.1, 0.55, { free: true, speed: 1.4 }), channel: D('channel', 0, 1, { loop: true, free: true }),
+  cast1: D('castShoot', 0, 1, { free: true, speed: 1.1 }), cast2: { seg: [{ clip: 'staffCombo', from: 0.02, to: 0.36, speed: 1.4 }], free: true }, castHeavy: D('swing2h', 0.02, 0.92, { speed: 1.15 }), castUp: D('powerBurst', 0.1, 0.55, { free: true, speed: 1.4 }), channel: D('channel', 0, 1, { loop: true, free: true }),
   hit: D('hitChest', 0, 1, { free: true }), stagger: D('hitHead', 0, 1, { speed: 0.8 }), knockdown: D('knockback', 0, 1, { stay: true }), getUp: D('getUp', 0, 1, { speed: 1.1 }), death: D('deathC', 0, 1, { stay: true }),
   interact: D('interact', 0.1, 0.8, { speed: 1.4, free: true }), pickup: D('pickup', 0.05, 0.85, { speed: 1.5 }), talk: D('talk', 0, 1, { loop: true, free: true }), sit: D('sit', 0, 1, { loop: true }), cheer: D('cheer', 0, 1, { free: true }), drink: D('drink', 0, 1, { free: true }),
-  howl: D('yell', 0.1, 0.8, { speed: 1.3 }), roar: D('yell', 0.1, 0.75, { speed: 1.4 }),
+  howl: D('powerBurst', 0.07, 0.42), roar: D('powerBurst', 0.07, 0.40),
 };
 
-const STANCE_IDLE: Record<Stance, [string, string]> = { none: ['idle', 'idleDual'], staff: ['idle', 'idleStaff'], sword: ['idle', 'idleSword'], shield: ['idle', 'idleShield'], dual: ['idle', 'idleDual'], bow: ['idle', 'idleSword'], mace: ['idle', 'idleSword'], zombie: ['zombieIdle', 'zombieIdle'], large: ['idle', 'idleSword'] };
+const STANCE_IDLE: Record<Stance, [string, string]> = { none: ['idle', 'idleDual'], staff: ['idle', 'idleStaff'], sword: ['idle', 'idleSword'], shield: ['idle', 'idleShield'], dual: ['idle', 'idleDual'], bow: ['idle', 'idleSword'], mace: ['idle', 'idleSword'], zombie: ['idleHurt', 'idleHurt'], large: ['idle', 'idle'], float: ['levitate', 'levitate'] };
 
 interface Playing { name: AnimName; def: Def; time: number; total: number; rate: number; loop: boolean; upper: boolean; weight: number; fadeIn: number; fadeOut: number; ending: boolean; done: () => void; pose: Pose; segs: { clip: string; a: number; b: number; len: number }[]; hold: boolean }
 
@@ -43,7 +43,7 @@ export class Animator {
   private time = Math.random() * 10; phase = Math.random(); speed = 0; private air = 0; private swim = 0; private crouch = 0; private combat = 0; private back = 0; private yaw = 0;
   private stack: Playing[] = [];
 
-  constructor(private readonly anims: Anims, readonly leg: number, readonly defs: Partial<Record<AnimName, Def>> = {}) { const c = anims.clip('idle'); sample(anims, c, this.time, this.pose); }
+  constructor(private readonly anims: Anims, readonly leg: number, public defs: Partial<Record<AnimName, Def>> = {}) { const c = anims.clip('idle'); sample(anims, c, this.time, this.pose); }
 
   play(name: AnimName, o: PlayOpts = {}): Promise<void> {
     const def = this.defs[name] ?? ACTIONS[name]; if (!def) return Promise.resolve(); const segs = def.seg.filter((s) => this.anims.has(s.clip)).map((s) => { const c = this.anims.clip(s.clip), a = (s.from ?? 0) * c.dur, b = (s.to ?? 1) * c.dur; return { clip: s.clip, a, b, len: (b - a) / (s.speed ?? 1) }; }); if (!segs.length) return Promise.resolve();
@@ -68,12 +68,12 @@ export class Animator {
     const l = this.loco, a = this.anims; this.time += dt;
     // ---- locomotion
     const v = Math.hypot(l.forward, l.right), target = l.grounded || l.swimming ? v : v * 0.6; this.speed += (target - this.speed) * damp(12, dt);
-    const s = this.speed / this.leg; this.moving = smooth(0.12, 0.7, s);
+    const s = this.speed / this.leg; this.moving = this.stance === 'float' ? 0 : smooth(0.12, 0.7, s);
     let dir = v > 0.15 ? Math.atan2(l.right, l.forward) : this.yaw; const wantBack = Math.abs(dir) > 1.9 ? 1 : Math.abs(dir) < 1.6 ? 0 : this.back > 0.5 ? 1 : 0; this.back += (wantBack - this.back) * damp(14, dt);
     if (wantBack) dir = dir > 0 ? dir - Math.PI : dir + Math.PI; if (v > 0.15) this.yaw += clamp(dir - this.yaw, -Math.PI, Math.PI) * damp(11, dt); this.legYaw = this.yaw * this.moving * (l.swimming ? 0.4 : 1);
     this.air += ((l.grounded || l.swimming ? 0 : 1) - this.air) * damp(l.grounded ? 16 : 9, dt); this.swim += ((l.swimming ? 1 : 0) - this.swim) * damp(5, dt); this.crouch += ((l.crouching ? 1 : 0) - this.crouch) * damp(9, dt); this.combat += ((l.combat ? 1 : 0) - this.combat) * damp(6, dt);
     const [i0, i1] = STANCE_IDLE[this.stance], P = this.pose, idle = this.idleClip ?? i0;
-    sample(a, a.clip(idle), this.time, P); if (this.combat > 0.01 && i1 !== idle) P.blend(sample(a, a.clip(i1), this.time, tmp), this.combat);
+    sample(a, a.clip(idle), this.time, P); if (this.stance === 'zombie') { const c = a.clip('zombieWalkB'); P.blend(sample(a, c, c.dur * (0.16 + 0.07 * Math.sin(this.time * 0.9)), tmp), 0.85, UPPER); } if (this.combat > 0.01 && i1 !== idle) P.blend(sample(a, a.clip(i1), this.time, tmp), this.combat);
     if (this.moving > 0.001) {
       // gait ladder by speed in leg lengths per second
       const zombie = this.stance === 'zombie', walk = zombie ? 'zombieWalkB' : this.stance === 'large' ? 'walkLarge' : this.female ? 'walkF' : 'walk', run = zombie ? 'zombieRun' : 'run';

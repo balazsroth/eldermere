@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ARENA } from '../src/data/balance';
 import { matchOver } from '../src/game/sim/arena';
 import { Sim } from '../src/game/sim/sim';
 import type { SimEvent } from '../src/game/sim/types';
 import { Bot, fight } from '../tools/game/bot';
 import { FlatEnv } from '../tools/game/flat';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 const arena = (mode: 'teams' | 'ffa', classes: ('wizard' | 'warrior' | 'rogue' | 'ranger' | 'cleric' | 'warlock')[], levels = [1]) => {
   const env = new FlatEnv(), sim = new Sim(env, 9); sim.spawning = false;

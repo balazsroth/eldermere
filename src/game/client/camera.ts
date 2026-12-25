@@ -33,9 +33,9 @@ export class CameraRig {
 
   update(dt: number, s: CamState): void {
     this.t += dt; this.idle += dt;
-    // ---- lock-on turns the view softly and leaves room for the hand
+    // ---- lock-on turns the view softly so that the foe stands in the middle and the own body beside it, never in front of it
     if (s.lock && !s.talk) {
-      const dx = s.lock.x - s.x, dz = s.lock.z - s.z, d = Math.hypot(dx, dz), want = yawOf(dx, dz) + this.side * -0.09, k = 1 - Math.exp(-(d < 2 ? 2.5 : 7) * dt);
+      const dx = s.lock.x - s.x, dz = s.lock.z - s.z, d = Math.hypot(dx, dz), want = yawOf(dx, dz) + Math.atan2(this.off, d + this.dist), k = 1 - Math.exp(-(d < 2 ? 2.5 : 7) * dt);
       this.yaw = lerpAngle(this.yaw, want, k);
       const eye = s.y + s.height * 0.9, mid = s.lock.y + Math.min(s.lock.height * 0.55, 2.4), p = clamp(0.2 - Math.atan2(mid - eye, Math.max(d, 2)) * 0.75 + (s.boss ? -0.02 : 0), -0.6, 0.7);
       this.pitch = lerp(this.pitch, p, 1 - Math.exp(-3.5 * dt));
@@ -45,7 +45,7 @@ export class CameraRig {
     }
     // ---- framing
     const aim = s.aiming ? 1 : s.charge * 0.35, base = s.dead ? 5.2 : s.boss ? 4.9 : s.combat ? 3.9 : 3.35, dist = lerp(base + (s.sprinting ? 0.35 : 0), 1.75, aim) * lerp(0.82, 1, clamp(s.height / 1.8, 0, 1.2));
-    const off = lerp(s.swimming ? 0.2 : 0.52, 0.62, aim) * this.side, lift = s.height * (s.swimming ? 1.02 : 0.88) + lerp(0.05, 0, aim);
+    const off = lerp(s.swimming ? 0.2 : s.lock || s.combat ? 0.86 : 0.55, 0.66, s.combat && !s.aiming ? 0 : aim) * this.side, lift = s.height * (s.swimming ? 1.02 : 0.88) + lerp(0.05, 0, aim);
     this.off = damp(this.off, s.dead ? 0 : off, 8, dt); this.up = damp(this.up || lift, lift, 8, dt);
     if (this.fresh || Math.hypot(s.x - this.px, s.z - this.pz) > 8) { this.px = s.x; this.py = s.y; this.pz = s.z; this.dist = dist; this.fresh = false; this.wall = dist; }
     this.px = damp(this.px, s.x, 24, dt); this.pz = damp(this.pz, s.z, 24, dt); this.py = damp(this.py, s.y, s.swimming ? 5 : 13, dt);

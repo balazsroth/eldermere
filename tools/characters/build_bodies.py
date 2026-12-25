@@ -118,7 +118,7 @@ def main(which=None):
                     for r, nme in ((1, 'hands'), (2, 'fore'), (3, 'shins'), (4, 'under')): wr.add(nme, finish(compact(m, treg == r), J))
                     info = skel.rig(v); info['height'] = round(float(v[:13380, 1].max()), 4); info['eyes'] = []; info['faceY'] = round(float(mh.joint(v, 'joint-l-eye')[1]), 4)
                 e, em = eye_mesh(v); wr.add(f'eyes{f}', finish(e, J)); info['eyes'].append(em); wr.add(f'fringe{f}', finish(fringe_mesh(sex, f, v, vm, W), J))
-            wr.save(f'{RAW}/body_{key}.glb'); rigs[key] = info; print(key, os.path.getsize(f'{RAW}/body_{key}.glb') // 1024, 'KB', info['height'], flush=True)
+            wr.save(f'{RAW}/body_{key}.glb'); rigs[key] = info; print(key, os.path.getsize(f'{RAW}/body_{key}.glb') // 1024, 'KB', info['height'], flush=True); import subprocess; r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.mjs'), f'{RAW}/body_{key}.glb', f'{OUT}/body/body_{key}.glb'], capture_output=True, text=True); print(r.stdout.strip()[:200] or r.stderr[-400:], flush=True); json.dump(rigs, open(fn, 'w'), separators=(',', ':'))
     json.dump(rigs, open(fn, 'w'), separators=(',', ':'))
 
 

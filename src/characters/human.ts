@@ -1,24 +1,24 @@
 /** Humanoid character view: body, outfit, hair, weapons, animation, cloth and state effects. */
 import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Object3D, Quaternion, Vector3, type Material, type MeshStandardMaterial, type SkinnedMesh } from 'three';
 import type { AnimName, Appearance, CharacterView, ClassId, LocomotionState, PlayOpts, SocketName, WeaponModelId } from '../core/contracts';
-import { Animator, type Stance } from './anim';
+import { Animator, type Def, type Stance } from './anim';
 import { type Capsule, ClothSet } from './cloth';
-import { type Anims, type Manifest, type OutfitInfo, type Rig, cached, loadGeometries, loadTexture, mergeGeometries } from './data';
-import { type FxUniforms, depthFor, eyeMaterial, hairMaterial, makeFx, outfitMaterial, gloveMaterial, skinMaterial } from './materials';
+import { type Anims, type Manifest, type OutfitInfo, type Rig, Lease, mergeGeometries } from './data';
+import { type FxUniforms, depthFor, eyeMaterial, hairMaterial, makeFx, glowMaterial, outfitMaterial, rockMaterial, gloveMaterial, skinMaterial } from './materials';
 import { BI, NB, NT, solve, solveFrom } from './pose';
 import { type Arr, clamp, compose, damp, qAxis, qBetween, qBlend, qMul, qMulInvA, qNorm, qRot, smooth } from './quat';
 import { DirectSkeleton, skinned } from './skeleton';
 import { REST, Weapon } from './weapons';
 
-export interface HumanSpec { race: string; body: 'm' | 'f'; face: number; skin: number; hair: number; hairColor: number; beard: number; eyes: number; dye: number; outfit: string; scale?: number; stance?: Stance; idle?: string; eyeGlow?: number; age?: number }
+export interface HumanSpec { race: string; body: 'm' | 'f'; face: number; skin: number; hair: number; hairColor: number; beard: number; eyes: number; dye: number; outfit: string; scale?: number; stance?: Stance; idle?: string; eyeGlow?: number; age?: number; /** drowned flesh */ rot?: number; /** fills the screen: gets the full textures */ near?: boolean; /** size of the head */ head?: number; /** always see-through, 0..1 */ ghost?: number; /** hovers this high above the ground */ float?: number; /** arms held away from a wide body, radians */ wide?: number; /** other clips for some actions */ moves?: Partial<Record<AnimName, Def>> }
 
 const t4 = new Float32Array(16), t3 = new Float32Array(6), vA = new Vector3(), vB = new Vector3(), qA = new Quaternion(), mA = new Matrix4();
 const qB = new Quaternion(), qC = new Quaternion(), mB = new Matrix4(), vX = new Vector3(), vY = new Vector3(), vZ = new Vector3(), vU = new Vector3(), vF = new Vector3(), vD = new Vector3();
 type V3 = [number, number, number]; type CastKey = [number, V3, V3, V3];
 const PUSH: CastKey[] = [[0, [-0.35, -0.80, -0.25], [-0.10, 0.45, 0.85], [-0.05, 1, -0.25]], [0.34, [-0.35, -0.80, -0.25], [-0.10, 0.45, 0.85], [-0.05, 1, -0.25]], [0.52, [-0.08, -0.42, 0.90], [0.10, 0.12, 0.98], [0.05, 0.72, 0.70]], [1, [-0.12, -0.50, 0.85], [0.08, 0.10, 0.98], [0.04, 0.80, 0.60]]];
 const SWEEP: CastKey[] = [[0, [-0.60, -0.70, 0.10], [-0.75, 0.30, 0.60], [-0.45, 1, 0.05]], [0.34, [-0.65, -0.60, 0.05], [-0.80, 0.35, 0.50], [-0.55, 1, 0.05]], [0.55, [-0.05, -0.45, 0.88], [0.35, 0.15, 0.92], [0.30, 0.80, 0.60]], [1, [-0.10, -0.50, 0.85], [0.25, 0.10, 0.96], [0.20, 0.85, 0.50]]];
-const SLAM: CastKey[] = [[0, [-0.45, 0.10, 0.75], [-0.05, 0.95, 0.35], [-0.10, 1, -0.10]], [0.42, [-0.42, 0.42, 0.72], [0, 1, 0.25], [-0.08, 1, -0.18]], [0.56, [-0.18, -0.72, 0.62], [0.02, -0.30, 0.95], [0, 1, 0.12]], [1, [-0.20, -0.76, 0.58], [0.02, -0.26, 0.96], [0, 1, 0.10]]];
-const RAISE: CastKey[] = [[0, [-0.40, -0.10, 0.75], [-0.05, 0.85, 0.45], [-0.05, 1, 0.05]], [0.35, [-0.40, 0.52, 0.62], [-0.02, 1, 0.20], [-0.05, 1, 0.08]], [1, [-0.40, 0.50, 0.62], [-0.02, 1, 0.20], [-0.05, 1, 0.08]]];
+const SLAM: CastKey[] = [[0, [-0.42, 0.05, 0.78], [-0.05, 0.62, 0.78], [-0.08, 1, -0.05]], [0.42, [-0.36, 0.42, 0.80], [-0.02, 0.58, 0.82], [-0.05, 1, -0.08]], [0.56, [-0.18, -0.72, 0.62], [0.02, -0.30, 0.95], [0, 1, 0.12]], [1, [-0.20, -0.76, 0.58], [0.02, -0.26, 0.96], [0, 1, 0.10]]];
+const RAISE: CastKey[] = [[0, [-0.40, -0.10, 0.75], [-0.05, 0.85, 0.45], [-0.05, 1, 0.05]], [0.35, [-0.36, 0.45, 0.80], [-0.02, 0.56, 0.83], [-0.03, 1, 0.02]], [1, [-0.36, 0.43, 0.80], [-0.02, 0.54, 0.83], [-0.03, 1, 0.02]]];
 const HOLD: CastKey[] = [[0, [-0.16, -0.50, 0.80], [0.05, 0.16, 0.97], [0.03, 0.78, 0.62]], [1, [-0.16, -0.50, 0.80], [0.05, 0.16, 0.97], [0.03, 0.78, 0.62]]];
 const CASTS: Partial<Record<AnimName, CastKey[]>> = { cast1: PUSH, cast2: SWEEP, castHeavy: SLAM, castUp: RAISE, channel: HOLD };
 const CURL = [[0.58, 1.28, 0.70], [1.12, 1.19, 0.92], [1.22, 0.95, 0.95], [1.12, 0.85, 0.6]], THUMB = [[-0.750, -0.660, 0.043, 0.867], [0.5064, 0.002, 0.8623, 0.85], [0.5064, 0.002, 0.8623, 0.12]];
@@ -71,51 +71,56 @@ export class Human implements CharacterView {
   private look: Vector3 | null = null; private lookYaw = 0; private lookPitch = 0; private lookW = 0; private blinkT = 2 + Math.random() * 3; private talkT = 0; private time = Math.random() * 20;
   private carryW = 0; private relaxW = 0; private castW = 0; private castK: CastKey[] | null = null; private skipped = 0; private frame = Math.floor(Math.random() * 8); private grip = new Float32Array(2); private ankleRest = 0; private ballRest = 0; private morphs: SkinnedMesh[] = []; private spec!: HumanSpec; private disposed = false; private scale = 1;
   protected readonly gripQ = { R: new Quaternion(), L: new Quaternion(), Rp: new Vector3(), Lp: new Vector3() };
-  private own: Material[] = [];
+  private own: Material[] = []; private lease: Lease | null = null;
 
   constructor(protected readonly m: Manifest, protected readonly rigs: Record<string, Rig>, protected readonly anims: Anims) {
     for (const n of ['handR', 'handL', 'back', 'hip', 'head', 'chest'] as const) { const o = new Object3D(); o.name = n; o.matrixAutoUpdate = false; this.sockets[n] = o; this.root.add(o); }
   }
 
-  async build(wanted: HumanSpec): Promise<this> {
+  async build(wanted: HumanSpec): Promise<this> { const use = new Lease(!!wanted.near); try { return await this.make(wanted, use); } catch (e) { use.release(); throw e; } }
+  private async make(wanted: HumanSpec, use: Lease): Promise<this> {
     const { m } = this, spec = finished(m, this.rigs, wanted), key = `${spec.race}_${spec.body}`, rig = this.rigs[key], outfit = m.outfits[spec.outfit], n = NB;
-    const sets = m.skinSet[key], set = sets[Math.min(spec.age ?? (spec.face === 1 ? sets.length - 1 : 0), sets.length - 1)], sex = spec.body, tx = (p: string, s = false) => loadTexture(p, s);
-    const hooded = outfit?.headgear === 'hood', hairId = hooded && spec.hair % m.hair[sex].length ? (sex === 'm' ? 'crop' : 'bob') : m.hair[sex][spec.hair % m.hair[sex].length], beardId = sex === 'm' ? m.beards.m[spec.beard % m.beards.m.length] : 'none', hasHair = hairId !== 'none', hasBeard = beardId !== 'none' && beardId !== 'stubble';
+    const sets = m.skinSet[key], set = sets[Math.min(spec.age ?? (spec.face === 1 ? sets.length - 1 : 0), sets.length - 1)], sex = spec.body, tx = (p: string, s = false) => use.tex(p, s);
+    const hooded = outfit?.headgear === 'hood', bare = !!(outfit?.nobody || outfit?.nohead), hairId = bare ? 'none' : hooded && spec.hair % m.hair[sex].length ? (sex === 'm' ? 'crop' : 'bob') : m.hair[sex][spec.hair % m.hair[sex].length], beardId = bare ? 'none' : sex === 'm' ? m.beards.m[spec.beard % m.beards.m.length] : 'none', hasHair = hairId !== 'none', hasBeard = beardId !== 'none' && beardId !== 'stubble';
+    const chin = m.bearded && !m.bearded.includes(key) ? 'human_m' : key;
     const [body, og, oTex, sTex, mask, eyeT, fringeT, hairG, beardG, hairT, weave] = await Promise.all([
-      loadGeometries(`body/body_${key}.glb`), outfit ? loadGeometries(`outfit/${outfit.id}_${key}.glb`) : null, outfit ? Promise.all([tx(`outfit/${outfit.tex}_albedo.webp`, true), tx(`outfit/${outfit.tex}_normal.webp`), tx(`outfit/${outfit.tex}_arm.webp`), tx(`outfit/${outfit.tex}_mask.webp`)]) : null,
+      use.geo(`body/body_${key}.glb`), outfit ? use.geo(`outfit/${outfit.id}_${key}.glb`) : null, outfit && !outfit.rock ? Promise.all([tx(`outfit/${outfit.tex}_albedo.webp`, true), tx(`outfit/${outfit.tex}_normal.webp`), tx(`outfit/${outfit.tex}_arm.webp`), tx(`outfit/${outfit.tex}_mask.webp`)]) : null,
       Promise.all([tx(`skin/${set}_albedo.webp`, true), tx(`skin/${set}_normal.webp`), tx(`skin/${set}_arm.webp`)]), tx(`skin/${sex}_mask.webp`), tx('skin/eye.webp', true), tx('skin/fringe.webp'),
-      hasHair ? loadGeometries(`hair/${hairId}.glb`) : null, hasBeard ? loadGeometries(`hair/beard_${beardId}_${key}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null, outfit ? tx('outfit/weave.webp') : null]);
-    if (this.disposed) return this;
+      hasHair ? use.geo(`hair/${hairId}.glb`) : null, hasBeard ? use.geo(`hair/beard_${beardId}_${chin}.glb`) : null, hasHair || hasBeard ? tx('hair/strands.webp') : null, outfit && !outfit.rock ? tx('outfit/weave.webp') : null]);
+    const rockT = outfit?.rock ? await Promise.all([use.tex('outfit/rock_albedo.webp', true, true), use.tex('outfit/rock_normal.webp', false, true), use.tex('outfit/rock_arm.webp', false, true)]) : null;
+    if (this.disposed) { use.release(); return this; }
     // ---- rig
-    this.clearMeshes(); this.spec = spec; this.rig = rig; this.scale = spec.scale ?? 1; this.height = rig.height * this.scale; this.root.scale.setScalar(this.scale);
+    this.clearMeshes(); this.lease?.release(); this.lease = use; this.spec = spec; this.rig = rig; this.scale = spec.scale ?? 1; this.height = rig.height * this.scale; this.root.scale.setScalar(this.scale);
     const flat = (a: number[][]) => new Float32Array(a.flat()); this.off = flat(rig.offsets); this.align = flat(rig.align); this.bind = flat(rig.joints); this.parents = this.anims.index.parents;
     const chains = outfit?.chains[key] ?? []; let first = 0; this.cloths = chains.map((c) => { const s = new ClothSet(c, Math.max(0, this.anims.index.bones.indexOf(c.parent)), first); first += s.bones; return s; });
     this.skel = new DirectSkeleton(n + NT + first); const h = rig.height;
     this.caps = [{ a: BI.thighL, b: BI.calfL, r: h * 0.052 }, { a: BI.thighR, b: BI.calfR, r: h * 0.052 }, { a: BI.calfL, b: BI.footL, r: h * 0.036 }, { a: BI.calfR, b: BI.footR, r: h * 0.036 }];
-    const old = this.anim, keep = old && old.leg === rig.leg ? old : null; this.anim = keep ?? new Animator(this.anims, rig.leg); this.anim.female = spec.body === 'f'; this.anim.idleClip = spec.idle ?? null; if (spec.stance) this.anim.stance = spec.stance;
+    const old = this.anim, keep = old && old.leg === rig.leg ? old : null; this.anim = keep ?? new Animator(this.anims, rig.leg); this.anim.defs = spec.moves ?? {}; this.anim.female = spec.body === 'f'; this.anim.idleClip = spec.idle ?? null; if (spec.stance) this.anim.stance = spec.stance;
     this.restPose();
     // ---- materials
     const sk = m.skins[spec.race], tone = sk[spec.skin % sk.length], hc = hex(m.hairColors[spec.hairColor % m.hairColors.length].color), bald = !hasHair, dye = (outfit?.dyes[spec.dye % outfit.dyes.length] ?? ['#777777', '#555555']) as [string, string];
-    const skin = skinMaterial({ albedo: sTex[0], normal: sTex[1], arm: sTex[2], mask }, { tone: new Vector3().fromArray(tone.tone), gamma: tone.gamma, hair: hc, scalp: bald ? 0.25 : 1, stubble: beardId === 'stubble' ? 0.85 : hasBeard ? 0.7 : spec.body === 'm' && spec.race !== 'elf' && spec.race !== 'orc' ? 0.18 : 0 }, this.fx);
+    const skin = skinMaterial({ albedo: sTex[0], normal: sTex[1], arm: sTex[2], mask }, { tone: new Vector3().fromArray(tone.tone), gamma: tone.gamma, hair: hc, scalp: bald ? 0.25 : 1, rot: spec.rot, stubble: beardId === 'stubble' ? 0.85 : hasBeard ? 0.7 : spec.body === 'm' && spec.race !== 'elf' && spec.race !== 'orc' ? 0.18 : 0 }, this.fx);
     skin.normalScale.multiplyScalar(/old/.test(set) ? 0.45 : /mid/.test(set) ? 0.65 : 0.8); const eye = eyeMaterial(eyeT, hex(m.eyes[spec.eyes % m.eyes.length].color), this.fx, spec.eyeGlow ?? 0), mats: Material[] = [skin, eye];
-    const oMat = outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3], detail: weave ?? undefined }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(1.6), this.fx, outfit.texel) : null; if (oMat) mats.push(oMat);
+    const oMat = outfit && rockT ? rockMaterial({ albedo: rockT[0], normal: rockT[1], arm: rockT[2] }, hex(dye[0]), hex(dye[1]), this.fx) : outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3], detail: weave ?? undefined }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(1.6), this.fx, outfit.texel) : null; if (oMat) mats.push(oMat);
+    const glow = outfit?.rock ? glowMaterial(hex(outfit.emissive ?? '#5fd0ff').multiplyScalar(5), this.fx) : null; if (glow) mats.push(glow); if (outfit?.hem) this.fx.uChrHem.value.set(outfit.hem[0], outfit.hem[1]); else this.fx.uChrHem.value.set(-9, -8);
     const gMat = outfit?.gloves ? gloveMaterial(sTex[1], hex(outfit.gloves[0]), outfit.gloves[1], this.fx) : null; if (gMat) mats.push(gMat);
-    const c = outfit?.crush?.[key]; if (c) { this.fx.uChrCrushC.value.set(c[0], c[1], c[2], c[3]); this.fx.uChrCrushR.value.set(c[4], c[5], c[6], outfit!.headgear === 'hood' ? 2 : 1); } else this.fx.uChrCrushR.value.w = 0;
+    const c = outfit?.crush?.[key]; if (c) { this.fx.uChrCrushC.value.set(c[0], c[1], c[2], c[3]); const hd = outfit!.headgear === 'hood' ? 0.94 : 1; this.fx.uChrCrushR.value.set(c[4] * hd, c[5] * hd, c[6] * hd, hd < 1 ? 2 : 1); } else this.fx.uChrCrushR.value.w = 0;
     // ---- meshes
     const plain = depthFor(this.fx, null, 0); mats.push(plain);
     const add = (l: number, g: BufferGeometry | undefined, mat: Material, order = 0, depth: Material | null = plain) => { if (!g) return null; const me = skinned(g, mat, this.skel, h); me.renderOrder = order; if (depth) me.customDepthMaterial = depth; else me.castShadow = false; if (g.userData.morphs) { me.updateMorphTargets(); if (l === 0) this.morphs.push(me); } this.lods[l].push(me); this.root.add(me); return me; };
     const shown = outfit?.show ?? ['hands', 'fore', 'shins', 'under'], face = spec.face % 4;
     for (let l = 0; l < 3; l++) {
-      const gl = outfit?.gloves, show = shown.filter((x) => !gl || x !== 'hands'), k = `${key}:${face}:${show.join()}:${l}`; const merged = mergedCache.get(k) ?? mergeGeometries([body.get(`head${face}_LOD${l}`)!, ...show.map((s) => body.get(`${s}_LOD${l}`)!)].filter(Boolean)); mergedCache.set(k, merged);
-      add(l, merged, skin); if (gMat) add(l, body.get(`hands_LOD${l}`), gMat); if (l < 2) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (oMat && og) add(l, layered(og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`)), oMat);
+      const gl = outfit?.gloves, show = shown.filter((x) => !gl || x !== 'hands'), k = `${key}:${bare ? '-' : face}:${show.join()}:${l}`, parts = [bare ? null : body.get(`head${face}_LOD${l}`)!, ...show.map((s) => body.get(`${s}_LOD${l}`)!)].filter((x): x is BufferGeometry => !!x), merged = parts.length ? await use.get(`body:${k}`, () => mergeGeometries(parts), (g) => g.dispose()) : null; if (merged) add(l, merged, skin);
+      if (gMat) add(l, body.get(`hands_LOD${l}`), gMat); if (l < 2 && !bare) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (glow && l < 2 && og) add(l, og.get('glow_LOD0'), glow, 0, null); if (oMat && og) add(l, layered(og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`)), oMat);
     }
     const strands = (tex: import('three').Texture, col: Color, g: [number, BufferGeometry | undefined][], soft: boolean, tip = 0.1, nape?: number) => {
       const m0 = hairMaterial(tex, col, this.fx, 0, { tip, nape }), m1 = soft ? hairMaterial(tex, col, this.fx, 1, { tip, nape }) : null, d = depthFor(this.fx, tex, 0.5); mats.push(m0, d); if (m1) mats.push(m1);
       for (const [l, geo] of g) { add(l, geo, m0, 1, d); if (m1 && l === 0) add(l, geo, m1, 2, null); }
     };
-    strands(fringeT, hc.clone().multiplyScalar(0.55), [[0, body.get(`fringe${face}_LOD0`)]], true, 0);
-    const wk = `${key}`; if (hairG && hairT) { const w = await cached(`hair:${hairId}:${wk}`, async () => [0, 1, 2].map((l) => { const g = hairG.get(`hair_LOD${l}`); return g && warpHair(g, rig.hair); })); strands(hairT, hc, w.map((g, l) => [l, g] as [number, BufferGeometry | undefined]), true, undefined, /crop|parted|swept|topknot/.test(hairId) ? rig.eyes[0][0][1] - 0.075 * (h / 1.8) : undefined); }
-    if (beardG && hairT) strands(hairT, hc.clone().multiplyScalar(0.9), [0, 1, 2].map((l) => [l, beardG.get(`${key}_${face}_LOD${l}`)] as [number, BufferGeometry | undefined]), true);
+    if (!bare) strands(fringeT, hc.clone().multiplyScalar(0.55), [[0, body.get(`fringe${face}_LOD0`)]], true, 0);
+    const wk = `${key}`; if (hairG && hairT) { const w = await use.get(`hair:${hairId}:${wk}`, () => [0, 1, 2].map((l) => { const g = hairG.get(`hair_LOD${l}`); return g && warpHair(g, rig.hair); }), (l) => l.forEach((g) => g?.dispose())); strands(hairT, hc, w.map((g, l) => [l, g] as [number, BufferGeometry | undefined]), true, undefined, /crop|parted|swept|topknot/.test(hairId) ? rig.eyes[0][0][1] - 0.075 * (h / 1.8) : undefined); }
+    if (beardG && hairT) { const own = chin === key, w = await use.get(`beard:${beardId}:${key}:${face}`, () => [0, 1, 2].map((l) => { const g = beardG.get(`${chin}_${face}_LOD${l}`); return own ? g : g && warpHair(g, rig.hair); }), (l) => l.forEach((g) => g?.dispose())); strands(hairT, hc.clone().multiplyScalar(0.9), w.map((g, l) => [l, g] as [number, BufferGeometry | undefined]), true); }
+    if (spec.ghost) this.setEffect('stealth', 0);
     this.own = mats; this.setLodVisible(this.lod, true); for (const s of this.cloths) s.reset(); this.root.updateMatrixWorld(true); this.pose(0, true); return this;
   }
 
@@ -144,7 +149,7 @@ export class Human implements CharacterView {
   speak(seconds: number) { this.talkT = Math.max(this.talkT, seconds); }
 
   update(dt: number, dist: number): void {
-    this.time += dt; this.skipped += dt; this.frame++; this.setLodVisible(dist < 11 ? 0 : dist < 32 ? 1 : 2);
+    this.time += dt; this.fx.uChrTime.value = this.time; this.skipped += dt; this.frame++; this.setLodVisible(dist < 11 ? 0 : dist < 32 ? 1 : 2);
     const every = dist < 18 ? 1 : dist < 40 ? 2 : dist < 80 ? 4 : 8; if (this.frame % every) return;
     const d = Math.min(this.skipped, 0.25); this.skipped = 0; this.anim.update(d); this.root.updateWorldMatrix(true, false); this.pose(d, dist < 28); this.face(d, dist);
   }
@@ -163,13 +168,15 @@ export class Human implements CharacterView {
     const yaw = anim.legYaw * (1 - act); if (Math.abs(yaw) > 1e-3) { qAxis(t4, 0, 0, 1, 0, yaw); qMul(t4, 4, t4, 0, q, 0); q.set(t4.subarray(4, 8), 0); }
     solve(parents, off, q, W, P, 0, 0, 0);
     if (Math.abs(yaw) > 1e-3) for (const [b, f] of [[BI.spine1, 0.4], [BI.spine2, 0.35], [BI.spine3, 0.25]] as const) { qAxis(t4, 0, 0, 1, 0, -yaw * f); worldTurn(q, W, parents, b, 0); solveFrom(parents, off, q, W, P, b); }
+    if (this.spec.wide) for (const [b, s] of [[BI.upperL, 1], [BI.upperR, -1]] as const) { qAxis(t4, 0, 0, 0, 1, s * this.spec.wide); worldTurn(q, W, parents, b, 0); }
+    if (this.spec.float) { const lean = clamp(anim.speed * 0.075, 0, 0.42) * (anim.loco.forward < -0.2 ? -0.5 : 1); qAxis(t4, 0, 1, 0, 0, lean); qMul(t4, 4, t4, 0, q, 0); q.set(t4.subarray(4, 8), 0); }
     // breathing
     const br = Math.sin(this.time * 1.7) * (1 - anim.moving * 0.6); qAxis(t4, 0, 1, 0, 0, br * 0.012); worldTurn(q, W, parents, BI.spine2, 0); qAxis(t4, 0, 1, 0, 0, -br * 0.010); worldTurn(q, W, parents, BI.neck, 0);
     for (const [b, s] of [[BI.clavL, 1], [BI.clavR, -1]] as const) { qAxis(t4, 0, 0, 0, 1, s * (0.012 + br * 0.014)); worldTurn(q, W, parents, b, 0); }
     // pelvis height keeps the soles where the clip has them, whatever the leg proportions
-    const free = anim.loco.swimming ? 0 : 1; solve(parents, off, q, W, P, off[0] + src.p[0] * leg, off[1] + src.p[1] * leg, off[2] + src.p[2] * leg);
-    const low = Math.min(P[BI.footL * 3 + 1] - this.ankleRest, P[BI.footR * 3 + 1] - this.ankleRest, P[BI.ballL * 3 + 1] - this.ballRest, P[BI.ballR * 3 + 1] - this.ballRest); let lift = (src.p[3] * leg - low) * free + (rig.feet ?? 0);
-    const px = off[0] + src.p[0] * leg, py = off[1] + src.p[1] * leg + lift, pz = off[2] + src.p[2] * leg;
+    const fallen = this.spec.float && anim.current() === 'death' ? anim.actionWeight : 0, hover = (this.spec.float ?? 0) * (1 - fallen), free = anim.loco.swimming ? 0 : this.spec.float ? fallen : 1; solve(parents, off, q, W, P, off[0] + src.p[0] * leg, off[1] + src.p[1] * leg, off[2] + src.p[2] * leg);
+    const low = Math.min(P[BI.footL * 3 + 1] - this.ankleRest, P[BI.footR * 3 + 1] - this.ankleRest, P[BI.ballL * 3 + 1] - this.ballRest, P[BI.ballR * 3 + 1] - this.ballRest); let lift = (src.p[3] * leg - low) * free + (rig.feet ?? 0) + (hover ? hover + Math.sin(this.time * 1.3) * 0.035 : 0);
+    const px = off[0] + src.p[0] * leg, py = off[1] + (hover ? clamp(src.p[1] * 0.12, -0.08, 0.08) * (1 - fallen) + src.p[1] * fallen : src.p[1]) * leg + lift, pz = off[2] + src.p[2] * leg;
     this.weaponPose(dt); this.carry(dt); this.relax(dt); this.aimHead(dt);
     solve(parents, off, q, W, P, px, py, pz); 
     for (let b = 0; b < NB; b++) qMul(S, b * 4, W, b * 4, this.align, b * 4);
@@ -230,7 +237,7 @@ export class Human implements CharacterView {
     const { P } = this, want = this.drawn && !this.anim.loco.swimming ? (1 - this.anim.actionWeight) * (this.anim.loco.combat ? 0 : 1) : 0; this.relaxW += (want - this.relaxW) * damp(want > this.relaxW ? 6 : 18, dt || 1); const w = this.relaxW; if (w < 0.01) return;
     for (let h = 0; h < 2; h++) {
       const g = (h ? this.pair ?? this.offW : this.main)?.info.grip; if (g !== 'sword' && g !== 'mace' && g !== 'dagger' && g !== 'axe') continue; const s = h ? 1 : -1, a = (h ? BI.lowerL : BI.lowerR) * 3, b = (h ? BI.handL : BI.handR) * 3;
-      vF.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]).normalize(); vD.set(s * 0.16, g === 'dagger' ? -0.42 : -0.60, 0.80).normalize(); vA.copy(vF).addScaledVector(vD, -vF.dot(vD)).normalize(); const c = vA.dot(vF); if (c < 0.72) vA.lerp(vF, 1 - c / 0.72).normalize();
+      vF.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]).normalize(); vD.set(s * 0.16, g === 'dagger' ? -0.42 : this.main!.info.length > 1.2 ? -0.30 : -0.60, 0.80).normalize(); vA.copy(vF).addScaledVector(vD, -vF.dot(vD)).normalize(); const c = vA.dot(vF); if (c < 0.72) vA.lerp(vF, 1 - c / 0.72).normalize();
       qC.setFromRotationMatrix(frame(vB.set(s, 0, 0), vU.set(0, 0, 1))).invert(); qA.setFromRotationMatrix(frame(vA, vD)).multiply(qC); this.setWorld(b / 3, qA, w);
     }
   }
@@ -253,7 +260,7 @@ export class Human implements CharacterView {
 
   private write(dt: number, simulate: boolean) {
     const { S, P, bind, skel } = this, M = skel.boneMatrices as Float32Array;
-    for (let b = 0; b < NB; b++) compose(M, b * 16, P[b * 3], P[b * 3 + 1], P[b * 3 + 2], S, b * 4, bind[b * 3], bind[b * 3 + 1], bind[b * 3 + 2]);
+    for (let b = 0; b < NB; b++) compose(M, b * 16, P[b * 3], P[b * 3 + 1], P[b * 3 + 2], S, b * 4, bind[b * 3], bind[b * 3 + 1], bind[b * 3 + 2], b === BI.head ? this.spec.head ?? 1 : 1);
     for (let k = 0; k < NT; k++) { const j = [BI.lowerL, BI.lowerL, BI.upperL, BI.lowerR, BI.lowerR, BI.upperR][k]; compose(M, (NB + k) * 16, P[j * 3], P[j * 3 + 1], P[j * 3 + 2], S, (NB + k) * 4, bind[j * 3], bind[j * 3 + 1], bind[j * 3 + 2]); }
     if (this.cloths.length) { mA.copy(this.root.matrixWorld).invert(); for (const c of this.cloths) { c.update(dt, S, P, bind, this.root.matrixWorld, this.caps, 0.8 + 0.6 * Math.sin(this.time * 0.7), simulate, this.rig.height); c.write(M, S, mA); } }
     skel.dirty = true; this.placeSockets();
@@ -269,7 +276,7 @@ export class Human implements CharacterView {
   // -------------------------------------------------------------- equipment and effects
   setWeapon(main: WeaponModelId, off: WeaponModelId = 'none'): void {
     if (main === this.wanted[0] && off === this.wanted[1]) return; this.wanted = [main, off]; const key = ++this.wantKey;
-    void Promise.all([main !== 'none' ? Weapon.create(main, this.m, this.fx) : null, off !== 'none' ? Weapon.create(off, this.m, this.fx) : null, this.m.weapons[main]?.pair ? Weapon.create(main, this.m, this.fx) : null]).then(([a, b, c]) => {
+    void Promise.all([main !== 'none' ? Weapon.create(main, this.m, this.fx, !!this.spec?.near) : null, off !== 'none' ? Weapon.create(off, this.m, this.fx, !!this.spec?.near) : null, this.m.weapons[main]?.pair ? Weapon.create(main, this.m, this.fx, !!this.spec?.near) : null]).then(([a, b, c]) => {
       if (key !== this.wantKey || this.disposed) { a?.dispose(); b?.dispose(); c?.dispose(); return; }
       this.main?.dispose(); this.offW?.dispose(); this.pair?.dispose(); this.main = a; this.offW = b; this.pair = c; this.attach();
     });
@@ -280,17 +287,16 @@ export class Human implements CharacterView {
     const g = this.main?.info.grip, o = this.offW?.info.grip; if (!this.spec.stance) this.anim.stance = o === 'shield' ? 'shield' : g === 'dagger' ? 'dual' : g === 'axe' ? 'mace' : g === 'sword' || g === 'staff' || g === 'bow' || g === 'mace' ? g : 'none';
     const k = Math.pow(this.rig.height / 1.8, 0.8), put = (w: Weapon | null, hand: 'handR' | 'handL', mirror: number) => {
       if (!w) return; const r = REST[w.info.grip], t = w.group; t.scale.setScalar(k); w.setLod(this.lod);
-      if (this.drawn) { this.sockets[hand].add(t); t.position.set(0, 0, 0); t.quaternion.identity(); if (w.info.grip === 'book') { t.quaternion.setFromRotationMatrix(mB.makeBasis(vX.set(0, 1, 0), vY.set(1, 0, 0), vZ.set(0, 0, -1))); t.position.set(0.03, 0, 0.012); } } else { this.sockets[r.socket].add(t); const s = this.rig.height / 1.8; t.position.set(r.pos[0] * mirror * s, r.pos[1] * s, r.pos[2] * s); t.rotation.set(r.rot[0], r.rot[1], r.rot[2] * mirror); }
+      if (this.drawn) { this.sockets[hand].add(t); t.position.set(0, 0, 0); t.quaternion.identity(); if (w.info.grip === 'book') { t.quaternion.setFromRotationMatrix(mB.makeBasis(vX.set(0, 1, 0), vY.set(1, 0, 0), vZ.set(0, 0, -1))); t.position.set(0.03, 0, 0.012); } } else { this.sockets[r.socket].add(t); const s = this.rig.height / 1.8; const big = w.info.grip === 'shield' ? w.inner : 0; t.position.set(r.pos[0] * mirror * s, (r.pos[1] - (big > 0.04 ? 0.12 : 0)) * s, r.pos[2] * s + big * k); t.rotation.set(r.rot[0], r.rot[1], r.rot[2] * mirror); }
     };
     put(this.main, g === 'bow' ? 'handL' : 'handR', 1); put(this.offW, 'handL', -1); put(this.pair, 'handL', -1);
   }
   setWeaponDrawn(drawn: boolean): void { if (drawn === this.drawn) return; this.drawn = drawn; this.attach(); }
   weaponTip(out: Vector3): Vector3 { const w = this.main; if (!w || !this.drawn) return this.sockets.handR.getWorldPosition(out); w.group.updateWorldMatrix(true, false); return out.copy(w.tip).applyMatrix4(w.group.matrixWorld); }
-  setEffect(kind: 'flash' | 'dissolve' | 'stealth' | 'frozen' | 'burning', a: number): void { this.fx[`uChr${kind[0].toUpperCase()}${kind.slice(1)}`].value = a; }
+  setEffect(kind: 'flash' | 'dissolve' | 'stealth' | 'frozen' | 'burning', a: number): void { this.fx[`uChr${kind[0].toUpperCase()}${kind.slice(1)}`].value = kind === 'stealth' ? Math.max(a, this.spec.ghost ?? 0) : a; }
   tick(time: number) { this.fx.uChrTime.value = time; }
-  async setAppearance(a: Appearance, classId: ClassId): Promise<void> { await this.build({ ...a, outfit: classId }); this.attach(); }
-  dispose(): void { this.disposed = true; this.clearMeshes(); this.main?.dispose(); this.offW?.dispose(); this.pair?.dispose(); this.root.removeFromParent(); }
+  async setAppearance(a: Appearance, classId: ClassId): Promise<void> { await this.build({ ...a, outfit: classId, near: this.spec.near }); this.attach(); }
+  dispose(): void { this.disposed = true; this.wantKey++; this.anim?.stop(0); this.clearMeshes(); this.lease?.release(); this.lease = null; this.main?.dispose(); this.offW?.dispose(); this.pair?.dispose(); this.root.removeFromParent(); }
 }
-const mergedCache = new Map<string, BufferGeometry>();
 void qBetween; void qRot;
 export type { OutfitInfo, MeshStandardMaterial };

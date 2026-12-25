@@ -1,5 +1,5 @@
 """Skin texture sets: albedo, normal, ARM (ao, roughness, subsurface) and a mask (scalp, lips, stubble).
-Sources: MakeHuman system skins and Mindfront skins (CC0). Everything below the collar is painted as linen."""
+Sources: the skins of the MakeHuman system asset pack (CC0). Everything below the collar is painted as linen."""
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'lib'))
 import numpy as np

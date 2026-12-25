@@ -1,10 +1,10 @@
 /** The one material of all generated and placed buildings, and the culled static batches that use it. */
-import { BufferGeometry, Float32BufferAttribute, FrontSide, Group, Int8BufferAttribute, Mesh, MeshStandardMaterial, Sphere, Uint32BufferAttribute, Uint8BufferAttribute, Vector3, type DataArrayTexture, type PerspectiveCamera, type Texture, type WebGLRenderer } from 'three';
+import { FrontSide, Group, Mesh, MeshStandardMaterial, Sphere, Vector3, type DataArrayTexture, type PerspectiveCamera, type Texture, type WebGLRenderer } from 'three';
 import type { QualityConfig } from '../../core/contracts';
 import { json, packLayers, type LayerSource } from '../core/assets';
 import { gpuOnly } from '../core/gpu';
 import { GRID } from '../terrain/height';
-import { MAT_IDS, type Bucket, type Mesher } from './mesher';
+import { MAT_IDS, makeGeo, type Bucket, type Mesher } from './mesher';
 
 export const STONE = { uLamp: { value: 0 }, tBA: { value: null as DataArrayTexture | null }, tBN: { value: null as DataArrayTexture | null }, tGround: { value: null as Texture | null } };
 
@@ -13,8 +13,6 @@ export async function loadStone(r: WebGLRenderer, q: QualityConfig, ground: Text
   const own = Array.isArray(man.materials) ? man.materials : Object.entries(man.materials).map(([id, e]) => ({ ...e, id })), all = [...own, ...Object.entries(man.terrain ?? {}).map(([id, e]) => ({ ...e, id }))], by = new Map(all.map((m) => [m.id, m])), list = MAT_IDS.map((id) => by.get(id) ?? all[0]);
   const s = await packLayers(r, list, q.level === 'low' ? 512 : 1024, q.level === 'low' ? 4 : 8); STONE.tBA.value = s.ah; STONE.tBN.value = s.nra;
 }
-/** Layer number, variation and candle light of a vertex in four bytes. */
-export function packLay(l: number[]): Uint8BufferAttribute { const n = l.length / 3, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a[i * 4] = l[i * 3]; a[i * 4 + 1] = Math.min(255, l[i * 3 + 1] * 64); a[i * 4 + 2] = Math.min(255, l[i * 3 + 2] * 255); } return new Uint8BufferAttribute(a, 4, false); }
 export function stoneMaterial(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 0, side: FrontSide }); m.name = 'stone';
   m.onBeforeCompile = (s) => {
@@ -62,8 +60,8 @@ vec4 stained( vec2 p, float A, float set, float fw ) {
 			// broad staining, rain streaks, lichen, and damp at the foot of the wall
 			float steep = 1.0 - abs( gN.y ); float gd = vP.y - texelFetch( tGround, ivec2( clamp( vP.xz + 512.5, vec2( 0.0 ), vec2( ${GRID - 1}.0 ) ) ), 0 ).r;
 			col *= mix( vec3( 0.74, 0.75, 0.74 ), vec3( 1.22, 1.17, 1.06 ), smoothstep( 0.28, 0.72, mac ) ) * ( 0.84 + 0.32 * mac2 );
-			float st = texture2D( uWfxNoise, vec2( ( vP.x + vP.z ) * 0.21, vP.y * 0.012 + mac * 0.3 ) ).g, st2 = texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.061, vP.y * 0.006 + 0.4 ) ).r;
-			col *= mix( 1.0, 0.56 + 0.62 * smoothstep( 0.30, 0.62, st * 0.6 + st2 * 0.4 ), steep * wth * ( slate ? 0.35 : 0.85 ) );
+			float sx = vP.x + vP.z, st = mix( texture2D( uWfxNoise, vec2( sx * 0.171, vP.y * 0.012 + mac * 0.3 ) ).g, texture2D( uWfxNoise, vec2( sx * 0.277 + 0.37, vP.y * 0.016 + 0.6 ) ).r, smoothstep( 0.38, 0.62, mac2 ) ), sa = 0.35 + 0.65 * smoothstep( 0.30, 0.66, texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.0113 + 0.2, vP.y * 0.019 ) ).g ), st2 = texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.061, vP.y * 0.006 + 0.4 ) ).r;
+			col *= mix( 1.0, 0.56 + 0.62 * smoothstep( 0.30, 0.62, st * 0.6 + st2 * 0.4 ), steep * wth * sa * ( slate ? 0.35 : 0.95 ) );
 			float foot = smoothstep( 3.4, 0.0, gd + ( mac2 - 0.5 ) * 3.0 ) * step( - 4.0, gd ); col = mix( col, col * vec3( 0.52, 0.55, 0.42 ), foot * 0.75 * wth );
 			float mo = smoothstep( 0.52, 0.70, mac2 * 0.55 + mac * 0.30 + a.a * 0.12 + 0.20 * max( gN.y, 0.0 ) + 0.16 * foot + ( slate ? - 0.09 : wood ? - 0.13 : 0.0 ) ) * wth;
 			vec3 mc = mix( vec3( 0.075, 0.088, 0.030 ), vec3( 0.19, 0.18, 0.085 ), mac ); col = mix( col, mc * ( 0.5 + a.a ), mo * ( slate ? 0.55 : 0.72 ) ); rough = mix( rough, 0.95, mo ); tn *= 1.0 - 0.4 * mo;
@@ -100,36 +98,28 @@ vec4 stained( vec2 p, float A, float set, float fw ) {
 }
 
 /** Visible distance of the three detail buckets. */
-const VIS = { low: [900, 55, 22], medium: [1200, 90, 32], high: [2000, 150, 48], ultra: [2000, 230, 75] } as const;
-interface Chunk { mesh: Mesh; d: number; c: Vector3; r: number; inside: boolean }
+const VIS = { low: [900, 30, 14], medium: [1200, 60, 24], high: [2000, 100, 40], ultra: [2000, 180, 70] } as const;
+interface Chunk { mesh: Mesh; d: number; c: Vector3; r: number; inside: boolean; fine: boolean }
 export class Statics {
   readonly group = new Group(); private chunks: Chunk[] = []; readonly material = stoneMaterial(); tris = 0;
   constructor(private q: QualityConfig, private mirror: number) {}
   /** Splits the buckets into cells so that culling works. */
   add(m: Mesher, cell = 48, inside = false): void {
     ([m.main, m.fine, m.tiny] as Bucket[]).forEach((b, lv) => {
-      const cells = new Map<string, number[]>(); for (let i = 0; i < b.i.length; i += 3) { const a = b.i[i] * 3; const k = `${Math.floor(b.p[a] / cell)},${Math.floor(b.p[a + 2] / cell)}`; let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(b.i[i], b.i[i + 1], b.i[i + 2]); }
-      for (const idx of cells.values()) {
-        const map = new Map<number, number>(), I: number[] = [], P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], L: number[] = [];
-        for (const v of idx) {
-          let k = map.get(v);
-          if (k === undefined) { k = map.size; map.set(v, k); P.push(b.p[v * 3], b.p[v * 3 + 1], b.p[v * 3 + 2]); N.push(b.n[v * 3] * 127, b.n[v * 3 + 1] * 127, b.n[v * 3 + 2] * 127, 0); U.push(b.uv[v * 2], b.uv[v * 2 + 1]); for (let q = 0; q < 3; q++) C.push(Math.min(255, b.c[v * 4 + q] * 127.5)); C.push(Math.min(255, b.c[v * 4 + 3] * 255)); L.push(b.l[v * 3], b.l[v * 3 + 1], b.l[v * 3 + 2]); }
-          I.push(k);
-        }
-        const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('normal', new Int8BufferAttribute(N, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(U, 2)); g.setAttribute('aCol', new Uint8BufferAttribute(C, 4, true)); g.setAttribute('aLay', packLay(L)); g.setIndex(new Uint32BufferAttribute(I, 1)); g.computeBoundingSphere(); this.tris += I.length / 3;
+      const T = b.ni / 3, ids = new Map<number, number>(), of = new Uint16Array(T), count: number[] = [], map = new Int32Array(b.nv).fill(-1);
+      for (let t = 0; t < T; t++) { const a = b.i[t * 3] * 3, k = Math.floor(b.p[a] / cell) * 4096 + Math.floor(b.p[a + 2] / cell); let c = ids.get(k); if (c === undefined) { c = ids.size; ids.set(k, c); count.push(0); } of[t] = c; count[c]++; }
+      const at: number[] = []; let sum = 0; for (const n of count) { at.push(sum); sum += n; } const order = new Uint32Array(T), put = at.slice(); for (let t = 0; t < T; t++) order[put[of[t]]++] = t;
+      for (let c = 0; c < count.length; c++) {
+        const I = new Uint32Array(count[c] * 3), used: number[] = []; for (let q = 0; q < count[c]; q++) { const t = order[at[c] + q] * 3; for (let e = 0; e < 3; e++) { const v = b.i[t + e]; let k = map[v]; if (k < 0) { k = map[v] = used.length; used.push(v); } I[q * 3 + e] = k; } }
+        const n = used.length, P = new Float32Array(n * 3), N = new Int8Array(n * 4), U = new Float32Array(n * 2), C = new Uint8Array(n * 4), L = new Uint8Array(n * 4);
+        for (let k = 0; k < n; k++) { const v = used[k]; map[v] = -1; for (let e = 0; e < 3; e++) P[k * 3 + e] = b.p[v * 3 + e]; U[k * 2] = b.uv[v * 2]; U[k * 2 + 1] = b.uv[v * 2 + 1]; for (let e = 0; e < 4; e++) { N[k * 4 + e] = b.n[v * 4 + e]; C[k * 4 + e] = b.c[v * 4 + e]; L[k * 4 + e] = b.l[v * 4 + e]; } }
+        const g = makeGeo(P, N, U, C, L, I); this.tris += count[c];
         gpuOnly(g); const mesh = new Mesh(g, this.material); mesh.castShadow = lv < 2; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5; mesh.name = `static${lv}`; if (lv === 0 && this.mirror >= 0 && !inside) mesh.layers.enable(this.mirror);
-        const S = g.boundingSphere as Sphere; this.chunks.push({ mesh, d: VIS[this.q.level][lv], c: S.center, r: S.radius, inside }); this.group.add(mesh);
+        const S = g.boundingSphere as Sphere; this.chunks.push({ mesh, d: VIS[this.q.level][lv], c: S.center, r: S.radius, inside, fine: lv === 1 }); this.group.add(mesh);
       }
     });
   }
   /** Meshes of a small mesher that is moved as a whole. */
-  meshes(m: Mesher): Mesh[] {
-    const out: Mesh[] = [];
-    for (const b of [m.main, m.fine, m.tiny]) {
-      if (!b.i.length) continue; const g = new BufferGeometry(), n = b.p.length / 3, C = new Uint8Array(n * 4), N = new Int8Array(n * 4); for (let i = 0; i < n; i++) { for (let q = 0; q < 3; q++) { C[i * 4 + q] = Math.min(255, b.c[i * 4 + q] * 127.5); N[i * 4 + q] = b.n[i * 3 + q] * 127; } C[i * 4 + 3] = Math.min(255, b.c[i * 4 + 3] * 255); }
-      g.setAttribute('position', new Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new Int8BufferAttribute(N, 4, true)); g.setAttribute('uv', new Float32BufferAttribute(b.uv, 2)); g.setAttribute('aCol', new Uint8BufferAttribute(C, 4, true)); g.setAttribute('aLay', packLay(b.l)); g.setIndex(new Uint32BufferAttribute(b.i, 1)); g.computeBoundingSphere(); out.push(new Mesh(g, this.material));
-    }
-    return out;
-  }
-  update(cam: PerspectiveCamera, interior: boolean): void { for (const c of this.chunks) c.mesh.visible = c.inside === interior && cam.position.distanceTo(c.c) - c.r < c.d; }
+  meshes(m: Mesher): Mesh[] { return [m.main, m.fine, m.tiny].map((b) => b.geometry()).filter((g) => !!g).map((g) => new Mesh(g!, this.material)); }
+  update(cam: PerspectiveCamera, interior: boolean): void { for (const c of this.chunks) { const d = cam.position.distanceTo(c.c) - c.r; c.mesh.visible = c.inside === interior && d < c.d; if (c.fine) c.mesh.castShadow = d < 12; } }
 }

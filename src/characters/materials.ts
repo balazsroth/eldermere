@@ -1,18 +1,19 @@
 /** Character materials: skin with soft terminator, eyes, two-pass hair, outfits with dyes, and shared state effects. */
-import { Color, DoubleSide, FrontSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, ShaderChunk, Vector3, Vector4, type IUniform, type Material, type Texture } from 'three';
+import { Color, DoubleSide, FrontSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, ShaderChunk, Vector2, Vector3, Vector4, type IUniform, type Material, type Texture } from 'three';
 
 /** One per character, shared by all of its materials. */
-export interface FxUniforms { [k: string]: IUniform; uChrFlash: IUniform<number>; uChrDissolve: IUniform<number>; uChrStealth: IUniform<number>; uChrFrozen: IUniform<number>; uChrBurning: IUniform<number>; uChrTime: IUniform<number>; uChrGlow: IUniform<number>; uChrCrushC: IUniform<Vector4>; uChrCrushR: IUniform<Vector4> }
-export const makeFx = (): FxUniforms => ({ uChrFlash: { value: 0 }, uChrDissolve: { value: 0 }, uChrStealth: { value: 0 }, uChrFrozen: { value: 0 }, uChrBurning: { value: 0 }, uChrTime: { value: 0 }, uChrGlow: { value: 1 }, uChrCrushC: { value: new Vector4(0, 0, 0, 0) }, uChrCrushR: { value: new Vector4(1, 1, 1, 0) } });
+export interface FxUniforms { [k: string]: IUniform; uChrFlash: IUniform<number>; uChrDissolve: IUniform<number>; uChrStealth: IUniform<number>; uChrFrozen: IUniform<number>; uChrBurning: IUniform<number>; uChrTime: IUniform<number>; uChrGlow: IUniform<number>; uChrHem: IUniform<Vector2>; uChrCrushC: IUniform<Vector4>; uChrCrushR: IUniform<Vector4> }
+export const makeFx = (): FxUniforms => ({ uChrFlash: { value: 0 }, uChrDissolve: { value: 0 }, uChrStealth: { value: 0 }, uChrFrozen: { value: 0 }, uChrBurning: { value: 0 }, uChrTime: { value: 0 }, uChrGlow: { value: 1 }, uChrHem: { value: new Vector2(-9, -8) }, uChrCrushC: { value: new Vector4(0, 0, 0, 0) }, uChrCrushR: { value: new Vector4(1, 1, 1, 0) } });
 
 const NOISE = /* glsl */`
 float chrHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float chrNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(chrHash(i),chrHash(i+vec3(1,0,0)),f.x),mix(chrHash(i+vec3(0,1,0)),chrHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(chrHash(i+vec3(0,0,1)),chrHash(i+vec3(1,0,1)),f.x),mix(chrHash(i+vec3(0,1,1)),chrHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
-const FX_PARS = /* glsl */`uniform float uChrFlash,uChrDissolve,uChrStealth,uChrFrozen,uChrBurning,uChrTime,uChrGlow; varying vec3 vChrBind;${NOISE}`;
+const FX_PARS = /* glsl */`uniform float uChrFlash,uChrDissolve,uChrStealth,uChrFrozen,uChrBurning,uChrTime,uChrGlow;uniform vec2 uChrHem;varying vec3 vChrBind;${NOISE}`;
 /** Before lighting: dissolve and ghost patterns, frost and char on the albedo */
 const FX_ALBEDO = /* glsl */`
 float chrEdge=0.;
+if(vChrBind.y<uChrHem.y){float n=chrNoise(vChrBind*vec3(9.,3.,9.)+vec3(0.,uChrTime*.35,0.));vec2 g=mod(gl_FragCoord.xy,4.);float b=fract(dot(floor(g),vec2(.5,.25))+.125*floor(mod(g.x+g.y,2.)));float k=(vChrBind.y-uChrHem.x)/(uChrHem.y-uChrHem.x);if(k*1.5-n*1.1+.30<b*.35+.02)discard;}
 if(uChrDissolve>0.){float n=chrNoise(vChrBind*9.)*.65+chrNoise(vChrBind*27.)*.35;float d=n-uChrDissolve*1.08+.04;if(d<0.)discard;chrEdge=smoothstep(.09,.0,d);}
 if(uChrStealth>0.){vec2 g=mod(gl_FragCoord.xy,4.);float b=fract(dot(floor(g),vec2(.5,.25))+.125*floor(mod(g.x+g.y,2.)));float rim=pow(1.-abs(normalize(vNormal).z),2.);if(b<uChrStealth*(.86-.55*rim))discard;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.035,.05),uChrStealth*.8);}
 float chrFrost=0.;if(uChrFrozen>0.){chrFrost=uChrFrozen*smoothstep(.25,.75,chrNoise(vChrBind*14.)*.6+chrNoise(vChrBind*41.)*.4+uChrFrozen*.35);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.80,.93),chrFrost*.8);}
@@ -52,10 +53,10 @@ export function depthFor(fx: FxUniforms, map: Texture | null, alphaTest: number)
 const direct = (edit: (s: string) => string) => (s: string) => s.replace('#include <lights_physical_pars_fragment>', edit(ShaderChunk.lights_physical_pars_fragment));
 
 export interface SkinTex { albedo: Texture; normal: Texture; arm: Texture; mask: Texture }
-export interface SkinLook { tone: Vector3; gamma: number; hair: Color; scalp: number; stubble: number }
+export interface SkinLook { tone: Vector3; gamma: number; hair: Color; scalp: number; stubble: number; /** 0..1: drowned flesh */ rot?: number }
 export function skinMaterial(t: SkinTex, look: SkinLook, fx: FxUniforms): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.normalScale.set(1, -1);
-  const u = { tChrMask: { value: t.mask }, uChrTone: { value: look.tone }, uChrGamma: { value: look.gamma }, uChrHair: { value: look.hair }, uChrScalp: { value: look.scalp }, uChrStubble: { value: look.stubble } }; m.userData.u = u;
+  const u = { tChrMask: { value: t.mask }, uChrTone: { value: look.tone }, uChrGamma: { value: look.gamma }, uChrHair: { value: look.hair }, uChrScalp: { value: look.scalp }, uChrStubble: { value: look.stubble }, uChrRot: { value: look.rot ?? 0 } }; m.userData.u = u;
   hook(m, fx, 'skin', {
     uniforms: u, crush: true,
     frag: (s) => direct((c) => `float gChrSss=0.;vec3 gChrNg=vec3(0.,0.,1.);\n${c
@@ -66,11 +67,13 @@ export function skinMaterial(t: SkinTex, look: SkinLook, fx: FxUniforms): MeshSt
       .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF', 'reflectedLight.directDiffuse += sssIrr * diffuseBRDF')
       .replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += irradiance * ( specularBRDF * .72 + gChrSss * .5 * chrGgxSoft( directLight.direction, geometryViewDir, geometryNormal, material ) )')
       .replace('void RE_Direct_Physical(', `vec3 chrGgxSoft(vec3 l,vec3 v,vec3 n,PhysicalMaterial m){m.roughness=min(1.,m.roughness*1.55);return BRDF_GGX(l,v,n,m);}\nvoid RE_Direct_Physical(`)}`)(s)
-      .replace('#include <common>', '#include <common>\nuniform sampler2D tChrMask;uniform vec3 uChrTone,uChrHair;uniform float uChrGamma,uChrScalp,uChrStubble;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tChrMask;uniform vec3 uChrTone,uChrHair;uniform float uChrGamma,uChrScalp,uChrStubble,uChrRot;')
       .replace('#include <map_fragment>', `#include <map_fragment>
 	vec4 chrArm=texture2D(roughnessMap,vRoughnessMapUv);vec3 chrSkinMask=texture2D(tChrMask,vMapUv).rgb;float chrIsSkin=smoothstep(.06,.2,chrArm.b);
 	{vec3 c=diffuseColor.rgb;vec3 k=pow(max(c/vec3(.62,.37,.25),vec3(.002)),vec3(uChrGamma))*uChrTone;k=mix(k,k*vec3(1.05,.72,.72),chrSkinMask.g*.35);
-	k=mix(k,uChrHair*.34+k*.10,chrSkinMask.r*uChrScalp*.93);k=mix(k,uChrHair*.3+k*.2,chrSkinMask.b*uChrStubble);diffuseColor.rgb=mix(c,k,chrIsSkin);}`)
+	{float st=chrNoise(vChrBind*vec3(520.,46.,60.))*.6+chrNoise(vChrBind*vec3(210.,30.,40.))*.4;k=mix(k,uChrHair*(.26+.95*st)+k*.03,smoothstep(.10,.62,chrSkinMask.r)*uChrScalp*.97);}k=mix(k,uChrHair*.3+k*.2,chrSkinMask.b*uChrStubble);diffuseColor.rgb=mix(c,k,chrIsSkin);}
+	if(uChrRot>0.){vec3 p=vChrBind;float a=chrNoise(p*13.)*.6+chrNoise(p*31.)*.4,v=abs(chrNoise(p*vec3(26.,17.,26.)+a*2.)-.5),b=chrNoise(p*7.+4.);float vein=smoothstep(.11,.0,v)*smoothstep(.40,.75,b);vec3 k=diffuseColor.rgb;float l=dot(k,vec3(.3,.59,.11));
+	k=mix(k,l*vec3(.62,.74,.60),.84*uChrRot);k*=mix(vec3(1.),mix(vec3(.42,.55,.50),vec3(1.18,1.20,1.05),smoothstep(.25,.75,a)),uChrRot);k=mix(k,vec3(.030,.042,.055),vein*.42*uChrRot);k=mix(k,vec3(.035,.045,.022),smoothstep(.62,.85,b)*.55*uChrRot);k*=1.-.45*uChrRot*smoothstep(.35,.0,p.y)*step(p.y,.5);diffuseColor.rgb=mix(diffuseColor.rgb,k,uChrRot);}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\ngChrNg=normalize(vNormal);gChrSss=chrArm.b*chrIsSkin*(1.-chrSkinMask.r*uChrScalp*.8);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,chrSkinMask.r*uChrScalp*.6);'),
   });
@@ -95,7 +98,7 @@ export function eyeMaterial(tex: Texture, iris: Color, fx: FxUniforms, glow = 0)
 	vec3 chrVx=normalize(dFdx(vViewPosition)*dFdy(vMapUv.y)-dFdy(vViewPosition)*dFdx(vMapUv.y));vec3 chrVy=normalize(cross(chrNg,chrVx));
 	vec2 chrOff=vec2(dot(chrV,chrVx),dot(chrV,chrVy))*.018*(1.-smoothstep(.7,1.05,chrR));vec2 chrE2=chrE+chrOff*vec2(1.,1.);float chrR2=length(chrE2)/.128;
 	vec3 chrSclera=texture2D(map,vec2(.25)+chrE*.48).rgb*vec3(.80,.77,.74);float chrFib=texture2D(map,vec2(.75,.25)+chrE2/.128*.235).r;
-	vec3 chrIris=uChrIris*(.35+1.35*chrFib)*mix(1.25,.55,smoothstep(.35,.95,chrR2));chrIris=mix(chrIris,uChrIris*vec3(1.5,1.25,.8)*(.4+chrFib),smoothstep(.62,.36,chrR2)*.45);chrIris*=1.-.85*smoothstep(.80,1.,chrR2);
+	vec3 chrIris=uChrIris*(.35+1.35*chrFib)*mix(1.25,.55,smoothstep(.35,.95,chrR2));chrIris=mix(chrIris,uChrIris*vec3(1.5,1.25,.8)*(.4+chrFib),smoothstep(.62,.36,chrR2)*.45);chrIris*=.70-.60*smoothstep(.80,1.,chrR2);
 	chrIris*=smoothstep(.30,.345,chrR2);vec3 chrC=mix(chrIris,chrSclera,smoothstep(.95,1.06,chrR));chrC*=mix(1.,.45,smoothstep(.05,.30,-chrE.y*1.0+.02));diffuseColor=vec4(chrC,1.);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uChrIris*uChrEyeGlow*(1.-smoothstep(.75,1.05,chrR))*(.3+1.4*chrFib);'),
   });
@@ -145,3 +148,20 @@ export function outfitMaterial(t: OutfitTex, dyeA: Color, dyeB: Color, emissive:
 }
 /** Weapons and rigid props */
 export function propMaterial(t: OutfitTex, emissive: Color, fx: FxUniforms): MeshStandardMaterial { const m = outfitMaterial(t, new Color(1, 1, 1), new Color(1, 1, 1), emissive, fx); m.side = FrontSide; return m; }
+
+/** Boulders: tiling rock, moss where rain falls on it, large-scale staining */
+export function rockMaterial(t: { albedo: Texture; normal: Texture; arm: Texture }, tint: Color, moss: Color, fx: FxUniforms): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 0, color: tint.clone().multiplyScalar(2.3) }); m.normalScale.set(1.25, -1.25);
+  hook(m, fx, 'rock', { uniforms: { uChrMoss: { value: moss } }, vert: (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vChrN;').replace('vChrBind=position;', 'vChrBind=position;vChrN=normal;'),
+    frag: (s) => s.replace('#include <common>', '#include <common>\nuniform vec3 uChrMoss;varying vec3 vChrN;float chrMoss=0.;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+	{float a=chrNoise(vChrBind*5.),b=chrNoise(vChrBind*17.),c=chrNoise(vChrBind*70.);float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l),.35)*(.62+.62*a)*(.85+.3*b);chrMoss=smoothstep(.42,.80,vChrN.y*.62+a*.38+b*.28-.10+(c-.5)*.25);
+	diffuseColor.rgb=mix(diffuseColor.rgb,uChrMoss*(.55+.9*c)*(.7+.6*b),chrMoss);diffuseColor.rgb*=mix(1.,.55,smoothstep(.2,-.9,vChrN.y));}`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{float e=.004;vec3 p=vChrBind*70.;vec3 g=vec3(chrNoise(p+vec3(.3,0.,0.)),chrNoise(p+vec3(0.,.3,0.)),chrNoise(p+vec3(0.,0.,.3)))-chrNoise(p);normal=normalize(normal+g*1.4*chrMoss);}')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,chrMoss);') });
+  return m;
+}
+/** Light that pulses slowly in carved signs and eyes */
+export function glowMaterial(color: Color, fx: FxUniforms): MeshStandardMaterial {
+  const m = new MeshStandardMaterial({ color: 0x050505, roughness: 0.6 }); hook(m, fx, 'glow', { uniforms: { uChrEmi: { value: color } }, frag: (s) => s.replace('#include <common>', '#include <common>\nuniform vec3 uChrEmi;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uChrEmi*uChrGlow*(.75+.35*sin(uChrTime*1.6+vChrBind.y*5.));') }); return m;
+}

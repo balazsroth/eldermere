@@ -49,7 +49,7 @@ export class Session {
   private gem = new OctahedronGeometry(0.12); private coin = new SphereGeometry(0.1, 10, 8);
   /** Arena: whom the fallen watch. */ private watch: string | null = null;
   /** For tests and the debug tool: an intent that replaces the keys. */ autopilot: ((i: Intent) => void) | null = null;
-  frames = 0;
+  frames = 0; /** Steps nobody will see (fast debug runs): no scenery, no particles. */ blind = false;
 
   constructor(readonly d: SessionDeps) {
     const p = me(d.link)!, h = d.view.height || raceHeight(p.appearance.race), s = d.settings();
@@ -206,7 +206,7 @@ export class Session {
     v.root.visible = d.render.camera.position.distanceTo(this.point.set(b.x, b.showY + b.height * 0.75, b.z)) > 0.62;
     this.actors.update(s, now, d.link.delay, gdt, d.render.camera, { x: b.x, y: b.showY, z: b.z, inside: p.inside });
     this.fx.update(now, gdt, s); this.loot(s, dt);
-    d.vfx.update(gdt, d.render.camera);
+    if (this.blind) { if (this.frames % 50 === 0) d.vfx.clear?.(); return; } d.vfx.update(gdt, d.render.camera);
     if (seen) this.focus.set(seen.x, seen.y + 1, seen.z); else this.focus.set(b.x, b.showY + 1, b.z);
     if (Math.abs(now - this.timeAt) > 0.2) { this.timeAt = now; d.world.setTime(s.hours); }
     if (s.weather !== this.weather) { d.world.setWeather(s.weather, this.weather ? 25 : 0); this.weather = s.weather; }

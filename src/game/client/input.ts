@@ -8,7 +8,7 @@ const PAD: [number, Act, Act | null][] = [[0, 'jump', 'ability1'], [1, 'dodge', 
 
 export class Input {
   /** Mouse movement since the last frame in radians, stick movement included. */ dx = 0; dy = 0; mx = 0; my = 0; pad = false; locked = false;
-  private held = new Set<string>(); private hit = new Set<Act>(); private padHeld = new Set<Act>(); private padWas = new Set<Act>(); private wheel = 0; private byKey = new Map<string, Act[]>(); private off: (() => void)[] = []; private wantLock = false; private lockFail = 0; private refused = 0;
+  private held = new Set<string>(); private hit = new Set<Act>(); private padHeld = new Set<Act>(); private padWas = new Set<Act>(); private wheel = 0; private byKey = new Map<string, Act[]>(); private off: (() => void)[] = []; private wantLock = false; private lockFail = 0; private refused = 0; private leaving = false;
   /** Called when the browser released the mouse by itself (Esc). */ onRelease: (() => void) | null = null;
 
   constructor(private el: HTMLElement, private blocked: () => boolean) {
@@ -21,7 +21,7 @@ export class Input {
     on(el, 'wheel', (e) => { if (!this.blocked()) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(window, 'blur', () => this.held.clear());
-    const change = () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.refused = 0; if (was && !this.locked) { this.held.clear(); if (this.wantLock) this.onRelease?.(); } };
+    const change = () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.refused = 0; if (was && !this.locked) { this.held.clear(); const own = this.leaving; this.leaving = false; if (own) { /* the game let go itself; it may already want the mouse back */ if (this.wantLock) this.capture(); } else if (this.wantLock) this.onRelease?.(); } };
     document.addEventListener('pointerlockchange', change); this.off.push(() => document.removeEventListener('pointerlockchange', change));
   }
   setKeys(keys: Record<string, string>): void {
@@ -33,7 +33,7 @@ export class Input {
   capture(): void { this.wantLock = true; if (this.locked || performance.now() < this.lockFail) return; try { const r = this.el.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { this.lockFail = performance.now() + 300; this.refused++; }); } catch { /* the next click tries again */ } }
   /** Some browsers and embedded windows never hand over the mouse. The game is then played with the free cursor. */
   private get loose(): boolean { return this.refused >= 3; }
-  release(): void { this.wantLock = false; this.held.clear(); if (document.pointerLockElement === this.el) document.exitPointerLock(); }
+  release(): void { this.wantLock = false; this.held.clear(); if (document.pointerLockElement === this.el) { this.leaving = true; document.exitPointerLock(); } }
   private down(code: string): void { this.held.add(code); this.pad = false; for (const a of this.byKey.get(code) ?? []) this.hit.add(a); }
 
   is(a: Act): boolean { if (this.padHeld.has(a)) return true; for (const c of this.held) if (this.byKey.get(c)?.includes(a)) return true; return false; }

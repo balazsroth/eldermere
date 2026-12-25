@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTFParser } from 'three/examples/jsm/loaders/GLTFLoad
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { assetUrl } from './assets';
 import { compact, type TexRole } from './bc';
+import { gpuIdle } from './gpu';
 
 let loader: GLTFLoader | null = null;
 /** Materials drawn with the shared stone material: their textures already sit in the texture arrays, so the files must not load them again. */
@@ -29,10 +30,13 @@ const lean = (parser: GLTFParser) => ({
   },
 });
 const cache = new Map<string, Promise<Group | null>>();
+let running = 0; const waiting: (() => void)[] = [];
+/** Decoded pictures are large: unpacking everything at once would cost hundreds of megabytes for a moment. */
+async function gate<T>(f: () => Promise<T>): Promise<T> { if (running >= 2) await new Promise<void>((r) => waiting.push(r)); running++; try { const v = await f(); if (gpu) await gpuIdle(gpu.r); return v; } finally { running--; waiting.shift()?.(); } }
 export function glb(path: string): Promise<Group | null> {
   loader ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(lean as never);
   let p = cache.get(path);
-  if (!p) { p = loader.loadAsync(assetUrl(path)).then((g) => { g.scene.updateMatrixWorld(true); return g.scene; }).catch((e) => { console.warn('[world] model missing', path, String(e).slice(0, 120)); return null; }); cache.set(path, p); }
+  if (!p) { const L = loader, url = assetUrl(path); p = fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then((d) => gate(() => L.parseAsync(d, url.slice(0, url.lastIndexOf('/') + 1)))).then((g) => { g.scene.updateMatrixWorld(true); return g.scene; }).catch((e) => { console.warn('[world] model missing', path, String(e).slice(0, 120)); return null; }); cache.set(path, p); }
   return p;
 }
 export interface Part { geo: BufferGeometry; mat: MeshStandardMaterial }

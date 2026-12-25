@@ -66,7 +66,7 @@ Object.assign(module.exports, {
       await state((g, a) => g.spawn(a.foe, 7, a.L), { foe, L }); await sleep(700);
       await state((g) => { let n = 0; g.autopilot((i) => { const s = g.session(), t = i.target && s.actors.map.get(i.target); n++; if (!t) return; const d = Math.hypot(t.x - s.body.x, t.z - s.body.z), melee = ['warrior', 'rogue', 'cleric'].includes(g.me().classId); i.attack = Math.floor(performance.now() / 260) % 2 === 0; if (d > (melee ? 2.2 : 9)) i.mz = 1; if (n % 90 === 45) i.press.push(['a1', 'a2', 'a3', 'a4'][Math.floor(n / 90) % 4]); }); });
       for (let n = 1; n < 5; n++) { await sleep(500); await snap(c, `c_${cls}_${n}`, 900); }
-      log(cls, await state((g) => { const s = g.state(), p = g.me(); return JSON.stringify({ hp: p.hp, res: Math.round(p.res), m: Object.values(s.monsters).filter((m) => Math.hypot(m.x - p.x, m.z - p.z) < 30).map((m) => [m.def, Math.round(m.hp), m.mood]) }); }));
+      log(cls, rss(), await look(c)); log(cls, await state((g) => { const s = g.state(), p = g.me(); return JSON.stringify({ hp: p.hp, res: Math.round(p.res), m: Object.values(s.monsters).filter((m) => Math.hypot(m.x - p.x, m.z - p.z) < 30).map((m) => [m.def, Math.round(m.hp), m.mood]) }); }));
       await state((g) => { g.autopilot(null); return g.quit(); }); await sleep(1200);
     }
   },
@@ -82,7 +82,7 @@ Object.assign(module.exports, {
     await state((g) => g.draw(false));
     for (let i = 0; i < 4; i++) { const r = await press(page, ['Tovább']); if (!r) break; await sleep(700); }
     await page.fill('input[type=text]', 'Alaric'); log('go', await press(page, ['Indulás'])); await page.waitForFunction(() => window.__eldermere.session()?.frames > 0, null, { timeout: 90000 }); log('in the world', c.megabytes());
-    await page.waitForFunction(() => window.__eldermere.game.interlude.ready, null, { timeout: 20000 }); await sleep(3500); await snap(c, `${S}_3_arrival`, 2500); await page.keyboard.press('Space'); await page.waitForFunction(() => !window.__eldermere.game.interlude.active, null, { timeout: 15000 }); await sleep(1500); await snap(c, `${S}_4_pier`, 3500); log(await info(c));
+    await page.waitForFunction(() => window.__eldermere.game.interlude.ready, null, { timeout: 20000 }); await sleep(3500); await snap(c, `${S}_3_arrival`, 2500); await page.keyboard.press('Space'); await page.waitForFunction(() => !window.__eldermere.game.interlude.active, null, { timeout: 60000 }); await sleep(1500); await snap(c, `${S}_4_pier`, 3500); log(await info(c));
     const npc = await state((g) => { const n = g.session().actors.npcs.get('tobin'); return n && [n.x, n.z]; }); log('tobin', JSON.stringify(npc)); await walkTo(c, npc[0], npc[1], 2.2); await sleep(500); await snap(c, `${S}_5_prompt`, 1500); await page.keyboard.press('KeyE'); await sleep(1200); await snap(c, `${S}_6_dialogue`, 2500); log(await info(c));
     for (let i = 0; i < 14; i++) { const r = await page.evaluate(() => { const b = [...document.querySelectorAll('.dialogue button, [class*=dialog] button')].filter((x) => x.getClientRects().length); if (!b.length) return null; const e = b[0]; e.click(); return e.textContent.trim().slice(0, 90); }); if (!r) break; log('says', r); await sleep(900); }
     log(await info(c));
@@ -102,12 +102,16 @@ Object.assign(module.exports, {
   /** The main story by the guide, at SPEED steps per frame, with god mode unless MORTAL is set. */
   async story(c) {
     const { page, state, log, sleep } = c; await state((g) => g.draw(false)); await quick(c, process.env.CLASS || 'wizard'); await sleep(1500);
+    // FROM=m6 finishes everything before that quest by decree.
+    if (process.env.FROM) for (let i = 0; i < 80; i++) { const on = await state((g, q) => { const p = g.me().prog.quests[q]; if (p) return true; g.completeStep(); return false; }, process.env.FROM); if (on) break; await sleep(120); }
     await state(async (g, a) => { if (!a.m) g.godMode(true); await g.guide(); g.speed(a.v); if (a.l) g.level(a.l); }, { v: Number(process.env.SPEED || 6), m: process.env.MORTAL, l: Number(process.env.LEVEL || 0) });
+    let told = 0;
     let seen = 0, helped = 0; const t0 = Date.now();
     while (Date.now() - t0 < Number(process.env.LIMIT || 840) * 1000) {
-      await sleep(5000); const r = await state((g) => { const q = window.__guide; if (g.game.interlude.active) g.game.interlude.skip(); const p = g.me(); return { log: q.log, helped: q.helped, stuck: q.stuck, done: q.finished, at: p && [p.x, p.y, p.z].map((v) => Math.round(v)).join(), lvl: p?.prog.level, now: g.session()?.d.link.now | 0 }; });
+      await sleep(5000); const r = await state((g) => { const q = window.__guide; if (g.game.interlude.active) g.game.interlude.skip(); const p = g.me(); return { log: q.log, helped: q.helped, stuck: q.stuck, done: q.finished, at: p && [p.x, p.y, p.z].map((v) => Math.round(v)).join(), lvl: p?.prog.level, now: g.session()?.d.link.now | 0, more: JSON.stringify([g.game.screen, g.game.panel, g.game.interlude.active, g.game.interlude.ready, g.game.interlude.leaving, p?.life, !!p?.mem.away, g.session()?.d.link.paused, p?.dialogue?.node, q.objective, document.hidden]) }; });
       for (; seen < r.log.length; seen++) { log(r.log[seen], r.at, 'L' + r.lvl); if (process.env.PICS) await snap(c, `st_${r.log[seen].split(' ')[1]}`, 1200); }
       for (; helped < r.helped.length; helped++) log('HELPED', r.helped[helped]);
+      if (Date.now() - told > 30000) { told = Date.now(); log('..', r.at, 'at', r.now, 's', r.more); }
       if (r.stuck || r.done) { log(r.stuck ? `STUCK ${r.stuck}` : 'STORY FINISHED', r.now, 's of game time'); break; }
     }
     await state((g) => g.speed(1)); await sleep(4000); await snap(c, 'story_end', 2500); log(await info(c));
@@ -127,6 +131,44 @@ Object.assign(module.exports, {
     });
     log('title', await look()); await quick(c); await sleep(3000); log('game', await look());
     const m = await c.page.evaluate(async () => { try { const r = await performance.measureUserAgentSpecificMemory(); return JSON.stringify([r.bytes, r.breakdown.sort((a, b) => b.bytes - a.bytes).slice(0, 6).map((q) => [q.types, q.bytes])]); } catch (e) { return String(e); } }); log(m);
+  },
+});
+const look = (c) => c.state((g) => { globalThis.gc?.(); const G = g.game, R = G.render, s = g.session(), i = R.renderer.info; let n = 0, sk = 0; R.scene.traverse((o) => { n++; if (o.isSkinnedMesh) sk++; }); const M = (x) => Math.round(x / 1048576), st = s?.d.link.state; return JSON.stringify({ heap: M(performance.memory.usedJSHeapSize), geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs?.length, nodes: n, skinned: sk, npcs: s?.actors.npcs.size, bodies: s?.actors.map.size, mon: st && Object.keys(st.monsters).length, casts: st && Object.keys(st.casts ?? {}).length, zones: st && Object.keys(st.zones).length, rapier: G.physics.world ? [G.physics.world.colliders.len(), G.physics.world.bodies.len()] : 0, frames: s?.frames, shots: G.shots, draw: [i.render.calls, +(i.render.triangles / 1e6).toFixed(2)], dom: document.getElementsByTagName('*').length }); });
+/** Resident memory of the browser processes of this run in MB: page, graphics, everything. */
+const rss = () => { const o = require('child_process').execSync('ps -eo pid,ppid,rss,args --no-headers').toString().split('\n').map((l) => l.trim().split(/\s+/)).filter((l) => l.length > 3), kids = new Set([String(process.pid)]); for (let i = 0; i < 6; i++) for (const l of o) if (kids.has(l[1])) kids.add(l[0]); const sum = (f) => Math.round(o.filter((l) => kids.has(l[0]) && l.slice(3).join(' ').includes(f)).reduce((a, l) => a + Number(l[2]), 0) / 1024); return `page ${sum('--type=renderer')} gpu ${sum('--type=gpu-process')}`; };
+Object.assign(module.exports, {
+  /** Memory over time in the village. DRAW=0 leaves the picture out; MOVE=1 walks between two places so that bodies come and go. */
+  async leak(c) {
+    const { state, log, sleep } = c, draw = process.env.DRAW !== '0'; await state((g) => g.draw(false)); log('title', rss()); await sleep(1500);
+    log('title', await look(c)); await quick(c, process.env.CLASS || 'wizard'); await state((g) => { g.setTime(10); g.setWeather('clear'); g.teleport('mereford'); }); await sleep(3000); log('there', rss(), await look(c)); await state((g, d) => g.draw(d), draw);
+    const cls = ['rogue', 'warrior', 'ranger', 'cleric', 'warlock', 'wizard'], race = ['elf', 'dwarf', 'orc', 'halfling', 'human'];
+    for (let i = 0; i < Number(process.env.N || 12); i++) { if (process.env.CYCLE && i % 3 === 2) { await state((g) => { g.autopilot(null); g.draw(false); return g.quit(); }); await sleep(1500); log('menu', rss(), await look(c)); await quick(c, cls[(i / 3 | 0) % 6], race[(i / 3 | 0) % 5]); await state((g, d) => { g.setTime(10); g.teleport('mereford'); g.draw(d); }, draw); } await sleep(10000); if (process.env.MOVE) await state((g, i) => { g.teleport(i % 2 ? 'mereford' : 'caerVael'); }, i); if (process.env.FIGHT) await state((g) => { g.godMode(true); g.spawn('bandit', 5, 1, 3); g.autopilot((q) => { q.attack = Math.floor(performance.now() / 260) % 2 === 0; }); }); log(i, rss(), await look(c)); }
+  },
+});
+Object.assign(module.exports, {
+  /** Walks the whole world and names every place that cannot be reached. */
+  async flood(c) { await c.state((g) => g.draw(false)); for (const from of ['start', 'crypt_in']) { const r = await c.state((g, f) => g.flood(f), from); c.log(from, r.cells, 'steps,', r.missing.length, 'out of reach'); for (const m of r.missing) c.log('  ', m); } },
+});
+Object.assign(module.exports, {
+  /** One picture of every creature in front of the player, three to a picture. */
+  async bestiary(c) {
+    const { state, log, sleep } = c; await state((g) => g.draw(false)); await quick(c, process.env.CLASS || 'ranger', 'elf', 'f'); await state((g, h) => { g.setTime(h); g.setWeather('clear'); g.teleport('caerVael'); g.godMode(true); }, Number(process.env.HOUR || 9.5)); await sleep(2500);
+    const sets = process.env.SET ? [process.env.SET.split(',')] : [['wolf', 'direwolf', 'spider'], ['bandit', 'maren', 'banditArcher'], ['drowned', 'drownedKnight', 'wraith'], ['golem', 'drownedKing']];
+    for (const l of sets) {
+      await state((g, l) => { g.session().aim.hard = null; l.forEach((id, i) => g.send({ t: 'debug', id: g.me().id, op: 'spawn', a: id, b: 5 + (i % 2), c: 3, n: 1 })); }, l); await sleep(400);
+      // Side by side, looking at the player, not yet at each other's throat.
+      await state((g) => { const s = g.session(), L = s.d.link.state, b = s.body, m = Object.values(L.monsters).filter((q) => Math.hypot(q.x - b.x, q.z - b.z) < 9), y = s.cam.yaw; m.forEach((q, i) => { const a = y - ((i - (m.length - 1) / 2) * 0.42), r = 5.5; q.x = b.x + Math.sin(a) * r; q.z = b.z + Math.cos(a) * r; q.yaw = a + Math.PI; q.mind.flags = q.mind.flags || {}; q.statuses.push({ id: 'stun', until: 1e9, at: 0, src: '', stacks: 1, power: 0, next: 1e9 }); }); });
+      await sleep(3500); const where = () => state((g) => { const s = g.session(), cam = g.game.render.camera; return JSON.stringify([[s.body.x, s.body.y, s.body.z, s.cam.yaw].map((v) => +v.toFixed(1)), [...s.actors.map.values()].map((a) => { const v = a.view, p = v && v.root.position.clone().project(cam); let shown = 0, all = 0; v?.root.traverse((o) => { if (o.isMesh) { all++; if (o.visible) shown++; } }); return [a.def, a.x.toFixed(1), a.y.toFixed(1), a.z.toFixed(1), v ? `${v.root.visible ? 'on' : 'off'} ${shown}/${all} ndc ${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(3)}` : 'no body', s.d.link.state.monsters[a.id]?.mood].join(' '); })]); }); log('before', await where()); await snap(c, `b_${l[0]}`, 1500); log('after', await where()); log(l.join(), await look(c)); await state((g) => g.clear()); await sleep(400);
+    }
+  },
+});
+Object.assign(module.exports, {
+  /** The creator with every race and class on the pedestal. */
+  async creator(c) {
+    const { page, state, log, sleep } = c; await state((g) => g.draw(false)); await sleep(3000); await press(page, ['Új karakter']);
+    const shown = async (n) => { const t = Date.now(); await page.waitForFunction(() => window.__eldermere.game.shown, null, { timeout: 60000 }).catch(() => log('no body')); await sleep(800); log(n, Date.now() - t, 'ms'); await snap(c, n, 1500); };
+    await shown('cr_human'); const list = (process.env.SET || 'Elf,Törpe,Félszerzet,Ork').split(','); for (const r of list) { log(await press(page, [r])); await sleep(3500); await shown(`cr_${r}`); }
+    await press(page, ['Tovább']); await sleep(700); for (const k of (process.env.CLS || 'Zsivány,Harcos').split(',')) { log(await press(page, [k])); await sleep(3500); await shown(`cr_${k}`); }
   },
 });
 module.exports.snap = snap; module.exports.quick = quick; module.exports.press = press;

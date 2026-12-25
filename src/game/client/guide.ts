@@ -17,7 +17,7 @@ import type { Session } from './session';
 
 export class Guide {
   readonly log: string[] = []; readonly helped: string[] = []; stuck = ''; wants: string[] = []; paused = false;
-  private wait = 0; private last = ''; private since = 0; private tried = new Set<string>(); private goal: { x: number; z: number } | null = null; private bestD = 1e9; private bestAt = 0; private n = 0;
+  private wait = 0; private last = ''; private since = 0; private tried = new Set<string>(); private goal: { x: number; z: number } | null = null; private bestD = 1e9; private bestAt = 0; private n = 0; private hold: number | null = null;
   constructor(private readonly s: Session, private readonly physics: Parameters<typeof resolveSpot>[0], readonly order: string[] = QUEST_LIST.filter((q) => q.main).map((q) => q.id)) { s.autopilot = (i) => this.tick(i); this.log.push(`start ${this.order.join(' ')}`); }
   private get p(): PlayerState { return this.s.p!; }
   private get now(): number { return this.s.d.link.now; }
@@ -70,9 +70,10 @@ export class Guide {
   private plan(): void {
     const p = this.p, q = this.quest; if (!q) { if (this.finished && this.last !== 'finished') { this.last = 'finished'; this.log.push(`${this.now.toFixed(0)} finished`); } return; }
     const o = openObjectives(p, QUESTS.get(q)!)[0]; if (!o) { this.stuck = `${q}: no open objective`; return; }
-    if (o.id !== this.last) { this.last = o.id; this.since = this.now; this.log.push(`${this.now.toFixed(0)} ${o.id}`); } else if (this.now - this.since > 300) { this.stuck = `${o.id} for ${Math.round(this.now - this.since)} s at ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}`; return; }
+    if (o.id !== this.last) { this.last = o.id; this.since = this.now; this.log.push(`${this.now.toFixed(0)} ${o.id}`); } else if (this.now - this.since > 300) { const f = this.foe(); this.stuck = `${o.id} for ${Math.round(this.now - this.since)} s at ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}, dialogue ${p.dialogue?.npc ?? 'none'}/${p.dialogue?.node ?? ''}, foe ${f ? `${f.m.def} ${f.m.mood} ${f.d.toFixed(1)} m ${Math.round(f.m.hp)} hp` : 'none'}, goal ${this.goal ? `${this.goal.x.toFixed(0)},${this.goal.z.toFixed(0)}` : 'none'}`; return; }
     if (p.shop) this.s.d.link.send({ t: 'closeShop', id: p.id }); if (p.dialogue && o.kind !== 'talk' && o.kind !== 'flag') { this.converse(p.dialogue.npc); return; }
-    if (this.foe()?.m.target === p.id && !p.dialogue) return; this.pursue(o);
+    // Fights come first, but someone who cannot be reached must not hold up the story for ever.
+    const f = this.foe(); if (f?.m.target === p.id && !p.dialogue) { this.hold ??= this.now; if (this.now - this.hold < 45) return; } else this.hold = null; this.pursue(o);
   }
   private pursue(o: ObjectiveDef): void {
     const p = this.p, S = this.s.d.link.state;
@@ -88,4 +89,34 @@ export class Guide {
     const m = Object.values(S.monsters).filter((q) => q.mood !== 'dead' && q.side === 0 && o.target.includes(q.def) && q.inside === p.inside).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], a = this.now * 0.3;
     this.near(m ? m.x : at.x + Math.sin(a) * 6, m ? m.z : at.z + Math.cos(a) * 6, 2, inside);
   }
+}
+
+/**
+ * Fills the world with footsteps from one spot on a fine grid, against the real walls and slopes, and names every
+ * quest place, person, object and spawn that nobody can walk (or swim) to.
+ */
+export async function flood(env: Parameters<typeof resolveSpot>[0], from: Parameters<typeof spot>[0], say: (s: string) => void = () => {}): Promise<{ cells: number; missing: string[] }> {
+  const G = 0.7, a = resolveSpot(env, spot(from)), inside = !!spot(from).interior, seen = new Map<number, number[]>(), queue: number[] = [Math.round(a.x / G), Math.round(a.z / G), a.y]; let head = 0, n = 0;
+  const key = (i: number, k: number) => (i + 4096) * 8192 + k + 4096, mark = (i: number, k: number, y: number) => { const id = key(i, k), l = seen.get(id); if (l) { if (l.some((v) => Math.abs(v - y) < 1)) return false; l.push(y); } else seen.set(id, [y]); return true; };
+  mark(queue[0]!, queue[1]!, a.y); let t = performance.now();
+  while (head < queue.length) {
+    const i = queue[head++]!, k = queue[head++]!, y = queue[head++]!, x = i * G, z = k * G; n++;
+    if (head > 3e6) { queue.splice(0, head); head = 0; }
+    if (performance.now() - t > 60) { await new Promise((ok) => setTimeout(ok)); t = performance.now(); if (n % 40 === 0) say(`${n} cells`); }
+    for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const ni = i + di, nk = k + dk, nx = ni * G, nz = nk * G; if (Math.abs(nx) > 505 || Math.abs(nz) > 505) continue;
+      let f = env.floor(nx, nz, y); if (f === null) continue; if (!inside && f < env.waterLevel - 0.95) f = env.waterLevel - 0.95;
+      const l = seen.get(key(ni, nk)); if (l?.some((v) => Math.abs(v - f!) < 1)) continue;
+      if (f - y > 0.75 || f - y < -5 || !env.clear(x, Math.max(y, f) + 0.75, z, nx, Math.max(y, f) + 0.75, nz, 0.28)) continue;
+      if (mark(ni, nk, f)) queue.push(ni, nk, f);
+    }
+  }
+  const spots: [string, Parameters<typeof resolveSpot>[1]][] = [...[...NPCS.values()].map((q) => [`npc ${q.id}`, q.spot] as [string, typeof q.spot]), ...[...INTERACT.values()].map((q) => [`object ${q.id}`, q.spot] as [string, typeof q.spot]), ...[...SPAWN.values()].map((q) => [`spawn ${q.id}`, q.spot] as [string, typeof q.spot]), ...QUEST_LIST.flatMap((q) => q.objectives.filter((o) => o.at).map((o) => [`goal ${o.id}`, o.at!] as [string, NonNullable<typeof o.at>]))];
+  const missing: string[] = [];
+  for (const [name, s] of spots) {
+    if (!!s.interior !== inside) continue; const p = resolveSpot(env, s), i = Math.round(p.x / G), k = Math.round(p.z / G); let ok = false, best = 99;
+    for (let r = 0; r <= 40 && !ok; r++) for (let q = -r; q <= r; q++) for (const [u, v] of [[q, -r], [q, r], [-r, q], [r, q]] as const) { const l = seen.get(key(i + u, k + v)); if (l?.some((y) => Math.abs(y - p.y) < 2.2)) { best = Math.min(best, Math.hypot(u, v) * G); if (best <= 2) ok = true; } }
+    if (!ok) missing.push(`${name} at ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}: nearest step ${best > 90 ? 'over 28' : best.toFixed(1)} m`);
+  }
+  return { cells: n, missing };
 }

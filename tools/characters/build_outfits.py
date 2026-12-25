@@ -28,15 +28,15 @@ def main():
     a = sys.argv[1:]; geo = '--geo' in a; draft = '--draft' in a; a = [x for x in a if not x.startswith('--')]; names = [a[0]] if a[0] != 'all' else ['wizard', 'rogue', 'warrior', 'ranger', 'cleric', 'warlock']; bodies = a[1:] or ALL
     os.makedirs(OUT + '/outfit', exist_ok=True); os.makedirs(RAW, exist_ok=True); ref = G.Body(races.build('human', 'm')); weave()
     for n in names:
-        t0 = time.time(); mod = importlib.import_module('outfits.' + n); k = Kit(ref); o = Outfit(n, ref, 1024 if draft else getattr(mod, 'ATLAS', 2048)); mod.build(o, k); print(n, 'geometry', round(time.time() - t0, 1), 's', len(o.parts), 'parts', flush=True)
+        t0 = time.time(); mod = importlib.import_module('outfits.' + n); k = Kit(ref); o = Outfit(n, ref, min(1024, getattr(mod, 'ATLAS', 2048)) if draft else getattr(mod, 'ATLAS', 2048)); mod.build(o, k); print(n, 'geometry', round(time.time() - t0, 1), 's', len(o.parts), 'parts', flush=True)
         o.layout() if geo else o.bake(f'{OUT}/outfit/{n}', verbose=True, ss=1 if draft else 2)
         fn = f'{OUT}/outfit/{n}.json'; info = json.load(open(fn)) if os.path.exists(fn) else {}; meta = mod.META
-        info.update(id=n, tex=n, show=meta.get('show', ['hands']), dyes=meta['dyes'], headgear=meta.get('headgear'), emissive=meta.get('emissive'), gloves=meta.get('gloves'), texel=round(2048 / o.dens * o.atlas / 2048, 4)); info.setdefault('chains', {}); info.setdefault('crush', {})
+        info.update(id=n, tex=n, show=meta.get('show', ['hands']), dyes=meta['dyes'], headgear=meta.get('headgear'), emissive=meta.get('emissive'), gloves=meta.get('gloves'), nohead=meta.get('nohead'), nobody=meta.get('nobody'), hem=meta.get('hem'), texel=round(2048 / o.dens * o.atlas / 2048, 4)); info.setdefault('chains', {}); info.setdefault('crush', {})
         for bk in bodies:
             t1 = time.time(); r, s = bk.split('_'); b = ref if bk == 'human_m' else G.Body(races.build(r, s)); lods, ch, bones = o.meshes(b); w = Writer()
             for i, m in enumerate(lods): w.add(f'outfit_LOD{i}', m)
             p = f'{RAW}/{n}_{bk}.glb'; w.save(p); info['chains'][bk] = ch; info['bones'] = bones[52:]
-            if meta.get('headgear'): info['crush'][bk] = crush(b, meta)
+            if meta.get('headgear') and not meta.get('nobody') and not meta.get('nohead'): info['crush'][bk] = crush(b, meta)
             r = subprocess.run(['node', HERE + '/pack.mjs', p, f'{OUT}/outfit/{n}_{bk}.glb'], capture_output=True, text=True); print(bk, round(time.time() - t1, 1), 's', r.stdout.strip() or r.stderr[-600:], flush=True)
         json.dump(info, open(fn, 'w'), separators=(',', ':'))
     subprocess.run([sys.executable, HERE + '/build_manifest.py'])

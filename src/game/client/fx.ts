@@ -73,7 +73,7 @@ export class Effects {
     this.charge?.stop(); this.charge = null; this.holdLoop?.stop(0.1); this.holdLoop = null;
     if (!a) return;
     const school = SCHOOL[a.family];
-    if (school && this.vfx.charge) { this.charge = this.vfx.charge(school, this.hand(view, at), { scale: 0.9 }); this.holdLoop = this.audio.loop('channel', { at: V(at, 1.2), volume: 0.35 }); }
+    if (school && this.vfx.charge) { this.charge = this.vfx.charge(school, this.hand(view, at), { scale: 0.55 }); this.holdLoop = this.audio.loop('channel', { at: V(at, 1.2), volume: 0.35 }); }
     else if (a.tags?.includes('draw')) this.sfx('bow_draw', at);
   }
   /** The heavy attack is fully charged: a glint and a tone say "now". */

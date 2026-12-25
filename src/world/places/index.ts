@@ -70,10 +70,10 @@ export function interior(): Mesher { if (!under) { under = new Mesher(); buildCr
 /** Finished models, outdoors and below. Needs the manifest. */
 export function placed(): readonly Placed[] { prepareGround(); return dress(); }
 export function placeColliders(): ColliderDesc[] { return [...outdoor().colliders, ...interior().colliders, ...modelColliders(placed())]; }
-export interface Room { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; c: [number, number, number]; soft: number }
+export interface Room { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; c: [number, number, number]; soft: number; /** doorways, when nothing else of the room lets one see outside */ doors?: Vector3[] }
 /** Rooms with their own light instead of the sky's: centre, half size, yaw, colour. */
 export function rooms(): Room[] {
-  const Y = CASTLE_Y, R: Room[] = [{ x: HALL.x, y: Y + 13, z: HALL.z, hx: HALL.len / 2 - 0.7, hy: 14.5, hz: HALL.w / 2 - 0.7, yaw: 0, c: [0.34, 0.265, 0.19], soft: 1.2 }, { x: ARCHIVE.x, y: Y + 11, z: ARCHIVE.z, hx: ARCHIVE.len / 2 - 0.6, hy: 12.5, hz: ARCHIVE.w / 2 - 0.6, yaw: ARCHIVE.yaw, c: [0.32, 0.25, 0.18], soft: 1.2 }];
+  const Y = CASTLE_Y, R: Room[] = [{ x: HALL.x, y: Y + 13, z: HALL.z, hx: HALL.len / 2 - 0.7, hy: 14.5, hz: HALL.w / 2 - 0.7, yaw: 0, c: [0.34, 0.265, 0.19], soft: 1.2, doors: [new Vector3(HALL.x + 8.6, Y + 2.4, HALL.z - HALL.w / 2)] }, { x: ARCHIVE.x, y: Y + 11, z: ARCHIVE.z, hx: ARCHIVE.len / 2 - 0.6, hy: 12.5, hz: ARCHIVE.w / 2 - 0.6, yaw: ARCHIVE.yaw, c: [0.32, 0.25, 0.18], soft: 1.2, doors: [new Vector3(ARCHIVE.x + (Math.sin(ARCHIVE.yaw) * ARCHIVE.w) / 2, Y + 2, ARCHIVE.z + (Math.cos(ARCHIVE.yaw) * ARCHIVE.w) / 2)] }];
   for (const i of [0, 1, 2]) { const h = HOUSES[i]; R.push({ x: h.x, y: heightAt(h.x, h.z) + (i === 2 ? 4 : 1.9), z: h.z, hx: h.hx - 0.55, hy: i === 2 ? 5 : 1.9, hz: h.hz - 0.7, yaw: h.yaw, c: [0.26, 0.205, 0.15], soft: 0.6 }); }
   return R;
 }

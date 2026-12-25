@@ -1,7 +1,7 @@
 /** Four- and eight-legged creatures: own skeleton, planted feet with inverse kinematics, procedural actions, shell fur. */
 import { type BufferGeometry, Color, FrontSide, Group, InstancedBufferGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Object3D, SkinnedMesh, Vector3, type Material } from 'three';
 import type { AnimName, CharacterView, LocomotionState, PlayOpts, SocketName } from '../core/contracts';
-import { cached, loadGeometries, url } from './data';
+import { cached, Lease, url } from './data';
 import { depthFor, type FxUniforms, hook, makeFx } from './materials';
 import { type Arr, clamp, compose, damp, qAxis, qBetween, qMul, qRot, smooth } from './quat';
 import { DirectSkeleton, skinned } from './skeleton';
@@ -58,12 +58,12 @@ function furMaterial(fx: FxUniforms, info: BeastInfo, look: BeastLook, shells: n
 	vec3 d=normalize(normal*(1.-.55*vChrH+stand)+_flow*(.35+.85*vChrH)*(1.-stand));transformed+=d*len*vChrH;vChrFlow=_flow;}`).replace('attribute vec2 uv;', ''),
     frag: (s) => s.replace('#include <common>', '#include <common>\nuniform float uChrCell,uChrShells;uniform vec3 uChrTint;varying float vChrH;varying float vChrLen;varying vec3 vChrFlow;vec3 chrFurJ=vec3(0.);')
       .replace('#include <map_fragment>', `#include <map_fragment>
-	float chrFw=max(length(dFdx(vChrBind)),length(dFdy(vChrBind)));float chrLv=max(0.,floor(log2(chrFw*1.6/uChrCell)));float chrCell=uChrCell*exp2(chrLv),chrSharp=1./(1.+chrLv*.8);
+	float chrFw=max(length(dFdx(vChrBind)),length(dFdy(vChrBind)));float chrLv=max(0.,floor(log2(chrFw*1.6/uChrCell)));float chrCell=uChrCell*exp2(chrLv),chrSharp=1./(1.+chrLv*1.3);
 	vec3 chrP=vChrBind/chrCell,chrI=floor(chrP),chrF=fract(chrP)-.5;float chrA=chrHash(chrI*.137+.21),chrB=chrHash(chrI*.173+3.7),chrC=chrHash(chrI*.119+7.9);float chrTuft=chrNoise(vChrBind*38.),chrBig=chrNoise(vChrBind*9.);
 	if(vChrH>.001){float tall=.45+.55*chrA;tall*=.72+.5*chrTuft;float k=1.-vChrH/tall;vec3 o=chrF-(vec3(chrB,chrC,chrA)-.5)*.3;if(k<=0.||dot(o,o)>.62*k)discard;}
-	chrFurJ=vec3(chrA,chrB,chrC)-.5;float chrRoot=smoothstep(0.,.75,vChrH);float chrFurry=smoothstep(.002,.010,vChrLen);
-	diffuseColor.rgb=uChrTint*(1.+(chrA+chrB-1.)*.42*chrSharp)*(.82+.36*chrBig)*mix(1.,mix(.34,1.22,chrRoot)*(.80+.40*chrTuft),chrFurry);`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(vChrFlow,0.)).xyz*0.+chrFurJ*.5*chrFurry*chrSharp);`)
+	chrFurJ=vec3(chrA,chrB,chrC)-.5;float chrRoot=smoothstep(0.,.75,vChrH);float chrFurry=smoothstep(.0008,.006,vChrLen);
+	diffuseColor.rgb=uChrTint*(1.+(chrA+chrB-1.)*.42*chrSharp*smoothstep(0.,.3,vChrH)+(chrNoise(vChrBind*330.)-.5)*.5*chrSharp)*(.82+.36*chrBig)*mix(1.,mix(mix(.78,.34,chrSharp),mix(1.05,1.22,chrSharp),chrRoot)*(.80+.40*chrTuft),chrFurry);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(vChrFlow,0.)).xyz*0.+chrFurJ*.5*chrFurry*chrSharp*smoothstep(0.,.3,vChrH));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.42,.88,chrFurry);') });
   return m;
 }
@@ -76,17 +76,17 @@ function hardMaterial(fx: FxUniforms, eye: Color): MeshStandardMaterial {
 
 export class Beast implements CharacterView {
   readonly root = new Group(); height = 1; readonly fx = makeFx();
-  private info!: BeastInfo; private look!: BeastLook; private skel!: DirectSkeleton; private lods: SkinnedMesh[][] = [[], [], []]; private lod = -1; private own: Material[] = [];
+  private info!: BeastInfo; private look!: BeastLook; private skel!: DirectSkeleton; private lods: SkinnedMesh[][] = [[], [], []]; private lod = -1; private own: Material[] = []; private use = new Lease();
   private rest!: Arr; private W!: Arr; private P!: Arr; private legs: Leg[] = []; private readonly sockets = {} as Record<SocketName, Object3D>; private hackle = { value: 0 }; private B: Record<string, number> = {};
   private loco: LocomotionState = { forward: 0, right: 0, vertical: 0, grounded: true, swimming: false, crouching: false, combat: false }; private act: { name: AnimName; keys: Key[]; t: number; d: number; loop: boolean; w: number; fade: number; ending: boolean; done: () => void } | null = null;
   private M: Motion = { ...REST }; private T: Motion = { ...REST }; private time = Math.random() * 40; private phase = Math.random(); private vx = 0; private vz = 0; private skipped = 0; private frame = Math.floor(Math.random() * 8); private last = new Vector3(); private lastYaw = 0; private spin = 0; private fresh = true; private combat = 0; private lookT: Vector3 | null = null; private lookYaw = 0; private lookPitch = 0; private bob = 0; private gone = false; private side = Math.random() < 0.5 ? 1 : -1; private nextIdle = 2;
 
   async build(look: BeastLook): Promise<this> {
     this.look = look; const info = (this.info = await cached(`beast:${look.model}`, () => fetch(url(`beast/${look.model}.json`)).then((r) => { if (!r.ok) throw new Error(`beast ${look.model}: ${r.status}`); return r.json() as Promise<BeastInfo>; })));
-    const g = await loadGeometries(`beast/${look.model}.glb`); if (this.gone) return this; const n = info.bones.length; this.height = info.height * look.scale; this.root.scale.setScalar(look.scale); this.skel = new DirectSkeleton(n); this.rest = new Float32Array(info.joints.flat()); this.W = new Float32Array(n * 4); this.P = new Float32Array(n * 3);
+    const g = await this.use.geo(`beast/${look.model}.glb`); if (this.gone) return this; const n = info.bones.length; this.height = info.height * look.scale; this.root.scale.setScalar(look.scale); this.skel = new DirectSkeleton(n); this.rest = new Float32Array(info.joints.flat()); this.W = new Float32Array(n * 4); this.P = new Float32Array(n * 3);
     info.bones.forEach((b, i) => { this.B[b] = i; }); const depth = depthFor(this.fx, null, 0), hard = hardMaterial(this.fx, new Color(look.eye ?? info.eye)), ghost = new MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.own.push(depth, hard, ghost); const R = this.rest, at = (i: number, v: Vector3) => v.set(R[i * 3], R[i * 3 + 1], R[i * 3 + 2]);
     for (let l = 0; l < 3; l++) {
-      const src = g.get(`fur_LOD${l}`); if (src) { const inst = shelled(src, info.shells[l]), mat = furMaterial(this.fx, info, look, info.shells[l], this.hackle); this.own.push(mat); const me = skinned(inst, mat, this.skel, info.height); me.castShadow = false; me.boundingSphere!.radius *= 1.6; this.lods[l].push(me); }
+      const src = g.get(`fur_LOD${l}`); if (src) { const inst = await this.use.get(`shells:${look.model}:${l}`, () => shelled(src, info.shells[l]), (q) => q.dispose()), mat = furMaterial(this.fx, info, look, info.shells[l], this.hackle); this.own.push(mat); const me = skinned(inst, mat, this.skel, info.height); me.castShadow = false; me.boundingSphere!.radius *= 1.6; this.lods[l].push(me); }
       const h = g.get(`hard_LOD${l}`); if (h) { const me = skinned(h, hard, this.skel, info.height); me.customDepthMaterial = depth; me.castShadow = l === 0; this.lods[l].push(me); }
       const sh = g.get(`fur_LOD${l ? 2 : 1}`); if (sh) { const me = skinned(sh, ghost, this.skel, info.height); me.customDepthMaterial = depth; me.receiveShadow = false; me.renderOrder = -1; this.lods[l].push(me); }   // casts the shadow for all shells
     }
@@ -111,7 +111,7 @@ export class Beast implements CharacterView {
   weaponTip(out: Vector3): Vector3 { return this.sockets.handR.getWorldPosition(out); }
   lookAt(t: Vector3 | null): void { this.lookT = t; }
   setEffect(k: 'flash' | 'dissolve' | 'stealth' | 'frozen' | 'burning', a: number): void { this.fx[`uChr${k[0].toUpperCase()}${k.slice(1)}`].value = a; }
-  dispose(): void { this.gone = true; this.act?.done(); this.act = null; for (const m of this.own) m.dispose(); this.skel?.dispose(); this.root.removeFromParent(); }
+  dispose(): void { this.gone = true; this.act?.done(); this.act = null; for (const m of this.own) m.dispose(); this.skel?.dispose(); this.use.release(); this.root.removeFromParent(); }
 
   update(dt: number, dist: number): void {
     this.skipped += dt; this.frame++; this.setLod(dist < 13 ? 0 : dist < 36 ? 1 : 2); const every = dist < 24 ? 1 : dist < 50 ? 2 : dist < 90 ? 4 : 8; if (this.frame % every) return;
@@ -176,7 +176,7 @@ export class Beast implements CharacterView {
       if (quad) {
         if (nm === 'spine1') { x = flex; y = go * (1 - gal) * Math.sin(ph) * 0.05 + this.spin * 0.05; } else if (nm === 'spine2') { x = flex * 0.8; y = this.spin * 0.05; } else if (nm === 'chest') { x = -flex * 0.6; y = this.spin * 0.05; }
         else if (nm === 'neck1') { x = M.neck * 0.6 + cmb * 0.24 * (1 - act) + go * 0.16 + sniff * 0.5 - bp * 0.5 + mow; y = this.lookYaw * 0.3 + gl * 0.35 + M.turn * 0.4 + this.spin * 0.08; } else if (nm === 'neck2') { x = M.neck * 0.4 + cmb * 0.08 * (1 - act) + go * 0.10 + sniff * 0.35; y = this.lookYaw * 0.3 + gl * 0.3 + M.turn * 0.3; }
-        else if (nm === 'head') { x = M.head - cmb * 0.30 * (1 - act) - go * 0.22 - sniff * 0.5 + this.lookPitch * 0.6 - bp * 0.3 - mow; y = this.lookYaw * 0.3 + gl * 0.35 + M.turn * 0.3; z = M.tilt; } else if (nm === 'jaw') x = 0.03 + M.jaw * 0.75 + cmb * 0.10 * (1 - act) + (run * 0.16 + go * 0.05) * (1 - act) + sniff * 0;
+        else if (nm === 'head') { x = M.head - cmb * 0.30 * (1 - act) - go * 0.22 - sniff * 0.5 + this.lookPitch * 0.6 - bp * 0.3 - mow; y = this.lookYaw * 0.3 + gl * 0.35 + M.turn * 0.3; z = M.tilt; } else if (nm === 'jaw') x = -0.045 + M.jaw * 0.75 + cmb * 0.10 * (1 - act) + (run * 0.16 + go * 0.05) * (1 - act) + sniff * 0;
         else if (nm.startsWith('ear')) { const l = nm.endsWith('l') ? 1 : -1, tw = Math.max(0, Math.sin(t * 1.3 + l * 2.1) - 0.93) * 6 * still; const bk = Math.max(M.ears, cmb * 0.8, gal * 0.7); x = -bk * 0.85; z = -l * (bk * 0.25 + tw * 0.3); y = l * tw * 0.8; }
         else if (nm.startsWith('tail')) { const i = +nm[4]; x = (i === 1 ? 1 : 0.5) * (0.10 - gal * 0.34 - go * 0.12 + cmb * -0.10 + M.tail * 0.6) + Math.sin(ph * 2 - i * 0.7) * go * 0.05; y = Math.sin(t * 1.1 - i * 0.55) * 0.09 * (still * 0.8 + 0.3) - this.spin * 0.10 + Math.sin(ph - i * 0.6) * go * 0.07; }
         else if (nm.startsWith('scap')) { const L = legs.find((o) => o.g === b)!; x = clamp((L.foot.z - L.home.z) * -0.45, -0.3, 0.3) * (1 - M.air) - M.air * M.reach * 0.35; }
@@ -218,5 +218,5 @@ export class Beast implements CharacterView {
 }
 /** Footfall offsets per gait: front left, front right, hind left, hind right */
 const QUADRUPED = [[0.25, 0.75, 0, 0.5], [0, 0.5, 0.5, 0], [0.50, 0.40, 0.92, 0]] as const;
-const shells = new Map<string, BufferGeometry>();
-function shelled(g: BufferGeometry, n: number): BufferGeometry { const k = `${g.uuid}:${n}`; let o = shells.get(k); if (!o) { const i = new InstancedBufferGeometry(); for (const [name, a] of Object.entries(g.attributes)) i.setAttribute(name, a as never); i.setIndex(g.index); i.instanceCount = n; o = i; shells.set(k, o); } return o; }
+/** The same vertices, drawn n times by one call */
+function shelled(g: BufferGeometry, n: number): BufferGeometry { const i = new InstancedBufferGeometry(); for (const [name, a] of Object.entries(g.attributes)) i.setAttribute(name, a as never); i.setIndex(g.index); i.instanceCount = n; return i; }

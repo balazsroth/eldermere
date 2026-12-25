@@ -94,7 +94,7 @@ export class Trees {
     const items = placeTrees().filter((t, i) => t.solid || (hash2(i, 5, 7) & 255) / 255 < dens).map((t) => ({ k: t.k, x: t.x, y: t.y, z: t.z, s: t.s, q: new Quaternion().setFromAxisAngle(ax.set(Math.cos(t.yaw * 7), 0, Math.sin(t.yaw * 7)), 0.075 * Math.abs(Math.sin(t.yaw * 13))).multiply(new Quaternion().setFromAxisAngle(up, t.yaw)), t: t.t }));
     this.field = new Field(this.scene, kinds, items, Math.min(4, this.q.shadowCascades), (m) => instancedDepth(m, wind.has(m), leafy.has(m)));
     this.impostors = new Impostors(this.r, imp, items.length + 8, hi, REFLECT_LAYER);
-    this.scene.add(this.impostors.mesh);
+    this.scene.add(this.impostors.mesh); if (this.q.shadows && this.q.shadowCascades > 1) { this.impostors.casters(this.scene, Math.min(4, this.q.shadowCascades), 1500); this.field.onShadow = (c, i) => this.impostors.shadow(this.field, c, i); }
     if (this.q.reflections === 'planar') { this.scene.add(this.impostors.all); this.impostors.fillAll(this.field, (x, z) => Math.hypot(x, z - 50) < 420); }
     this.field.beginImpostor = () => this.impostors.begin(); this.field.onImpostor = (i, fade) => this.impostors.put(this.field, i, fade); this.field.endImpostor = () => this.impostors.end();
   }

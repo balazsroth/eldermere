@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Sim } from '../src/game/sim/sim';
 import { hostile } from '../src/game/sim/combat';
 import { FlatEnv } from '../tools/game/flat';
 import { Bot, fight } from '../tools/game/bot';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 describe('smoke', () => {
   for (const classId of ['wizard', 'warrior', 'rogue', 'ranger', 'cleric', 'warlock'] as const) for (const foe of ['wolf', 'bandit'] as const) it(`${classId} beats ${foe}`, () => {

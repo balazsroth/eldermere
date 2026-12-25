@@ -178,6 +178,7 @@ export interface MonsterDef {
   undead?: boolean; elite?: boolean; boss?: boolean; swims?: boolean;
   attacks: MonsterAttackDef[];
   weapon?: [WeaponModelId, WeaponModelId];
+  /** A person with an own face: the body is made with `createNpc(look)` instead of the model of `view`. */ look?: string;
 }
 
 // ------------------------------------------------------------------ items

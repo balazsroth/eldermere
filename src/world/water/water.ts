@@ -228,11 +228,11 @@ export class Water {
   }
 
   private plane = new Plane(); private tmp = new Vector4(); private q4 = new Vector4();
-  update(cam: PerspectiveCamera): void {
+  update(cam: PerspectiveCamera, open = true): void {
     this.frame++;
     const U = this.uniforms, a = this.at; U.uRain.value = a.info.rain; U.uWind.value = a.wind; U.uFlash.value = a.flash;
     U.uGlow.value.setRGB(0.004, 0.022, 0.017).multiplyScalar(a.night * (0.8 + 0.2 * Math.sin(WFX.uWfxTime.value * 0.7)));
-    const vis = !a.info.interior; for (const m of this.group) m.visible = vis;
+    const vis = open && !a.info.interior; for (const m of this.group) m.visible = vis;
     U.uHas.value.y = 0;
     if (!vis || !this.reflectionsOn || cam.position.y < 0.1) return;
     // only when the lake can fill a worthwhile part of the view

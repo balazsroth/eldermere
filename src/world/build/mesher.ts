@@ -2,7 +2,7 @@
  * Procedural masonry. A Mesher collects triangles in three detail buckets, with texture layer, tint and weathering per
  * vertex, so a whole castle is a handful of draw calls. Local frames: +z faces outwards, +x runs to the right, y up.
  */
-import { Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix4, ShapeUtils, Vector2, Vector3 } from 'three';
 import type { ColliderDesc } from '../../core/contracts';
 import { PUFFS } from '../fx/puffs';
 import { FIRE, LAMPS, type Lamp } from '../fx/lamps';
@@ -19,7 +19,25 @@ const SPECIAL: Record<string, number> = { glass: GLASS, stained: STAINED, glow: 
 export type AnyMat = Mat | 'glass' | 'stained' | 'glow' | 'copper' | 'gold';
 export type V3 = [number, number, number]; export type V2 = [number, number];
 
-export class Bucket { p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; l: number[] = []; i: number[] = []; }
+/** Growing vertex buffers, 32 bytes per vertex: place, normal, texture place, colour + weathering, and layer + variation (x 64) + candle light. */
+export class Bucket {
+  nv = 0; ni = 0; p = new Float32Array(0); n = new Int8Array(0); uv = new Float32Array(0); c = new Uint8Array(0); l = new Uint8Array(0); i = new Uint32Array(0);
+  room(v: number, i: number): void {
+    if (this.nv + v > this.p.length / 3) { const m = Math.max(this.nv + v, Math.ceil(this.nv * 1.6), 256), g = <T extends Float32Array | Int8Array | Uint8Array>(o: T, k: number): T => { const a = new (o.constructor as new (n: number) => T)(m * k); a.set(o as never); return a; }; this.p = g(this.p, 3); this.n = g(this.n, 4); this.uv = g(this.uv, 2); this.c = g(this.c, 4); this.l = g(this.l, 4); }
+    if (this.ni + i > this.i.length) { const a = new Uint32Array(Math.max(this.ni + i, Math.ceil(this.ni * 1.6), 512)); a.set(this.i); this.i = a; }
+  }
+  /** Colours in bytes, normal of length 1. */
+  vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number, r: number, g: number, b: number, a: number, lay: number, rnd: number, spill: number): number {
+    if (this.nv * 3 >= this.p.length) this.room(1, 0); const k = this.nv++, q = k * 4, P = this.p, N = this.n, C = this.c, L = this.l; P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z; N[q] = nx * 127; N[q + 1] = ny * 127; N[q + 2] = nz * 127; this.uv[k * 2] = u; this.uv[k * 2 + 1] = w;
+    C[q] = r < 255 ? r : 255; C[q + 1] = g < 255 ? g : 255; C[q + 2] = b < 255 ? b : 255; C[q + 3] = a < 255 ? a : 255; L[q] = lay; L[q + 1] = Math.min(255, rnd * 64); L[q + 2] = Math.min(255, spill * 255); return k;
+  }
+  tri(a: number, b: number, c: number): void { if (this.ni + 3 > this.i.length) this.room(0, 3); this.i[this.ni++] = a; this.i[this.ni++] = b; this.i[this.ni++] = c; }
+  free(): void { this.nv = this.ni = 0; this.p = new Float32Array(0); this.n = new Int8Array(0); this.uv = new Float32Array(0); this.c = new Uint8Array(0); this.l = new Uint8Array(0); this.i = new Uint32Array(0); }
+  geometry(): BufferGeometry | null { return this.ni ? makeGeo(this.p.slice(0, this.nv * 3), this.n.slice(0, this.nv * 4), this.uv.slice(0, this.nv * 2), this.c.slice(0, this.nv * 4), this.l.slice(0, this.nv * 4), this.i.slice(0, this.ni)) : null; }
+}
+export function makeGeo(p: Float32Array, n: Int8Array, uv: Float32Array, c: Uint8Array, l: Uint8Array, i: Uint32Array): BufferGeometry {
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(p, 3)); g.setAttribute('normal', new BufferAttribute(n, 4, true)); g.setAttribute('uv', new BufferAttribute(uv, 2)); g.setAttribute('aCol', new BufferAttribute(c, 4, true)); g.setAttribute('aLay', new BufferAttribute(l, 4)); g.setIndex(new BufferAttribute(p.length / 3 < 65536 ? new Uint16Array(i) : i, 1)); g.computeBoundingSphere(); return g;
+}
 export interface Op { x: number; y: number; w: number; h: number; kind: 'lancet' | 'two' | 'three' | 'round' | 'rect' | 'slit' | 'oculus' | 'door' | 'gate'; /** depth of the reveal */ d?: number; glass?: AnyMat | null; /** share of lamps behind it */ lit?: number; hood?: boolean; k?: number }
 
 const UP = new Vector3(0, 1, 0);
@@ -29,7 +47,7 @@ export class Mesher {
   private B = this.main; private m = new Matrix4(); private yaw = 0;
   private layer = 3; private tile = 2.4; private tint: V3 = [1, 1, 1]; private weather = 1; private rnd = 0.5; /** candle light spilling onto the stone around a window */ private spill = 0; private seed = 1;
   /** Drops the triangles once they are uploaded; colliders stay. */
-  release(): void { for (const b of [this.main, this.fine, this.tiny]) { b.p = []; b.n = []; b.uv = []; b.c = []; b.l = []; b.i = []; } }
+  release(): void { for (const b of [this.main, this.fine, this.tiny]) b.free(); }
   rand(): number { this.seed = (Math.imul(this.seed, 1103515245) + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }
 
   // ------------------------------------------------------------------ state
@@ -47,19 +65,17 @@ export class Mesher {
 
   // ------------------------------------------------------------------ primitives
   v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number): number {
-    const e = this.m.elements, B = this.B, k = B.p.length / 3;
-    B.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+    const e = this.m.elements;
     let X = e[0] * nx + e[4] * ny + e[8] * nz, Y = e[1] * nx + e[5] * ny + e[9] * nz, Z = e[2] * nx + e[6] * ny + e[10] * nz; const l = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); X *= l; Y *= l; Z *= l;
-    B.n.push(X, Y, Z); B.uv.push(u, w); B.c.push(this.tint[0], this.tint[1], this.tint[2], this.weather); B.l.push(this.layer, this.rnd, this.spill);
-    return k;
+    return this.B.vert(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], X, Y, Z, u, w, this.tint[0] * 127.5, this.tint[1] * 127.5, this.tint[2] * 127.5, this.weather * 255, this.layer, this.rnd, this.spill);
   }
-  tri(a: number, b: number, c: number): void { this.B.i.push(a, b, c); }
+  tri(a: number, b: number, c: number): void { this.B.tri(a, b, c); }
   /** Corners counter-clockwise seen from outside. Texture runs level around walls and along slopes. */
   quad(a: V3, b: V3, c: V3, d: V3): void {
     const n = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new Vector3(d[0] - a[0], d[1] - a[1], d[2] - a[2])); if (n.lengthSq() < 1e-12) n.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2])); if (n.lengthSq() < 1e-14) return; n.normalize();
     const U = Math.abs(n.y) > 0.985 ? new Vector3(1, 0, 0) : new Vector3().crossVectors(UP, n).normalize(), W = new Vector3().crossVectors(n, U), t = 1 / this.tile;
     const q = [a, b, c, d].map((p) => this.v(p[0], p[1], p[2], n.x, n.y, n.z, (p[0] * U.x + p[1] * U.y + p[2] * U.z) * t, (p[0] * W.x + p[1] * W.y + p[2] * W.z) * t));
-    this.B.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+    this.B.tri(q[0], q[1], q[2]); this.B.tri(q[0], q[2], q[3]);
   }
   /** Flat face in the local xy plane at depth z, facing +z (or -z), with holes. */
   face(contour: V2[], holes: V2[][], z = 0, back = false, bulge = 0, halfW = 1): void {
@@ -75,7 +91,7 @@ export class Mesher {
     for (let i = 0; i < n; i++) {
       const a = P[i], b = P[(i + 1) % n], a0 = Bt[i], b0 = Bt[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, N: V3 = [dz / l, 0, -dx / l];
       const k = [this.v(b0[0], y0, b0[1], ...N, (u - l) * t, y0 * t), this.v(a0[0], y0, a0[1], ...N, u * t, y0 * t), this.v(a[0], yt, a[1], ...N, u * t, yt * t), this.v(b[0], yt, b[1], ...N, (u - l) * t, yt * t)]; u -= l;
-      this.B.i.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+      this.B.tri(k[0], k[1], k[2]); this.B.tri(k[0], k[2], k[3]);
       if (cap) { const a2 = off(a, -cap), b2 = off(b, -cap); this.quad([b[0], yt, b[1]], [a[0], yt, a[1]], [a2[0], y1, a2[1]], [b2[0], y1, b2[1]]); }
     }
     const flat = (y: number, up: boolean) => { const Q = up && cap ? P.map((p) => off(p, -cap)) : up ? P : Bt, k = Q.map((p) => this.v(p[0], y, p[1], 0, up ? 1 : -1, 0, p[0] * t, -p[1] * t)); for (let i = 1; i < n - 1; i++) if (up) this.tri(k[0], k[i + 1], k[i]); else this.tri(k[0], k[i], k[i + 1]); };
@@ -137,7 +153,7 @@ export class Mesher {
   /** Stone surround, reveal, tracery and glass of an opening that was left out of a face at z = 0. */
   opening(o: Op, trim: V3 = [1.16, 1.12, 1.03]): void {
     const F = Mesher.outline(o), d = o.d ?? 0.55, ground = o.kind === 'door' || o.kind === 'gate', sp = o.kind === 'slit' || o.kind === 'gate' ? 0 : Math.min(0.16, o.w * 0.12), I = Mesher.outline(o, sp), n = F.length, open = o.glass === null;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i === 0 && ground) continue; this.quad([F[i][0], F[i][1], 0], [F[j][0], F[j][1], 0], [I[j][0], I[j][1], -d], [I[i][0], I[i][1], -d]); if (!open && o.kind !== 'slit') { const l = this.B.l, e = l.length; l[e - 10] = l[e - 7] = 0.16; l[e - 4] = l[e - 1] = 0.75; } }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (i === 0 && ground) continue; this.quad([F[i][0], F[i][1], 0], [F[j][0], F[j][1], 0], [I[j][0], I[j][1], -d], [I[i][0], I[i][1], -d]); if (!open && o.kind !== 'slit') { const l = this.B.l, e = this.B.nv * 4; l[e - 14] = l[e - 10] = 41; l[e - 6] = l[e - 2] = 191; } }
     if (o.kind === 'slit') { if (!open) this.with('iron', 0.12, () => this.face(I, [], -d)); return; }
     const arch = F.length > 4 && o.kind !== 'oculus'; if (!open) this.spill = 0.07;
     this.with('ashlar', trim, () => {
@@ -164,7 +180,7 @@ export class Mesher {
   /** Glass of an opening. Stained windows get coordinates of their own, 0..1 across and up, and one of three picture sets. */
   private motif = 0;
   private pane(o: Op, I: V2[], z: number, inner: boolean): void {
-    const r = this.save(), art = o.glass === 'stained' && o.w > 1.6, B = this.B, k = B.p.length / 3; this.use(o.glass ?? 'glass', [inner ? 2 : 0.5, inner || this.rand() < (o.lit ?? 0.75) ? 1 : 0, art ? Math.min(1.98, o.h / o.w / 4) : 0.5], 0); this.rnd = art ? 1 + (inner ? this.motif : (this.motif = (this.motif + 1) % 3)) + this.rand() * 0.98 : this.rand() * 0.98;
+    const r = this.save(), art = o.glass === 'stained' && o.w > 1.6, B = this.B, k = B.nv; this.use(o.glass ?? 'glass', [inner ? 2 : 0.5, inner || this.rand() < (o.lit ?? 0.75) ? 1 : 0, art ? Math.min(1.98, o.h / o.w / 4) : 0.5], 0); this.rnd = art ? 1 + (inner ? this.motif : (this.motif = (this.motif + 1) % 3)) + this.rand() * 0.98 : this.rand() * 0.98;
     this.face(I, [], z, inner); if (art) for (let i = 0; i < I.length; i++) { B.uv[(k + i) * 2] = (I[i][0] - o.x) / o.w + 0.5; B.uv[(k + i) * 2 + 1] = (I[i][1] - o.y) / o.h; } r();
   }
   /** Wall panel of width w centred on x = 0 with openings; `th` adds the inner face. */
@@ -187,7 +203,7 @@ export class Mesher {
     for (let i = 0; i < n; i++) { const x = -w / 2 + p * (i + 0.5); this.box(x, y + ph + mh / 2 - 0.02, out - th / 2, mw / 2, mh / 2, th / 2, 0.05); this.detail('fine', () => this.with('ashlar', [1.12, 1.08, 1], () => this.box(x, y + ph + mh + 0.05, out - th / 2, mw / 2 + 0.07, 0.09, th / 2 + 0.07, 0.06, true))); }
     if (o.corbels !== false) this.with('ashlar', [1.05, 1.02, 0.95], () => {
       this.quad([-w / 2, y - 0.28, 0], [w / 2, y - 0.28, 0], [w / 2, y, out], [-w / 2, y, out]); const c = Math.max(1, Math.round(w / 0.95));
-      this.detail('fine', () => { for (let i = 0; i < c; i++) { const x = -w / 2 + (w / c) * (i + 0.5); this.box(x, y - 0.2, out * 0.5, 0.17, 0.2, out * 0.52, 0.04, true); this.box(x, y - 0.55, out * 0.3, 0.15, 0.2, out * 0.32, 0.05, true); this.box(x, y - 0.85, out * 0.14, 0.13, 0.14, out * 0.16, 0.05, true); } });
+      this.detail('fine', () => { for (let i = 0; i < c; i++) { const x = -w / 2 + (w / c) * (i + 0.5); this.box(x, y - 0.2, out * 0.5, 0.17, 0.2, out * 0.52, 0, true); this.box(x, y - 0.55, out * 0.3, 0.15, 0.2, out * 0.32, 0, true); this.box(x, y - 0.85, out * 0.14, 0.13, 0.14, out * 0.16, 0, true); } });
     });
   }
   /** Stepped buttress against the wall plane, foot at y0, optional pinnacle of height `pin`. */

@@ -107,9 +107,9 @@ function encoder(r: WebGLRenderer): Encoder | null {
 }
 export const canCompress = (r: WebGLRenderer): boolean => !!encoder(r);
 
-function storage(r: WebGLRenderer, role: TexRole, srgb: boolean, w: number, h: number, layers: number, aniso: number, raw = 0): { gl: WebGL2RenderingContext; tex: WebGLTexture; target: number; out: ExternalTexture } {
-  const gl = r.getContext() as WebGL2RenderingContext, target = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, tex = gl.createTexture()!; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(target, tex);
-  if (layers) gl.texStorage3D(target, levels(w, h), raw || format(role, srgb), w, h, layers); else gl.texStorage2D(target, levels(w, h), raw || format(role, srgb), w, h);
+function storage(r: WebGLRenderer, role: TexRole, srgb: boolean, w: number, h: number, layers: number, aniso: number, raw = 0, made?: WebGLTexture): { gl: WebGL2RenderingContext; tex: WebGLTexture; target: number; out: ExternalTexture } {
+  const gl = r.getContext() as WebGL2RenderingContext, target = layers ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, tex = made ?? gl.createTexture()!; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(target, tex);
+  if (made) { /* storage exists */ } else if (layers) gl.texStorage3D(target, levels(w, h), raw || format(role, srgb), w, h, layers); else gl.texStorage2D(target, levels(w, h), raw || format(role, srgb), w, h);
   gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x && aniso > 1) gl.texParameterf(target, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(aniso, r.capabilities.getMaxAnisotropy()));
   const out = new ExternalTexture(tex); out.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; out.format = (role === 'normal' && !raw ? RED_GREEN_RGTC2_Format : RGBAFormat) as typeof out.format; out.anisotropy = aniso; out.addEventListener('dispose', () => gl.deleteTexture(tex)); return { gl, tex, target, out };
 }
@@ -132,14 +132,14 @@ export function compact(r: WebGLRenderer, t: Texture, role: TexRole, max: number
     const gl = r.getContext() as WebGL2RenderingContext, T = gl.TEXTURE_2D, src = gl.createTexture()!, raw = srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, W = w >> skip, H = h >> skip;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, src); gl.texStorage2D(T, levels(w, h), raw, w, h); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.texSubImage2D(T, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
-    const s = storage(r, role, srgb, W, H, 0, aniso, enc ? 0 : raw), wrap = (v: number) => (v === RepeatWrapping ? gl.REPEAT : v === 1002 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_S, wrap(t.wrapS)); gl.texParameteri(T, gl.TEXTURE_WRAP_T, wrap(t.wrapT)); out = s.out;
+    const s = storage(r, role, srgb, W, H, 0, aniso, enc ? 0 : raw, enc || skip ? undefined : src), wrap = (v: number) => (v === RepeatWrapping ? gl.REPEAT : v === 1002 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_S, wrap(t.wrapS)); gl.texParameteri(T, gl.TEXTURE_WRAP_T, wrap(t.wrapT)); out = s.out;
     if (enc) enc.run(src, w, h, s.tex, T, 0, role, srgb, skip);
-    else {
+    else if (skip) {
       const a = gl.createFramebuffer(), b = gl.createFramebuffer(); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b);
       for (let l = 0, n = levels(W, H); l < n; l++) { const x = Math.max(1, W >> l), y = Math.max(1, H >> l); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, src, l + skip); gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, s.tex, l); gl.blitFramebuffer(0, 0, x, y, 0, 0, x, y, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(a); gl.deleteFramebuffer(b);
     }
-    gl.deleteTexture(src);
+    if (s.tex !== src) gl.deleteTexture(src);
   });
   out.name = t.name; out.wrapS = t.wrapS; out.wrapT = t.wrapT; out.flipY = false; out.userData = { ...t.userData, w: W0(w, skip), h: W0(h, skip) }; img.close?.(); t.dispose(); return out;
 }

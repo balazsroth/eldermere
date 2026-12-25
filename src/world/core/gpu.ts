@@ -20,6 +20,11 @@ export function renderTo(r: WebGLRenderer, s: Object3D, c: Camera, target: WebGL
   r.autoClear = ac; r.shadowMap.autoUpdate = sh; r.xr.enabled = xr;
 }
 
+/** Waits until the graphics card has done everything asked of it so far. Without this, uploads pile up in memory faster than a slow card takes them. */
+export async function gpuIdle(r: WebGLRenderer): Promise<void> {
+  const gl = r.getContext() as WebGL2RenderingContext, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; gl.flush();
+  for (let i = 0; i < 2000; i++) { const k = gl.clientWaitSync(s, 0, 0); if (k !== gl.TIMEOUT_EXPIRED) break; await new Promise((f) => setTimeout(f, 4)); } gl.deleteSync(s);
+}
 /** Frees the arrays of a finished geometry once they are on the graphics card. Only for geometry nobody reads again. */
 export function gpuOnly(g: BufferGeometry): void {
   for (const a of [g.index, ...Object.values(g.attributes)]) if (a && (a as BufferAttribute).isBufferAttribute && (a as BufferAttribute).usage === StaticDrawUsage) (a as BufferAttribute).onUpload(function (this: BufferAttribute) { this.array = new (this.array.constructor as Uint8ArrayConstructor)(0); });

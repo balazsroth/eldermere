@@ -58,7 +58,7 @@ class Kit:
 
     def drape(s, P, row, gather=.3, steps=70, thick=.012, sdf=None, closed=True, iters=8, soft=10, seed=3, cut=None, g=9.):
         """Cloth simulation of the rows below `row`"""
-        nv, nu = P.shape[:2]; pin = np.zeros((nv, nu)); pin[:row] = 1; pin[row:row + soft] = np.linspace(1, 0, soft)[:, None]; su = np.ones(nv); su[row:] = 1 + gather * np.linspace(0, 1, nv - row) ** .6
+        nv, nu = P.shape[:2]; soft = min(soft, nv - row); pin = np.zeros((nv, nu)); pin[:row] = 1; pin[row:row + soft] = np.linspace(1, 0, soft)[:, None]; su = np.ones(nv); su[row:] = 1 + gather * np.linspace(0, 1, nv - row) ** .6
         X = G.cloth(P, closed, pin, sdf or s.torso, stretch_u=su, steps=steps, iters=iters, thick=thick, seed=seed, g=g); L = np.linalg.norm(np.diff(P, axis=0), axis=-1, keepdims=True); d = np.diff(X, axis=0); d /= np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-9); Y = X.copy()
         for r in range(row, nv): Y[r] = Y[r - 1] + d[r - 1] * L[r - 1]          # the solver stretches a little; the cut length counts
         return Y
@@ -205,6 +205,11 @@ def cuff_bind(chain, side, ta, tb, t0, t1):
     def f(p, W, idx):
         nv = W.shape[0]; t = np.linspace(t0, t1, nv); k = ss(ta, tb, t) * .9; q = ss(tb, t1, t); W *= (1 - k)[:, None, None]; W[..., idx[f'{chain.name}_0_0']] += (k * (1 - q))[:, None]; W[..., idx[f'{chain.name}_0_1']] += (k * q)[:, None]; return W
     return f
+
+
+def tuck(P, k=.80, rows=.16):
+    """Draws the first rows of a sleeve in, so that its seam disappears under the shoulder of the shirt"""
+    t = np.clip(np.linspace(0, 1, len(P)) / rows, 0, 1)[:, None, None]; c = P.mean(1, keepdims=True); return c + (P - c) * (k + (1 - k) * t ** .7)
 
 
 def below(P, y):

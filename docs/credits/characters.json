@@ -1,0 +1,198 @@
+[
+ {
+  "name": "MakeHuman base mesh hm08, morph targets and default weights",
+  "author": "The MakeHuman team (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+  "source": "https://github.com/makehumancommunity/mpfb2",
+  "license": "CC0-1.0",
+  "usedFor": "starting point of every body, head and skeleton"
+ },
+ {
+  "name": "MakeHuman system assets (skins, eyebrows, eyelashes)",
+  "author": "The MakeHuman team (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "license": "CC0-1.0",
+  "usedFor": "source photographs for the painted skins, brows and lashes"
+ },
+ {
+  "name": "Mesh2Motion animation library",
+  "author": "Scott Petrovic and contributors; clips by Quaternius (Universal Animation Library)",
+  "source": "https://github.com/scottpetrovic/mesh2motion-app",
+  "license": "CC0-1.0",
+  "usedFor": "motion clips of people and people-shaped monsters, retargeted to our skeleton"
+ },
+ {
+  "name": "Ornate Medieval Dagger",
+  "author": "Sofia Pahaoja",
+  "source": "https://polyhaven.com/a/ornate_medieval_dagger",
+  "license": "CC0-1.0",
+  "usedFor": "daggers_iron"
+ },
+ {
+  "name": "Ornate Medieval Mace",
+  "author": "Ulan Cabanilla",
+  "source": "https://polyhaven.com/a/ornate_medieval_mace",
+  "license": "CC0-1.0",
+  "usedFor": "mace_blessed"
+ },
+ {
+  "name": "Kite Shield",
+  "author": "Ulan Cabanilla",
+  "source": "https://polyhaven.com/a/kite_shield",
+  "license": "CC0-1.0",
+  "usedFor": "shield_kite"
+ },
+ {
+  "name": "Wooden Axe",
+  "author": "Ulan Cabanilla",
+  "source": "https://polyhaven.com/a/wooden_axe",
+  "license": "CC0-1.0",
+  "usedFor": "axe"
+ },
+ {
+  "name": "ambientCG Fabric026",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Fabric026",
+  "license": "CC0-1.0",
+  "usedFor": "cloth"
+ },
+ {
+  "name": "ambientCG Fabric045",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Fabric045",
+  "license": "CC0-1.0",
+  "usedFor": "linen"
+ },
+ {
+  "name": "ambientCG Fabric061",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Fabric061",
+  "license": "CC0-1.0",
+  "usedFor": "cloth"
+ },
+ {
+  "name": "ambientCG Fabric066",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Fabric066",
+  "license": "CC0-1.0",
+  "usedFor": "wool and the close-up weave"
+ },
+ {
+  "name": "ambientCG Leather022",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Leather022",
+  "license": "CC0-1.0",
+  "usedFor": "suede, bone and horn"
+ },
+ {
+  "name": "ambientCG Leather026",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Leather026",
+  "license": "CC0-1.0",
+  "usedFor": "boots and straps"
+ },
+ {
+  "name": "ambientCG Leather030",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Leather030",
+  "license": "CC0-1.0",
+  "usedFor": "patches"
+ },
+ {
+  "name": "ambientCG Leather033A",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Leather033A",
+  "license": "CC0-1.0",
+  "usedFor": "vests, belts and bracers"
+ },
+ {
+  "name": "ambientCG Metal046B",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Metal046B",
+  "license": "CC0-1.0",
+  "usedFor": "fittings"
+ },
+ {
+  "name": "ambientCG Metal048C",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Metal048C",
+  "license": "CC0-1.0",
+  "usedFor": "gold and brass"
+ },
+ {
+  "name": "ambientCG Metal049A",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Metal049A",
+  "license": "CC0-1.0",
+  "usedFor": "fittings"
+ },
+ {
+  "name": "ambientCG Metal055A",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Metal055A",
+  "license": "CC0-1.0",
+  "usedFor": "steel plate"
+ },
+ {
+  "name": "ambientCG Chainmail002",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Chainmail002",
+  "license": "CC0-1.0",
+  "usedFor": "mail"
+ },
+ {
+  "name": "ambientCG Rust007",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Rust007",
+  "license": "CC0-1.0",
+  "usedFor": "corroded armour"
+ },
+ {
+  "name": "ambientCG Moss002",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Moss002",
+  "license": "CC0-1.0",
+  "usedFor": "algae on the drowned"
+ },
+ {
+  "name": "ambientCG Rock030",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Rock030",
+  "license": "CC0-1.0",
+  "usedFor": "rune golem"
+ },
+ {
+  "name": "ambientCG Rope001",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Rope001",
+  "license": "CC0-1.0",
+  "usedFor": "rope belts"
+ },
+ {
+  "name": "ambientCG Wood051",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Wood051",
+  "license": "CC0-1.0",
+  "usedFor": "arrows and staffs"
+ },
+ {
+  "name": "ambientCG Wood066",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Wood066",
+  "license": "CC0-1.0",
+  "usedFor": "staffs"
+ },
+ {
+  "name": "ambientCG Bark012",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Bark012",
+  "license": "CC0-1.0",
+  "usedFor": "elder staff"
+ },
+ {
+  "name": "ambientCG Bark014",
+  "author": "Lennart Demes (ambientCG)",
+  "source": "https://ambientcg.com/view?id=Bark014",
+  "license": "CC0-1.0",
+  "usedFor": "elder staff"
+ }
+]

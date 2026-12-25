@@ -56,11 +56,11 @@ export class Interlude {
   /** Plays a scene to its end or until it is skipped. The caller restores its own camera, light and interior afterwards. */
   async play(id: string, dark = false): Promise<boolean> {
     const s = SCENES[id]; if (!s || this.active) return false;
-    this.active = true; this.scene = s; this.take = 0; this.t = 0; this.leaving = false; this.ready = false; this.shown = null; this.mount();
+    this.active = true; this.scene = s; this.take = 0; this.t = 0; this.leaving = false; this.ready = false; this.hurry = false; this.shown = null; this.mount();
     await this.curtain(1, dark ? 0 : 0.7);
     this.world.setInterior('none'); this.world.setTime(s.hour); this.world.setWeather(s.weather, 0);
     this.cine.start(); this.render.setMood(s.mood, 0); this.enter(); this.ready = true;
-    await new Promise<void>((ok) => { this.done = ok; });
+    await new Promise<void>((ok) => { this.done = ok; if (this.hurry) void this.finish(false); });
     this.cine.stop(); void this.render.fade(1, 0); this.unmount(); this.active = false; return true;
   }
   update(dt: number): void {
@@ -69,7 +69,7 @@ export class Interlude {
     const l = k.lines.find((q) => this.t >= q.at && this.t < q.at + q.hold) ?? null; if ((l?.text ?? null) !== this.shown) { this.shown = l?.text ?? null; if (l) this.line.textContent = l.text[this.lang()]; this.line.classList.toggle('is-on', !!l); }
     if (this.t > 1.5 || this.take > 0) this.hint.classList.add('is-on');
     if (this.t < k.seconds) return;
-    if (this.take + 1 < this.scene.takes.length) { this.take++; this.t = 0; this.leaving = true; this.line.classList.remove('is-on'); this.shown = null; void this.curtain(1, 0.6).then(() => { this.enter(); this.leaving = false; }); } else void this.finish(true);
+    if (this.take + 1 < this.scene.takes.length) { this.take++; this.t = 0; this.leaving = true; this.line.classList.remove('is-on'); this.shown = null; void this.curtain(1, 0.6).then(() => { this.leaving = false; if (this.hurry) void this.finish(false); else this.enter(); }); } else void this.finish(true);
   }
   get focus() { return this.cine.focus; }
 
@@ -82,7 +82,8 @@ export class Interlude {
   /** Never waits for a picture that is not being drawn. */
   private curtain(to: number, s: number): Promise<unknown> { return Promise.race([this.render.fade(to, s), new Promise((ok) => setTimeout(ok, s * 1000 + 600))]); }
   private key = (e: KeyboardEvent): void => { e.stopPropagation(); if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) this.skip(); } };
-  skip = (): void => { if (this.ready && !this.leaving) void this.finish(false); };
+  /** Remembered while the picture is dark, so that no press is lost. */ private hurry = false;
+  skip = (): void => { this.hurry = true; if (this.ready && !this.leaving) void this.finish(false); };
   private mount(): void {
     if (!document.getElementById('interlude-css')) { const c = document.createElement('style'); c.id = 'interlude-css'; c.textContent = CSS; document.head.append(c); }
     const el = (n: string, p: HTMLElement) => { const e = document.createElement(n); p.append(e); return e; }, b = this.box = document.createElement('section'); b.className = 'interlude'; el('b', b); el('b', b);

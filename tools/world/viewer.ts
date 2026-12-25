@@ -3,7 +3,7 @@
  * q (low|medium|high|ultra), w,h (size), warm (frames), crypt=1, hud=1. Free flight: WASD, mouse drag, Q/E, shift, T time.
  */
 import '../../src/world/index';
-import { ACESFilmicToneMapping, HalfFloatType, Mesh, MeshStandardMaterial, NoToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer, DepthTexture, FloatType, CapsuleGeometry, SRGBColorSpace } from 'three';
+import { ACESFilmicToneMapping, Frustum, Matrix4, Sphere, HalfFloatType, Mesh, MeshStandardMaterial, NoToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer, DepthTexture, FloatType, CapsuleGeometry, SRGBColorSpace } from 'three';
 import type { QualityConfig, QualityLevel, RenderApi, Weather } from '../../src/core/contracts';
 import { createWorld } from '../../src/world/index';
 
@@ -68,12 +68,18 @@ async function shoot(query: string): Promise<object> {
   const f = camera.position.clone(); const n = Number(p.get('warm') ?? 3), dt = Number(p.get('dt') ?? 0.05); const t0 = performance.now();
   for (let i = 0; i < n; i++) { world.update(i < n - 1 ? dt : 0.016, camera, f); if (i === n - 1) api.render(0.016); }
   renderer.getContext().finish();
-  return { ...stats, ms: Math.round(performance.now() - t0), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length };
+  return { ...stats, ms: Math.round(performance.now() - t0), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length, ...(p.has('where') ? { where: (window as any).where() } : {}) };
 }
 (window as any).shoot = shoot;
+/** Runs frames for `ms` milliseconds along a walk from the village to the bridge, or standing in the square. */
+(window as any).stretch = async (i: number, mode: string, ms: number) => {
+  const A = [[-200, 160], [-206, 90], [-190, 20], [-150, -60], [-120, -140], [-90, -160]], t0 = performance.now(); let frames = 0;
+  while (performance.now() - t0 < ms) { const t = mode === 'walk' ? ((i + (performance.now() - t0) / ms) * 0.12) % (A.length - 1) : 0.2, k = Math.floor(t), f = t - k, x = A[k][0] + (A[k + 1][0] - A[k][0]) * f, z = A[k][1] + (A[k + 1][1] - A[k][1]) * f; camera.position.set(x, world.heightAt(x, z) + 1.8, z); camera.lookAt(A[k + 1][0], world.heightAt(A[k + 1][0], A[k + 1][1]) + 4, A[k + 1][1]); world.update(0.05, camera, camera.position); api.render(0.05); renderer.getContext().finish(); frames++; await new Promise((r) => requestAnimationFrame(r)); }
+  return { frames, info: { tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries, prog: renderer.info.programs?.length, calls: stats.calls, mtris: Math.round(stats.triangles / 1e4) / 100 } };
+};
 const t0 = performance.now();
 world.load((f, l) => { label.textContent = `${Math.round(f * 100)} % ${l.en}`; }).then(async () => {
-  label.textContent = ''; (window as any).loadMs = performance.now() - t0; console.warn('stages ' + JSON.stringify((world as any).stages));
+  (window as any).playableMs = performance.now() - t0; await world.settled; label.textContent = ''; (window as any).loadMs = performance.now() - t0; console.warn('stages ' + JSON.stringify((world as any).stages));
   if (Q.has('manual')) { (window as any).ready = true; return; }
   if (Q.has('human')) { const m = new Mesh(new CapsuleGeometry(0.28, 1.24), new MeshStandardMaterial({ color: 0x884422 })); m.castShadow = true; scene.add(m); (window as any).human = m; }
   const s = await shoot(location.search); (window as any).ready = true; if (Q.has('hud')) label.textContent = JSON.stringify(s);
@@ -91,3 +97,16 @@ function fly(): void {
     label.textContent = `${(1 / Math.max(dt, 1e-3)).toFixed(0)} fps  ${stats.calls} calls  ${(stats.triangles / 1e6).toFixed(2)} M tris  ${camera.position.toArray().map((v) => v.toFixed(1))}  ${hour.toFixed(1)} h`; requestAnimationFrame(loop);
   }; loop();
 }
+/** Bytes of geometry per kind of mesh, everything that exists whether drawn yet or not. */
+(window as any).geoBytes = () => {
+  const seen = new Set<object>(), by: Record<string, number[]> = {}; const B = (a: any) => { if (!a || seen.has(a)) return 0; seen.add(a); return a.count * a.itemSize * ({ Float32BufferAttribute: 4, Uint32BufferAttribute: 4, Uint16BufferAttribute: 2, Int8BufferAttribute: 1, Uint8BufferAttribute: 1 } as any)[a.constructor.name] || a.count * a.itemSize * (a.array?.BYTES_PER_ELEMENT ?? 4); };
+  scene.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const g = m.geometry; let s = B(g.index); for (const k in g.attributes) s += B((g.attributes as any)[k].data ?? g.attributes[k]); const n = (o.name || (m.material as any).name || o.type) + (o.position.y < -100 ? ' in' : ''); (by[n] ??= [0, 0]); by[n][0]++; by[n][1] += s; });
+  return Object.entries(by).map(([k, v]) => [k, v[0], Math.round(v[1] / 1e5) / 10]).sort((a, b) => (b[2] as number) - (a[2] as number)).slice(0, 24);
+};
+/** Triangles of what is switched on right now, by kind; `cast` is what the shadow passes draw on top. Frustum culling is applied. */
+(window as any).where = () => {
+  const by: Record<string, number[]> = {}, fr = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const S = new Sphere();
+  scene.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; const g = m.geometry as any, n = ((g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3) * (g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e6) : 1); if (!n) return; const main = (m.layers.mask & 1) !== 0, k = (m.name || (m.material as any).name || 'other').replace(/\d+$/, ''); (by[k] ??= [0, 0, 0, 0]);
+    let seen = main; if (seen && m.frustumCulled && g.boundingSphere) seen = fr.intersectsSphere(S.copy(g.boundingSphere).applyMatrix4(m.matrixWorld)); if (seen) { by[k][0]++; by[k][1] += n; } if (m.castShadow) { by[k][2]++; by[k][3] += n; } });
+  return Object.entries(by).map(([k, v]) => `${k}: ${v[0]} meshes ${Math.round(v[1] / 1e3)}k, casting ${v[2]} ${Math.round(v[3] / 1e3)}k`).sort((a, b) => +b.match(/ (\d+)k,/)![1] - +a.match(/ (\d+)k,/)![1]).slice(0, 14);
+};

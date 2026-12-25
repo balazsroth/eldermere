@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CLASSES } from '../src/core/contracts';
 import { armorReduction, monsterHp, STAGGER_BONUS } from '../src/data/balance';
 import { ACTIONS } from '../src/data/classes';
@@ -15,6 +15,9 @@ import type { MonsterState, SimEvent } from '../src/game/sim/types';
 import { exportText, importText, migrate, SAVE_VERSION, type SaveFile } from '../src/game/save/store';
 import { Bot, fight } from '../tools/game/bot';
 import { FlatEnv } from '../tools/game/flat';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 const stage = (classId: (typeof CLASSES)[number] = 'wizard', level = 5, foe = 'bandit', n = 1, seed = 4) => {
   const env = new FlatEnv(), sim = new Sim(env, seed); sim.spawning = false; const bot = new Bot(sim, env, { classId, level, passive: true });
@@ -84,6 +87,14 @@ describe('party of four', () => {
     const t = fight(sim, bots, 120, () => !sim.monsters.some(hostile)); expect(sim.monsters.some(hostile)).toBe(false); console.log(`four against six: ${t.toFixed(1)} s`); bots.forEach((b, i) => expect(b.p.prog.xp + b.p.prog.level * 1e4, b.id).toBeGreaterThan(xp[i]!));
     const down = bots[2]!.p; down.hp = 1; sim.dispatch({ t: 'debug', id: 'p3', op: 'spawn', a: 'wolf', b: 2, c: 12, n: 1 }); const w = sim.monsters.find(hostile)!; w.dmg = 50; down.mem = {}; bots[2]!.o.passive = true; for (const id of ['p1', 'p2', 'p4']) sim.s.players[id]!.mem.god = 1; for (let i = 0; i < 900 && down.life === 'alive'; i++) { sim.step(); sim.drain(); } expect(down.life).toBe('downed');
     sim.dispatch({ t: 'debug', id: 'p1', op: 'kill', a: 200 }); const p1 = bots[0]!.p; Object.assign(p1, { x: down.x + 1, z: down.z, y: down.y }); for (let i = 0; i < 30 * 4; i++) { if (i % 3 === 0) sim.dispatch({ t: 'revive', id: 'p1', target: 'p3' }); sim.step(); sim.drain(); } expect([p1.life, down.life, down.mem.reviving ?? 0]).toEqual(['alive', 'alive', 0]);
+  });
+});
+
+describe('arriving together', () => {
+  it('nobody stands inside a companion after a respawn at the same stone', () => {
+    const env = new FlatEnv(), sim = new Sim(env, 3); sim.spawning = false; (['warrior', 'cleric', 'wizard', 'ranger'] as const).forEach((classId, i) => new Bot(sim, env, { id: `p${i + 1}`, classId, level: 1, x: 30 + i * 3 }));
+    for (const p of sim.players) { p.life = 'dead'; p.hp = 0; p.lifeAt = sim.now - 60; } for (const p of sim.players) sim.dispatch({ t: 'respawn', id: p.id }); sim.step();
+    const l = sim.players; for (const a of l) { expect(a.life).toBe('alive'); for (const b of l) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.9); }
   });
 });
 

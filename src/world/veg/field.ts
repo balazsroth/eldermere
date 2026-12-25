@@ -59,13 +59,15 @@ export function patchInstanced(m: Material, opts: { foliage?: boolean; wind?: bo
 }
 
 export interface Kind { name: string; lods: Part[][]; /** switch distances; the last one ends the kind or hands over to the impostor */ dist: number[]; radius: number; height: number; castTo: number; impostor?: number; shadowLod?: number }
-interface List { meshes: Mesh[]; attr: InstancedBufferAttribute[]; geos: InstancedBufferGeometry[]; n: number; cap: number }
+interface List { meshes: Mesh[]; attr: InstancedBufferAttribute[]; geos: InstancedBufferGeometry[]; n: number; cap: number; max: number }
 
 export class Field {
   readonly kinds: Kind[]; readonly count: number;
   readonly pos: Float32Array; readonly quat: Float32Array; readonly kind: Uint8Array; readonly tint: Float32Array;
   private lists: List[][] = []; private shadowLists: List[][] = [];
   private cells = new Map<number, number[]>(); private cellBox: { s: Sphere; ids: Int32Array }[] = [];
+  /** Takes over tree shadows from the second cascade on: a flat picture facing the light instead of thousands of leaves. */
+  onShadow: ((c: number, i: number) => void) | null = null;
   onImpostor: ((i: number, fade: number) => void) | null = null; beginImpostor: (() => void) | null = null; endImpostor: (() => void) | null = null;
   range = 1;
   private cur: Uint8Array; private prev: Uint8Array; private mixT: Float32Array; private seen: Uint32Array; private frame = 9;
@@ -87,11 +89,11 @@ export class Field {
     kinds.forEach((k, ki) => {
       this.lists.push(k.lods.map((parts) => this.makeList(parts, per[ki], false, 0)));
       const sl = k.lods[Math.min(k.lods.length - 1, k.shadowLod ?? 1)], far = k.lods[k.lods.length - 1];
-      this.shadowLists.push(k.castTo > 0 ? Array.from({ length: cascades }, (_, c) => this.makeList(c < 2 ? sl : far, per[ki], true, c)) : []);
+      this.shadowLists.push(k.castTo > 0 ? Array.from({ length: cascades }, (_, c) => this.makeList(c < 1 ? sl : far, per[ki], true, c)) : []);
     });
   }
   private makeList(parts: Part[], cap: number, shadow: boolean, c: number): List {
-    cap = Math.max(1, Math.min(cap, 6000));
+    const max = Math.max(1, Math.min(cap, 6000)); cap = Math.min(max, 64); // grows on demand: most lists stay short
     const a = new InstancedBufferAttribute(new Float32Array(cap * 4), 4), q = new InstancedBufferAttribute(new Float32Array(cap * 4), 4), t = new InstancedBufferAttribute(new Float32Array(cap * 2), 2);
     for (const x of [a, q, t]) x.setUsage(DynamicDrawUsage);
     const geos: InstancedBufferGeometry[] = [], meshes: Mesh[] = [];
@@ -104,10 +106,13 @@ export class Field {
       if (!shadow && this.onLayer !== undefined) m.layers.enable(this.onLayer);
       this.scene.add(m); geos.push(g); meshes.push(m);
     }
-    return { meshes, geos, attr: [a, q, t], n: 0, cap };
+    return { meshes, geos, attr: [a, q, t], n: 0, cap, max };
+  }
+  private grow(L: List): void {
+    L.cap = Math.min(L.max, L.cap * 2); L.attr = L.attr.map((o, k) => { const d = new Float32Array(L.cap * o.itemSize); d.set(o.array as Float32Array); const a = new InstancedBufferAttribute(d, o.itemSize); a.setUsage(DynamicDrawUsage); for (const g of L.geos) g.setAttribute(['iA', 'iQ', 'iT'][k], a); return a; });
   }
   private put(L: List, i: number, fade: number): void {
-    if (L.n >= L.cap) return; const n = L.n++, a = L.attr[0].array as Float32Array, q = L.attr[1].array as Float32Array, t = L.attr[2].array as Float32Array, k = i * 4, j = n * 4;
+    if (L.n >= L.cap) { if (L.cap >= L.max) return; this.grow(L); } const n = L.n++, a = L.attr[0].array as Float32Array, q = L.attr[1].array as Float32Array, t = L.attr[2].array as Float32Array, k = i * 4, j = n * 4;
     a[j] = this.pos[k]; a[j + 1] = this.pos[k + 1]; a[j + 2] = this.pos[k + 2]; a[j + 3] = this.pos[k + 3];
     q[j] = this.quat[k]; q[j + 1] = this.quat[k + 1]; q[j + 2] = this.quat[k + 2]; q[j + 3] = this.quat[k + 3]; t[n * 2] = this.tint[i]; t[n * 2 + 1] = fade;
   }
@@ -156,7 +161,7 @@ export class Field {
           const i = b.ids[q], ki = this.kind[i], k = this.kinds[ki]; if (k.castTo <= c) continue;
           const p = i * 4, s = this.pos[p + 3], R = s * Math.max(k.radius, k.height * 0.5); const ax = this.pos[p] - sp.c.x, ay = this.pos[p + 1] + k.height * s * 0.5 - sp.c.y, az = this.pos[p + 2] - sp.c.z, u = ax * dir.x + ay * dir.y + az * dir.z;
           const vx = ax - dir.x * u, vy = ay - dir.y * u, vz = az - dir.z * u; if (vx * vx + vy * vy + vz * vz > (r + R) * (r + R) || u < -r - R) continue;
-          this.put(this.shadowLists[ki][c], i, 1);
+          if (c > 0 && k.impostor !== undefined && this.onShadow) this.onShadow(c, i); else this.put(this.shadowLists[ki][c], i, 1);
         }
       }
     }

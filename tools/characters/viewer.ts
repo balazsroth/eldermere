@@ -3,6 +3,7 @@
  *  race, body, cls, face, skin, hair, hairColor, beard, eyes, dye   one character (comma lists make a row; the longest list wins)
  *  npc=name[,name]   mon=id[,id]   weapon=id  off=id  drawn=0
  *  clip=AnimName, times=0.1,0.5 (fractions of the action; makes a row), layer=upper, fwd/right (m/s), combat=1, t (settle seconds)
+ *  raw=clip:seconds,...  shows raw library clips side by side
  *  cam=full|face|bust|back|side|hand, az, el, dist, tx, ty, tz, gap, light=day|dusk|crypt, lod=0..2, dt, fx=dissolve:0.5
  * window.ready is set when the picture is complete.
  */
@@ -36,7 +37,7 @@ async function main() {
   const f = createCharacters(null), views: CharacterView[] = []; window.views = views;
   const npc = q.has('npc') ? list('npc') : [], mon = q.has('mon') ? list('mon') : [], keys = ['race', 'body', 'cls', 'face', 'skin', 'hair', 'hairColor', 'beard', 'eyes', 'dye', 'weapon', 'off'] as const, def: Record<string, string> = { race: 'human', body: 'm', cls: 'wizard', face: '0', skin: '0', hair: '1', hairColor: '2', beard: '0', eyes: '0', dye: '0', weapon: '', off: '' };
   const L = Object.fromEntries(keys.map((k) => [k, list(k, def[k])])) as Record<(typeof keys)[number], string[]>, times = q.has('times') ? list('times').map(Number) : [], clips = q.has('clip') ? list('clip') : [];
-  const count = Math.max(npc.length + mon.length, ...(npc.length + mon.length ? [0] : keys.map((k) => L[k].length)), 1), reps = Math.max(1, times.length) * Math.max(1, clips.length), at = (k: (typeof keys)[number], i: number) => L[k][i % L[k].length];
+  const count = Math.max(npc.length + mon.length, ...(npc.length + mon.length ? [0] : keys.map((k) => L[k].length)), 1), raw = q.has('raw') ? list('raw') : [], reps = raw.length || Math.max(1, times.length) * Math.max(1, clips.length), at = (k: (typeof keys)[number], i: number) => L[k][i % L[k].length];
   const DW: Record<string, [string, string]> = { wizard: ['staff_ember', 'none'], rogue: ['daggers_iron', 'none'], warrior: ['sword_iron', 'shield_kite'], ranger: ['bow_ash', 'none'], cleric: ['mace_blessed', 'shield_round'], warlock: ['staff_warlock', 'wand_grimoire'] };
   for (let i = 0; i < count; i++) for (let k = 0; k < reps; k++) {
     let v: CharacterView;
@@ -48,6 +49,7 @@ async function main() {
   views.forEach((v, i) => {
     v.root.position.set(((i % per) - (per - 1) / 2) * gap, 0, -Math.floor(i / per) * rowGap); v.root.rotation.y = n('yaw', 0) * Math.PI / 180; v.setLocomotion({ forward: n('fwd', 0), right: n('right', 0), vertical: 0, grounded: s('air') !== '1', swimming: s('swim') === '1', crouching: s('crouch') === '1', combat: s('combat') === '1' });
     if (q.has('look')) v.lookAt(new Vector3(...(list('look').map(Number) as [number, number, number])).add(v.root.position)); const run = (sec: number) => { const h = v as unknown as { settle?: (a: number, b: number) => void }; if (h.settle) h.settle(sec, dt); else for (let t = 0; t < sec; t += dt) v.update(dt, n('lodd', 1)); };
+    if (raw.length) { const a = (v as unknown as { anim: { idleClip: string; time: number; stance: string } }).anim, [c, f] = raw[i % reps].split(':'); a.stance = 'none'; a.idleClip = c; a.time = +(f ?? 0.4) * 2; }
     run(settle); if (clips.length) { const k = i % reps, name = clips[Math.floor(k / Math.max(1, times.length))] as AnimName; void v.play(name, { fade: 0.08, layer: s('layer') as never || undefined, duration: 1 }); run(Math.max(dt, times.length ? times[k % times.length] : 0.5)); }
     if (q.has('fx')) { const [k, a] = s('fx').split(':'); v.setEffect(k as never, +a); } v.update(1e-4, [1, 20, 60][n('lod', 0)]);
   });

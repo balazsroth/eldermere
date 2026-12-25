@@ -11,13 +11,13 @@ import { way } from './village';
 import { ARCHIVE, HALL } from './castle';
 
 const PI = Math.PI;
-const OLD: V3 = [0.98, 1.02, 0.98];
+const OLD: V3 = [0.80, 0.80, 0.73];
 export const WEBS: { x: number; y: number; z: number; yaw: number; s: number }[] = [];
 
 export function sitesGround(): void {
   const C = place('banditCamp'), V = place('caerVael'), W = place('whisperwood'), A = place('arena');
   stamp(paintDirt, C.x, C.z, 13, 13, 0, 7, 235, true); stamp(keepOut, C.x, C.z, 22, 22, 0, 2, 255, true); way([[146, 264], [168, 265], [180, 265]], 2, false);
-  stamp(paintDirt, V.x, V.z, 9, 9, 0, 6, 200, true); stamp(keepOut, V.x, V.z, 9, 8, 0, 6, 235, true); stamp(paintCobble, V.x, V.z, 5, 5, 0, 3, 200, true);
+  stamp(paintDirt, V.x, V.z, 9, 9, 0, 6, 200, true); stamp(keepOut, V.x, V.z, 9, 8, 0, 6, 235, true); stamp(paintCobble, V.x, V.z, 4.5, 4.5, 0, 8, 215, true);
   stamp(keepOut, W.x, W.z, 6, 6, 0, 4, 250, true); stamp(paintDirt, W.x, W.z, 3.5, 3.5, 0, 4, 170, true);
   stamp(paintSand, A.x, A.z, 21, 21, 0, 1.5, 255, true); stamp(keepOut, A.x, A.z, 32, 32, 0, 2, 255, true); stamp(paintDirt, A.x, A.z, 31, 31, 0, 5, 190, true); way([[318, 350], [340, 350]], 2.6, false);
   stamp(paintCobble, 235, -258, 6, 6, 0, 3, 230, true); stamp(keepOut, 235, -259, 9, 8, 0, 2, 255, true); stamp(paintDirt, 235, -258, 9, 8, 0, 4, 160, true);
@@ -29,12 +29,11 @@ export function buildSites(m: Mesher): void { caerVael(m); whisperwood(m); arena
 
 /** Round tower broken along a ragged line; walls are two shells with a rubble edge. */
 function brokenTower(m: Mesher, x: number, z: number, r: number, h: number, seed: number, gap = 0): void {
-  const n = 40, y = heightAt(x, z) - 2, th = 1, vn = (t: number, k: number) => { const i = Math.floor(t), f = t - i, a = rand2(i % 9, seed, k), b = rand2((i + 1) % 9, seed, k); return a + (b - a) * f * f * (3 - 2 * f); }; const top = (i: number) => { const a = ((i + n) % n) / n, q = y + 3 + h * Math.max(0.05, 0.30 + 0.62 * Math.sin(a * PI) ** 0.8 - 0.42 * vn(a * 9, 5)); return Math.round((q + 0.9 * rand2(i, seed, 6)) / 0.62) * 0.62; };
+  const n = 40, y = heightAt(x, z) - 2, th = 1, vn = (t: number, k: number) => { const i = Math.floor(t), f = t - i, a = rand2(i % 9, seed, k), b = rand2((i + 1) % 9, seed, k); return a + (b - a) * f * f * (3 - 2 * f); }; const top = (i: number) => { const a = ((i + n) % n) / n, q = y + 3 + h * Math.max(0.05, 0.30 + 0.62 * Math.sin(a * PI) ** 0.8 - 0.42 * vn(a * 9, 5)); return q + 0.55 * rand2((i + n) % n, seed, 6) + 0.8 * Math.max(0, rand2(Math.floor(((i + n) % n) / 3), seed, 12) - 0.6); };
   m.at(x, 0, z, gap, () => {
     m.use('elven_stone', OLD); for (let i = 0; i < n; i++) {
-      const a = ((i - 0.5) / n) * 2 * PI, b = ((i + 0.5) / n) * 2 * PI, P = (q: number, R: number, Y: number): V3 => [Math.sin(q) * R, Y, Math.cos(q) * R], door = i === 0 || i === 1 || i === n - 1, t0 = Math.max(y + 1, top(i)), y0 = door ? y + 6.4 : y; if (door && t0 < y0 + 0.5) continue;
-      m.quad(P(a, r, y0), P(b, r, y0), P(b, r, t0), P(a, r, t0)); m.quad(P(b, r - th, y0), P(a, r - th, y0), P(a, r - th, t0), P(b, r - th, t0)); m.quad(P(a, r, t0), P(b, r, t0), P(b, r - th, t0 + 0.1), P(a, r - th, t0 + 0.1)); const nx = Math.max(y + 1, top(i + 1));
-      if (Math.abs(nx - t0) > 0.05) { const lo = Math.min(nx, t0), hi = Math.max(nx, t0); if (nx < t0) m.quad(P(b, r, lo), P(b, r - th, lo), P(b, r - th, hi), P(b, r, hi)); else m.quad(P(b, r - th, lo), P(b, r, lo), P(b, r, hi), P(b, r - th, hi)); }
+      const a = ((i - 0.5) / n) * 2 * PI, b = ((i + 0.5) / n) * 2 * PI, P = (q: number, R: number, Y: number): V3 => [Math.sin(q) * R, Y, Math.cos(q) * R], door = i === 0 || i === 1 || i === n - 1, t0 = Math.max(y + 1, top(i)), t1 = Math.max(y + 1, top(i + 1)), y0 = door ? y + 6.4 : y; if (door && Math.min(t0, t1) < y0 + 0.5) continue;
+      m.quad(P(a, r, y0), P(b, r, y0), P(b, r, t1), P(a, r, t0)); m.quad(P(b, r - th, y0), P(a, r - th, y0), P(a, r - th, t0 + 0.25), P(b, r - th, t1 + 0.25)); m.quad(P(a, r, t0), P(b, r, t1), P(b, r - th, t1 + 0.25), P(a, r - th, t0 + 0.25));
       if (i === 2 || i === n - 2) m.quad(...(i === 2 ? [P(a, r - th, y), P(a, r, y), P(a, r, y + 6.4), P(a, r - th, y + 6.4)] : [P(b, r, y), P(b, r - th, y), P(b, r - th, y + 6.4), P(b, r, y + 6.4)]) as [V3, V3, V3, V3]);
       if (i % 8 === 4 && t0 > y + 9) m.at(...P((a + b) / 2, r + 0.02, y + 5.4), (a + b) / 2, () => { m.with('glow', [0.05, 0.4, 0.34], () => m.quad([-0.22, 0, 0], [0.22, 0, 0], [0.22, 1.9, 0], [-0.22, 1.9, 0]), 0.05); m.with('elven_stone', 1.2, () => { m.sweep([[-0.32, -0.1], [-0.32, 1.8], [0, 2.3], [0.32, 1.8], [0.32, -0.1]], 0.12, 0.14, 0); }); });
       m.solid(Math.sin((a + b) / 2) * (r - th / 2), (y0 + t0) / 2, Math.cos((a + b) / 2) * (r - th / 2), (PI * r) / n, (t0 - y0) / 2, th / 2, (a + b) / 2);

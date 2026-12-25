@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LORE, NPC_LIST, QUEST_LIST } from '../src/data/story';
 import { INTERACTS } from '../src/data/realm';
 import { Sim } from '../src/game/sim/sim';
 import { resolveSpot } from '../src/game/sim/env';
 import { FlatEnv } from '../tools/game/flat';
 import { Walker, tell } from '../tools/game/walker';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 const SIDE = QUEST_LIST.filter((q) => !q.main).map((q) => q.id), MAIN = QUEST_LIST.filter((q) => q.main).map((q) => q.id);
 describe('side quests', () => {

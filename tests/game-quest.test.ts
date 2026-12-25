@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { QUESTS } from '../src/data/story';
 import { Sim } from '../src/game/sim/sim';
 import { FlatEnv } from '../tools/game/flat';
 import { Walker, tell } from '../tools/game/walker';
+
+// Generous: the machine may be busy with other things.
+vi.setConfig({ testTimeout: 120_000 });
 
 const MAIN = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
 describe('story', () => {

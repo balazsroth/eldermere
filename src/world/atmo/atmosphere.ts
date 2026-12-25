@@ -158,7 +158,7 @@ export class Atmosphere {
     const k3 = (f: 'tint' | 'sunTint' | 'glow' | 'glow2', out: Color) => out.setRGB(lerp(A[f][0], B[f][0], tt), lerp(A[f][1], B[f][1], tt), lerp(A[f][2], B[f][2], tt));
     this.lastSun.copy(this.sunDir);
     const el = Math.asin(this.sunDir.y), mel = Math.asin(this.moonDir.y), day = smooth(-0.16, 0.05, el), gain = k('gain');
-    this.night = 1 - smooth(-0.13, 0.06, el); this.fill = 1.12 + 0.55 * (1 - smooth(0.08, 0.55, el)) * day + 1.0 * this.night; // low sun: the open sky fills the shadows
+    this.night = 1 - smooth(-0.13, 0.06, el); this.fill = 1.30 + 0.50 * (1 - smooth(0.08, 0.55, el)) * day + 1.0 * this.night; // low sun: the open sky fills the shadows
     const s = this.st, E = 7.4 * gain;
     k3('tint', s.tint); k3('glow', s.glow).multiplyScalar(1 - w.over); k3('glow2', s.glow2).multiplyScalar(1 - w.over); s.sat = k('sat') * (1 - 0.35 * w.over); s.haze = k('haze') * (1 + w.over);
     s.sunE.setRGB(E, E, E); s.moonE.setRGB(0.045, 0.06, 0.095).multiplyScalar(gain * smooth(-0.05, 0.2, mel) * this.night);
@@ -168,7 +168,7 @@ export class Atmosphere {
     const air = 1 / (Math.max(0, Math.sin(el)) + 0.15 * Math.pow(Math.max(3.9 + (el * 180) / Math.PI, 0.3), -1.253) + 0.012);
     const sunC = new Color(Math.exp(-0.062 * air), Math.exp(-0.118 * air), Math.exp(-0.245 * air)).multiplyScalar(E * k('sun') * smooth(-0.045, 0.06, el));
     const tint = k3('sunTint', new Color()); sunC.multiply(tint);
-    const moonC = new Color(0.50, 0.66, 1.0).multiplyScalar(1.05 * gain * smooth(0.02, 0.25, mel) * smooth(0.0, -0.14, el));
+    const moonC = new Color(0.50, 0.66, 1.0).multiplyScalar(1.45 * gain * smooth(0.02, 0.25, mel) * smooth(0.0, -0.14, el));
     const useMoon = el < -0.03;
     const L = (useMoon ? moonC : sunC).clone().multiplyScalar(useMoon ? lerp(w.sun, 1, 0.45) : w.sun);
     this.lightDir.copy(useMoon ? this.moonDir : this.sunDir);
@@ -196,9 +196,9 @@ export class Atmosphere {
       WFX.uWfxAmbient.value.set(0.225, 0.320, 0.340, 1);
     } else {
       f.set(dens, k('fall') * (1 - 0.55 * smooth(1, 14, w.fog)), 0, 18);
-      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); const nu = this.night * lerp(0.55, 1, w.dark); WFX.uWfxAmbient.value.set(0.30 * du + 0.078 * nu, 0.44 * du + 0.125 * nu, 0.74 * du + 0.205 * nu, 1);
+      const du = smooth(0.42, 0.12, el) * day * (1 - 0.6 * over); const nu = this.night * lerp(0.55, 1, w.dark); WFX.uWfxAmbient.value.set(0.30 * du + 0.135 * nu, 0.44 * du + 0.215 * nu, 0.74 * du + 0.340 * nu, 1);
       m.set(k('mist') * 1e-3 * w.mist, k('mistFall'), 0.4, 0.75);
-      WFX.uWfxFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uWfxFogAdd.value.setRGB(0.0040 * nu, 0.0080 * nu, 0.0150 * nu);
+      WFX.uWfxFogSky.value.set(1, 1, 1, k('fogSky')); WFX.uWfxFogAdd.value.setRGB(0.0060 * nu, 0.0115 * nu, 0.0210 * nu);
       WFX.uWfxFogSun.value.copy(L).multiplyScalar(k('fogSun') * 0.55);
     }
     WFX.uWfxSunDir.value.copy(this.lightDir);

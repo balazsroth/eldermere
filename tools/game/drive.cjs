@@ -5,7 +5,7 @@ const scen = require(path.resolve(__dirname, 'scenarios.cjs'));
 (async () => {
   // Own dev server for every run: file watching is unreliable here and would serve old modules.
   let server = null; if (!process.env.URL) { const { createServer } = await import(require.resolve('vite', { paths: [path.resolve(__dirname, '../..')] }).replace(/index\.cjs$/, 'dist/node/index.js')); server = await createServer({ configFile: path.resolve(__dirname, 'vite.config.ts'), logLevel: 'error' }); await server.listen(); }
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const ctx = await b.newContext({ viewport: { width: Number(process.env.W || 640), height: Number(process.env.H || 360) } }), page = await ctx.newPage(), t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
   // What really came over the line (as sent by the server).
   const net = { bytes: 0, by: {} }, cdp = await ctx.newCDPSession(page), urls = new Map(); await cdp.send('Network.enable'); cdp.on('Network.responseReceived', (e) => { urls.set(e.requestId, e.response.url); if (e.response.status >= 400) log('HTTP', e.response.status, e.response.url); }); cdp.on('Network.loadingFinished', (e) => { const u = (urls.get(e.requestId) || '').replace(/^.*\/assets\//, '').split(/[/?]/)[0]; net.bytes += e.encodedDataLength; net.by[u] = (net.by[u] || 0) + e.encodedDataLength; });
