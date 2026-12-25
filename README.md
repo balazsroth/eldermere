@@ -19,8 +19,8 @@ fenekén megkondult a harang.
 
 ## Mire van szükség
 
-Friss Chrome vagy Edge, billentyűzet és egér. Firefoxban és Safariban még nincs kipróbálva. Videókártya ajánlott. Ha akadozik, a Beállítások, Grafika
-menüben vedd lejjebb a minőséget. Az első betöltés körülbelül 80 MB.
+Friss Chrome vagy Edge, billentyűzet és egér. Firefoxban és Safariban még nincs kipróbálva. Videókártya ajánlott.
+Ha akadozik, a Beállítások, Grafika menüben vedd lejjebb a minőséget. Az első betöltés körülbelül 80 MB.
 
 ## Közös játék
 
