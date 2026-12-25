@@ -3,6 +3,7 @@
 .hud-top { position: absolute; left: 50%; top: 1rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
 .hud-bottom { position: absolute; left: 50%; bottom: .9rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: 50rem; }
 .hud-left { position: absolute; left: 2rem; bottom: 2rem; }
+.lesson { display: flex; align-items: center; gap: .85rem; margin-bottom: 1.6rem !important; padding: .55rem 1.6rem .6rem !important; background: linear-gradient(90deg, transparent, rgb(4 11 13 / .74) 12% 88%, transparent); font-size: 1.1875rem; font-weight: 600; color: #fff; white-space: nowrap; animation: surface .35s; } .lesson-keys { display: inline-flex; gap: .3rem; } .lesson small { display: inline-flex; align-items: center; gap: .4rem; margin-left: .6rem; font-size: .9375rem; color: var(--silver); } .lesson small .key { min-width: 1.4rem; height: 1.4rem; font-size: .8125rem; }
 .hud-top, .hud-bottom, .hud-left, .tracker, .moment { zoom: var(--hud-zoom, 1); }
 
 /* rim */

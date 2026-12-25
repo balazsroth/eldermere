@@ -31,6 +31,7 @@ import type { Input } from './input';
 import { findOffer, type Offer } from './interact';
 import { LocalHost, me, type SimLink } from './link';
 import type { Physics } from './physics';
+import { Lessons } from './lessons';
 import { Targeting } from './targeting';
 
 export interface SessionDeps {
@@ -49,6 +50,7 @@ export class Session {
   private gem = new OctahedronGeometry(0.12); private coin = new SphereGeometry(0.1, 10, 8);
   /** Arena: whom the fallen watch. */ private watch: string | null = null;
   /** For tests and the debug tool: an intent that replaces the keys. */ autopilot: ((i: Intent) => void) | null = null;
+  /** First steps: a hint for each key that matters, once. */ private lessons = new Lessons((l) => dispatchEvent(new CustomEvent('eldermere:lesson', { detail: l }))); private did = { walked: 0, hit: false, dodged: false, locked: false, drank: false, swapped: false }; private firstStaff: string | null = null;
   frames = 0; /** Steps nobody will see (fast debug runs): no scenery, no particles. */ blind = false;
 
   constructor(readonly d: SessionDeps) {
@@ -81,6 +83,7 @@ export class Session {
     const d = this.d, v = () => this.d.view;
     return {
       action: (a, _seq, _c) => {
+        if (a.slot === 'dodge') this.did.dodged = true;
         const p = this.p; if (!p) return; const st = this.fighter.cur?.speed ?? 1; this.drawnUntil = d.link.now + 8; this.hold = null;
         const dur = a.dur / st, hit = a.hits.find((h) => h.kind !== 'effect' && h.kind !== 'zone');
         // The clip is stretched so that its blow and the rule's blow are the same moment.
@@ -213,7 +216,12 @@ export class Session {
     (d.world as { setBenders?(l: { x: number; z: number; r?: number }[]): void }).setBenders?.([{ x: b.x, z: b.z }, ...this.list.slice(0, 7).map((q) => ({ x: q.x, z: q.z, r: q.radius + 0.5 }))]);
     d.world.update(dt, d.render.camera, this.focus);
     d.audio.setListener(d.render.camera.position, this.cam.forward);
-    this.hud(dt, now, s, p);
+    this.hud(dt, now, s, p); this.teach(dt, now, p);
+  }
+  private teach(dt: number, now: number, p: PlayerState): void {
+    const b = this.body, d = this.did; d.walked += Math.hypot(b.vx, b.vz) * dt; if (this.aim.hard) d.locked = true; this.firstStaff ??= p.staff; if (p.staff !== this.firstStaff) d.swapped = true;
+    const danger = this.list.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < 15);
+    this.lessons.update({ now, quiet: p.life !== 'alive' || !!p.dialogue || this.d.ui.wantsCursor(), danger, hurt: p.hp < p.hpMax * 0.55 && H.potions(p) > 0, pad: this.d.input.pad, keys: { staff: 'KeyG', ...this.d.settings().keys }, staffs: p.classId === 'wizard' ? STAFFS.filter((q) => staffUnlocked(p.level, q)).length : 0, ...d });
   }
   private loot(s: SimState, dt: number): void {
     for (const q of Object.values(s.drops)) {
@@ -238,7 +246,7 @@ export class Session {
     const a = this.boss ? this.actors.map.get(this.boss) : undefined, on = a && !a.dead && (p.inside || isNight(s.hours)) ? a : null;
     if (this.bossLit && this.bossLit.id !== on?.id) { this.bossLit.h.stop(); this.bossLit = null; } if (!on) return;
     const c = this.d.render.camera.position, dx = c.x - on.x, dz = c.z - on.z, l = Math.hypot(dx, dz) || 1, at = this.point.set(on.x + (dx / l) * 1.9, on.y + on.height * 1.15, on.z + (dz / l) * 1.9);
-    if (!this.bossLit) { const h = this.d.vfx.ambient?.('glow', at.clone(), { scale: 3.4, color: on.def === 'drownedKing' ? 0xc4e6d6 : 0xd8d2c0 }); if (h) this.bossLit = { id: on.id, h }; } else this.bossLit.h.setPosition(at);
+    if (!this.bossLit) { const h = this.d.vfx.ambient?.('glow', at.clone(), { scale: 2.3, color: on.def === 'drownedKing' ? 0xc4e6d6 : 0xd8d2c0 }); if (h) this.bossLit = { id: on.id, h }; } else this.bossLit.h.setPosition(at);
   }
   private heart: ReturnType<AudioApi['loop']> | null = null; private warmed = new Set<string>();
   /** The heart is heard before the bar is read: from a third of the life downward, louder the closer it gets. */
@@ -299,7 +307,7 @@ export class Session {
           this.float(e, `${e.amount}`, 'taken'); if (e.how === 'dot') break;
           this.d.render.flash(0x8a1410, Math.min(0.4, 0.08 + (e.amount / (this.p?.hpMax ?? 100)) * 0.8), 0.35); this.self.hit(0.8);
           if (e.how === 'hit') { this.cam.jolt(e.dx, e.dz, Math.min(0.3, 0.05 + e.amount / 300)); this.cam.shake(e.heavy ? 0.55 : 0.25); if (e.knock > 0) this.body.push(e.dx, e.dz, e.knock * 0.7); if (e.heavy || e.knock >= 2) { this.fighter.flinch(e.heavy); void this.d.view.play(e.heavy ? 'stagger' : 'hit', { fade: 0.05 }); } else if (!this.fighter.busy) void this.d.view.play('hit', { layer: 'upper', fade: 0.05 }); this.fx.sfx(`hurt_${this.p?.appearance.body ?? 'm'}`, this.spot, 0.8); }
-        } else if (e.src === id) this.float(e, `${e.amount}`, e.crit ? 'crit' : 'damage');
+        } else if (e.src === id) { this.did.hit = true; this.float(e, `${e.amount}`, e.crit ? 'crit' : 'damage'); }
         break;
       }
       case 'avoid': if (e.dst === id) this.float(e, '', 'miss', e.how); else if (e.src === id && e.how === 'immune') this.float(e, '', 'miss', 'immune'); break;
@@ -320,7 +328,7 @@ export class Session {
       case 'aggro': { const m = s.monsters[e.id]; if (m && H.isBoss(m) && !monsterDef(m.def).boss && BOSS_INTRO[m.def] === undefined) this.boss = e.id; break; }
       case 'death': { const m = s.monsters[e.id]; if (m && e.by === id) this.cam.punch(1.5); break; }
       case 'prop': this.d.world.setProp(e.id, e.state); for (const g of GATES) if ((g.after ?? g.prop) === e.id) this.d.physics.gate(g.prop, e.state !== 'open'); break;
-      case 'potion': if (e.id === id) void this.d.view.play('drink', { layer: 'upper', fade: 0.12, duration: 1 }); break;
+      case 'potion': if (e.id === id) this.did.drank = true; if (e.id === id) void this.d.view.play('drink', { layer: 'upper', fade: 0.12, duration: 1 }); break;
       case 'downed': if (e.id === id) ui.toast({ kind: 'warn', text: T('Elestél. Egy társad még felsegíthet.', 'You are down. A companion can still help you up.') }); break;
       case 'left': ui.toast({ kind: 'info', text: T(`${e.name} továbbállt.`, `${e.name} has moved on.`) }); break;
       case 'joined': { const q = s.players[e.id]; if (q && e.id !== id) ui.toast({ kind: 'info', text: T(`${q.name} megérkezett.`, `${q.name} has arrived.`) }); break; }
@@ -335,6 +343,6 @@ export class Session {
     ui(this.d.ui, (this.point.x * 0.5 + 0.5) * innerWidth, (0.5 - this.point.y * 0.5) * innerHeight, text, kind);
   }
   get where(): PlaceId | null { return this.placeId; }
-  dispose(): void { this.ended = true; this.lit?.h.stop(); this.lit = null; this.bossLit?.h.stop(); this.bossLit = null; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
+  dispose(): void { this.ended = true; this.lessons.dispose(); this.lit?.h.stop(); this.lit = null; this.bossLit?.h.stop(); this.bossLit = null; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
 }
 const ui = (u: UiApi, x: number, y: number, text: string, kind: Parameters<UiApi['floatText']>[3]): void => u.floatText(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 14, text, kind);

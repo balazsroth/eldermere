@@ -21,11 +21,11 @@ export interface ZoneDef {
 const Z = (z: Partial<ZoneDef> & Pick<ZoneDef, 'id' | 'radius' | 'dur' | 'vfx'>): ZoneDef => ({ delay: 0, tick: 0.5, coef: 0, element: 'arcane', poise: 4, ...z });
 
 export const ZONES: Record<string, ZoneDef> = Object.fromEntries([
-  Z({ id: 'emberRing', radius: 4.2, dur: 6, follow: true, coef: 0.26, element: 'fire', vfx: 'fireExplosion', loop: 'burning', status: [{ id: 'burn', dur: 2, power: 0.05 }] }),
-  Z({ id: 'meteor', radius: 7, dur: 6.4, delay: 1.4, coef: 0.24, element: 'fire', vfx: 'meteor', loop: 'burning', status: [{ id: 'burn', dur: 3, power: 0.08 }] }),
-  Z({ id: 'hail', radius: 4.8, dur: 6, delay: 0.3, coef: 0.27, element: 'frost', vfx: 'frostNova', status: [{ id: 'chill', dur: 4, stacks: 1 }, { id: 'slow', dur: 0.8 }] }),
+  Z({ id: 'emberRing', radius: 4.2, dur: 6, follow: true, coef: 0.38, element: 'fire', vfx: 'fireExplosion', loop: 'burning', status: [{ id: 'burn', dur: 2, power: 0.05 }] }),
+  Z({ id: 'meteor', radius: 7, dur: 6.4, delay: 1.4, coef: 0.34, element: 'fire', vfx: 'meteor', loop: 'burning', status: [{ id: 'burn', dur: 3, power: 0.08 }] }),
+  Z({ id: 'hail', radius: 4.8, dur: 6, delay: 0.3, coef: 0.38, element: 'frost', vfx: 'frostNova', status: [{ id: 'chill', dur: 4, stacks: 1 }, { id: 'slow', dur: 0.8 }] }),
   Z({ id: 'everwinter', radius: 10, dur: 8, follow: true, coef: 0.4, element: 'frost', vfx: 'frostNova', status: [{ id: 'chill', dur: 4, stacks: 1 }] }),
-  Z({ id: 'static', radius: 5.2, dur: 7, tick: 0.45, coef: 0.52, element: 'storm', single: true, poise: 12, vfx: 'chainLightning', status: [{ id: 'shock', dur: 3 }] }),
+  Z({ id: 'static', radius: 5.2, dur: 7, tick: 0.45, coef: 0.66, element: 'storm', single: true, poise: 12, vfx: 'chainLightning', status: [{ id: 'shock', dur: 3 }] }),
   Z({ id: 'gravity', radius: 6.5, dur: 3, tick: 0.3, coef: 0.08, element: 'arcane', pull: 6.5, vfx: 'voidRift', color: 0x9f8cff, loop: 'void_rift_loop', status: [{ id: 'arcaneMark', dur: 5 }], end: { coef: 1.5, radius: 5, poise: 30, vfx: 'fireExplosion' } }),
   Z({ id: 'slowtime', radius: 6.5, dur: 6, tick: 0.3, coef: 0, element: 'arcane', poise: 0, vfx: 'arcaneShield', color: 0x9f8cff, status: [{ id: 'slow', dur: 0.6 }, { id: 'arcaneMark', dur: 3 }] }),
   Z({ id: 'blinkEcho', radius: 3.4, dur: 1, delay: 1, coef: 0, element: 'arcane', vfx: 'blink', color: 0x9f8cff, end: { coef: 1.1, radius: 3.6, poise: 22, vfx: 'hitMagic' } }),

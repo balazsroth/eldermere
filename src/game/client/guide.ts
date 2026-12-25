@@ -20,7 +20,7 @@ import type { Intent } from './fighter';
 import type { Session } from './session';
 
 export class Guide {
-  readonly log: string[] = []; readonly helped: string[] = []; stuck = ''; wants: string[] = []; paused = false;
+  readonly log: string[] = []; readonly helped: string[] = []; stuck = ''; deaths = 0; wants: string[] = []; paused = false;
   private wait = 0; private last = ''; private since = 0; private tried = new Set<string>(); private goal: { x: number; z: number } | null = null; private bestD = 1e9; private bestAt = 0; private n = 0; private hold: number | null = null;
   constructor(private readonly s: Session, private readonly physics: Parameters<typeof resolveSpot>[0], readonly order: string[] = QUEST_LIST.filter((q) => q.main).map((q) => q.id)) { s.autopilot = (i) => this.tick(i); this.log.push(`start ${this.order.join(' ')}`); }
   private get p(): PlayerState { return this.s.p!; }
@@ -32,9 +32,9 @@ export class Guide {
 
   private tick(i: Intent): void {
     if (this.paused || this.stuck || !this.s.p) return; const p = this.p, now = this.now; this.n++;
-    if (p.life !== 'alive') { if (p.life === 'dead' && now - p.lifeAt > 4 && this.n % 30 === 0) { this.s.d.link.send({ t: 'respawn', id: p.id }); this.log.push(`${now.toFixed(0)} died`); } return; }
+    if (p.life !== 'alive') { if (p.life === 'dead' && now - p.lifeAt > 4 && this.n % 30 === 0) { this.s.d.link.send({ t: 'respawn', id: p.id }); this.deaths++; this.log.push(`${now.toFixed(0)} died`); } return; }
     if (this.n % 300 === 7) this.grow(); if (now >= this.wait) { this.goal = null; this.plan(); }
-    this.fight(i); if (this.goal) this.walk(i, this.goal);
+    this.fight(i); if (this.goal) this.walk(i, this.goal); this.care(i);
   }
   /** Spends talent points and wears what is better, as any player would between two fights. */
   private grow(): void {
@@ -47,6 +47,17 @@ export class Guide {
     }
   }
   private foe() { const p = this.p; return Object.values(this.s.d.link.state.monsters).filter((m) => m.side === 0 && m.mood !== 'dead' && m.inside === p.inside && Math.abs(m.y - p.y) < 6).map((m) => ({ m, d: Math.hypot(m.x - p.x, m.z - p.z) })).filter((q) => q.d < 28 && (q.m.target || q.d < 14)).sort((a, b) => a.d - b.d)[0]; }
+  /** Drinks when it is needed and rolls aside from most of what is announced, about as well as an average player. */
+  private care(i: Intent): void {
+    const p = this.p, b = this.s.body, now = this.now; if (p.mem.god) return;
+    if (p.hp < p.hpMax * 0.45 && (p.cds.potion ?? 0) <= now && p.prog.items.some((q) => itemDef(q.def).use?.heal)) { const it = p.prog.items.find((q) => itemDef(q.def).use?.heal)!; if (this.n % 20 === 0) this.s.d.link.send({ t: 'use', id: p.id, uid: it.uid }); }
+    for (const a of this.s.fighter.strikes.values()) {
+      if (this.judged.has(a.id)) continue; const left = a.hitAt - now, d = Math.hypot(a.x - b.x, a.z - b.z); if (left > 0.2 || d > 12) continue;
+      this.judged.add(a.id); if (this.judged.size > 300) this.judged.clear(); if (left < -0.1 || Math.random() > 0.7) continue;
+      const s = this.n % 2 ? 1 : -1; i.mx = Math.cos(a.yaw) * s; i.mz = -Math.sin(a.yaw) * s; i.attack = false; i.press.length = 0; i.press.push('dodge'); return;
+    }
+  }
+  private judged = new Set<string>();
   private fight(i: Intent): void {
     const f = this.foe(); if (!f) return; const b = this.s.body, yaw = yawOf(f.m.x - b.x, f.m.z - b.z), melee = ['warrior', 'rogue', 'cleric'].includes(this.p.classId);
     this.s.aim.hard = f.m.id; this.s.cam.yaw = yaw; i.attack = this.n % 16 < 8; if (this.n % 150 === 40) i.press.push((['a1', 'a2', 'a3', 'a4'] as const)[Math.floor(this.n / 150) % 4]!);

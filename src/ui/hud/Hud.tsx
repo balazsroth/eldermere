@@ -10,6 +10,7 @@ import { RarityTicks } from '../components/bits';
 import { Icon } from '../icons/Icon';
 import { Arrow, Bell, Check, Drop, WaveRule } from '../icons/marks';
 import { bound } from '../keys';
+import { inputKind } from '../focus';
 import { pushBack } from '../focus';
 void pushToast;
 
@@ -71,6 +72,12 @@ function Abilities() {
       {list.map((a, i) => <AbilitySlot key={i} a={a} code={bound(`ability${i + 1}`) || a.key} dy={dy(i + 1)} ult={i === 4} />)}
     </div>
   );
+}
+/** One line from the game about the next useful key; the game decides when (`src/game/client/lessons.ts`). */
+function Lesson() {
+  const [line, set] = useState<{ id: string; keys: string[]; text: LText } | null>(null);
+  useEffect(() => { const f = (e: Event) => set((e as CustomEvent).detail); addEventListener('eldermere:lesson', f); return () => removeEventListener('eldermere:lesson', f); }, []);
+  return line && <p class="lesson" key={line.id} role="status"><span class="lesson-keys">{line.keys.map(k => <KeyCap key={k} code={k} />)}</span><span>{t(line.text)}</span>{inputKind.value !== 'pad' && <small><KeyCap code="KeyH" />{t(S.hideHints)}</small>}</p>;
 }
 function Buffs() {
   const all = st.hud.buffs.value, one = (b: (typeof all)[number]) => <li key={b.id} class={cx('buff', b.bad && 'is-bad')} aria-label={t(b.name)}><span><Icon id={b.icon} size={1.5} /></span><b class="num">{b.seconds > 0 && b.seconds < 3600 ? fmtShortTime(b.seconds) : ''}</b></li>;
@@ -257,7 +264,7 @@ export function Hud() {
       <Party /><Tracker /><Fps />
       <Crosshair /><Interact />
       <div class="hud-left"><Chat /><MiniMap /></div>
-      <div class="hud-bottom"><Subtitle /><Buffs /><Abilities /><Rim /></div>
+      <div class="hud-bottom"><Subtitle /><Buffs /><Lesson /><Abilities /><Rim /></div>
       <Moments />
     </div>
   );
