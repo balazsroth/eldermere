@@ -24,6 +24,16 @@ totalEmissiveRadiance+=vec3(1.,.36,.08)*chrEdge*7.;
 {float rim=pow(1.-abs(normalize(vNormal).z),2.5);totalEmissiveRadiance+=uChrFlash*vec3(1.,.82,.68)*(.35+rim*1.4);totalEmissiveRadiance+=uChrStealth*vec3(.12,.16,.30)*rim*1.6;totalEmissiveRadiance+=chrFrost*vec3(.10,.2,.3)*rim*2.;
 if(uChrBurning>0.){float n=chrNoise(vChrBind*13.+vec3(0.,-uChrTime*2.2,0.))*.6+chrNoise(vChrBind*31.+vec3(0.,-uChrTime*4.,0.))*.4;totalEmissiveRadiance+=uChrBurning*vec3(2.6,.62,.10)*smoothstep(.55,.85,n)*(1.+rim*2.);}}
 `;
+/**
+ * Out in the world by day, figures take more skylight than the scenery and a soft rim of it: with the sun behind them the side
+ * towards the camera would be black. uWfx (src/world/atmo/hooks.ts) is x: world, y: crypt, z: night; nothing changes elsewhere.
+ */
+const DAYFILL = /* glsl */`
+#if defined(RE_IndirectDiffuse) && !defined(NO_WORLD_FX)
+{float day=uWfx.x*(1.-uWfx.y)*(1.-uWfx.z);if(day>0.){vec3 sky=irradiance+iblIrradiance;float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),2.5);
+reflectedLight.indirectDiffuse*=1.+1.1*day;reflectedLight.indirectSpecular*=1.+.6*day;reflectedLight.indirectDiffuse+=sky*RECIPROCAL_PI*rim*day*(.10+material.diffuseContribution*.9);}}
+#endif
+`;
 /** Squeezes hair and ears under a hat or hood: an ellipsoid in bind space (centre, height above which it applies; radii) */
 const CRUSH_PARS = /* glsl */`uniform vec4 uChrCrushC,uChrCrushR; varying float vChrCrush;`;
 const CRUSH = /* glsl */`vChrCrush=0.;if(uChrCrushR.w>0.){vec3 d=(transformed-uChrCrushC.xyz)/uChrCrushR.xyz;float l=length(d);float k=smoothstep(uChrCrushC.w-.02,uChrCrushC.w+.03,transformed.y);if(l>1.){transformed=mix(transformed,uChrCrushC.xyz+d/l*uChrCrushR.xyz,k);vChrCrush=k;}}`;
@@ -35,7 +45,7 @@ export function hook(m: Material, fx: FxUniforms, key: string, o: { uniforms?: R
   m.onBeforeCompile = (s: Shader) => {
     Object.assign(s.uniforms, fx, o.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vChrBind;${o.crush ? CRUSH_PARS : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvChrBind=position;`).replace('#include <skinbase_vertex>', `${''}#include <skinbase_vertex>`).replace('#include <skinning_vertex>', `${o.crush ? CRUSH : ''}\n#include <skinning_vertex>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FX_PARS}${o.crush ? 'varying float vChrCrush;' : ''}`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${FX_ALBEDO}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FX_EMIT}`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=1.5;');      // figures get a little more skylight than the scenery, so that they read against the sun
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FX_PARS}${o.crush ? 'varying float vChrCrush;' : ''}`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${FX_ALBEDO}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FX_EMIT}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${ShaderChunk.lights_pars_begin.includes('uWfx') ? DAYFILL : ''}`);
     if (o.vert) s.vertexShader = o.vert(s.vertexShader); if (o.frag) s.fragmentShader = o.frag(s.fragmentShader);
   };
   m.customProgramCacheKey = () => `eld-${key}`;

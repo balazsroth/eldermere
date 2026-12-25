@@ -26,6 +26,8 @@ export class Props {
   async load(placed: readonly Placed[]): Promise<void> {
     // portcullis of the castle: hangs in the gateway, drawn up when open
     { const g = this.built((m) => { m.with('timber', 0.55, () => { for (let i = -4; i <= 4; i++) m.beam([i * 0.52, 0.18, 0], [i * 0.52, 6.2, 0], 0.075, 0.075, 0.01); for (let i = 0; i < 9; i++) m.box(0, 0.7 + i * 0.68, 0.02, 2.32, 0.07, 0.06, 0.01, true); }); m.with('iron', 0.9, () => { for (let i = -4; i <= 4; i++) { m.at(i * 0.52, 0, 0, 0, () => m.lathe([[0.005, -0.12], [0.09, 0.2], [0.09, 0.42]], 6)); m.detail('fine', () => { for (let j = 0; j < 9; j++) m.box(i * 0.52, 0.7 + j * 0.68, 0.09, 0.035, 0.035, 0.03, 0.01); }); } }); }); const c = Math.cos(GATE.yaw), n = Math.sin(GATE.yaw), at = new Vector3(GATE.x + n * 3.4, CASTLE_Y - 1.4, GATE.z + c * 3.4); g.position.copy(at); g.rotation.y = GATE.yaw; this.add('castle_gate', g, at, 0.32, (k) => { g.position.y = at.y + k * 5.1; }, 400); }
+    // the back door of the castle has a grate of its own; it moves together with the great one
+    { const p = allMarkers().get('castle_postern')!, g = this.built((m) => { m.with('iron', 0.9, () => { for (let i = -3; i <= 3; i++) { m.beam([i * 0.44, 0.12, 0], [i * 0.44, 4.1, 0], 0.045, 0.045, 0.01); m.at(i * 0.44, 0, 0, 0, () => m.lathe([[0.005, -0.1], [0.07, 0.14], [0.05, 0.3]], 6)); } for (let j = 0; j < 7; j++) m.box(0, 0.5 + j * 0.56, 0.02, 1.52, 0.04, 0.035, 0.01, true); }); }), at = new Vector3(p.x, p.y, p.z); g.position.copy(at); g.rotation.y = p.yaw; this.add('castle_postern', g, at, 0.4, (k) => { g.position.y = at.y + k * 3.7; }, 200); }
     // doors of the crypt, above and below
     const crypt = await glb('env/crypt/crypt.glb'), door = (id: string, x: number, y: number, z: number, s: number) => { const src = crypt?.getObjectByName('crypt_door_LOD0'); if (!src) return; const o = src.clone(true); this.dressMaterials(o, id); const g = new Group(); g.add(o); o.position.set(0, 0, 0); g.position.set(x, y, z); g.scale.setScalar(s); const slab = o.getObjectByName('slab'); this.add(id, g, new Vector3(x, y, z), 0.45, (k) => { if (slab) slab.rotation.y = -1.75 * k * k * (3 - 2 * k); }, 120); };
     door('crypt_door', 235, 41, -266.9, 1.12); door('boss_door', CRYPT.x, CRYPT.y + cryptFloor(-75), CRYPT.z - 76.4, 1.5);
@@ -79,6 +81,7 @@ void main() { float r = length( vU ), a = atan( vU.y, vU.x ); if ( r > 8.5 ) dis
     const m = new Mesh(new PlaneGeometry(POOL.hw * 2, POOL.z0 - POOL.z1 + 1.6), mat); m.rotation.x = -PI2; m.position.set(CRYPT.x, CRYPT.y + POOL.y, CRYPT.z + (POOL.z0 + POOL.z1) / 2 + 0.6); m.renderOrder = 60; this.scene.add(m); this.extra.push({ o: m, inside: true });
   }
   set(id: string, state: State, now = false): void {
+    if (id === 'castle_gate') this.set('castle_postern', state, now);
     const on = state === 'open' || state === 'active' ? 1 : 0; if (id === 'standing_stones') { for (const g of this.glowing) if (/^stone_|^standing_stones/.test(g.id)) g.k = on; this.lamps.tag('standing_stones', 0.25 + 0.75 * on); return; }
     let hit = false; for (const g of this.glowing) if (g.id === id || (id.startsWith('standing_stone_') && g.id === id.replace('standing_stone_', 'stone_'))) { g.k = on; hit = true; } const p = this.map.get(id); if (!p) { if (!hit) this.pending.set(id, state); return; } p.to = on; if (now) { p.k = on; p.apply(on, this.t); }
   }

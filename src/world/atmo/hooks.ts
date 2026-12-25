@@ -187,7 +187,7 @@ void wfxAmbient( vec3 P, vec3 N, out float occ, out vec3 add ) {
 	}
 	vec3 near = P - cameraPosition; float eye = exp( - dot( near, near ) / 520.0 ); // used to the dark: what stands close reads better
 	if ( uWfx.y > 0.5 ) { occ = 0.0; add = add * 1.9 + uWfxAmbient.rgb * ( 0.7 + 0.3 * N.y ) * ( 0.75 + 0.85 * eye ); }
-	else add += uWfxAmbient.rgb * mix( occ, max( occ, 0.62 ), uWfx.z * step( 0.1, occ ) ) * ( 0.62 + 0.38 * N.y ) * ( 1.0 + uWfx.z * eye ); // cool fill of the open sky at dusk
+	else add += uWfxAmbient.rgb * mix( occ, max( occ, 0.86 ), uWfx.z * step( 0.1, occ ) ) * ( 0.62 + 0.38 * N.y ) * ( 1.0 + uWfx.z * eye ); // cool fill of the open sky at dusk
 }
 #endif
 #endif

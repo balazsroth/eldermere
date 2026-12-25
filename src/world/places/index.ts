@@ -25,6 +25,7 @@ export function prepareGround(): void {
   if (done) return; done = true;
   castleGround(); villageGround(); sitesGround();
   for (const m of allMarkers().values()) if (m.y > -100) stamp(clearing, m.x, m.z, 1.6, 1.6, 0, 3, 255, true);
+  { const p = allMarkers().get('castle_postern')!; stamp(clearing, p.x + 7, p.z, 9, 6, 0, 2, 255, true); } // the back door stays in sight
 }
 function castleGround(): void {
   // courtyard: cobbled ways, grass between them

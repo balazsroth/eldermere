@@ -79,7 +79,7 @@ vec4 stained( vec2 p, float A, float set, float fw ) {
 		if ( lay > 40.5 && vL.y >= 1.0 ) { float A = vK.b * 4.0; vec2 q = vec2( vQ.x - 0.5, vQ.y * A ); vec4 s = stained( q, A, floor( vL.y ) - 1.0, max( fwidth( q.x ), fwidth( q.y ) ) ); tint = s.rgb * ( 0.82 + 0.36 * r1 ); line = s.a; vary = 0.8; }
 		bool pane = vK.r > 1.5 || uInside > 0.5; if ( pane ) { vec3 sk = wfxSky( normalize( vec3( - gN.x, 0.22, - gN.z ) ) ); day = dot( sk, vec3( 0.33 ) ); }
 		float on = uLamp * step( 0.5, vK.g ) * ( 0.95 + 0.05 * sin( uWfxTime * ( 1.3 + vL.y ) + vL.y * 30.0 ) );
-		glow = tint * ( 0.75 + 0.6 * r1 ) * vary * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, texture2D( uWfxNoise, vQ * 0.09 + vL.y ).r * 1.4 ) ) * 1.75 * on * ( 1.0 - line ); if ( pane ) glow = ( lay > 40.5 ? tint : mix( tint, vec3( 0.86, 0.95, 0.90 ), 0.8 ) ) * ( day * 1.5 + 0.10 * uLamp ) * ( 0.8 + 0.4 * r1 ) * ( 1.0 - line );
+		glow = tint * ( 0.75 + 0.6 * r1 ) * vary * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, texture2D( uWfxNoise, vQ * 0.09 + vL.y ).r * 1.4 ) ) * 1.75 * on * ( 1.0 - line ); if ( pane ) glow = ( lay > 40.5 ? tint : mix( tint, vec3( 0.86, 0.95, 0.90 ), 0.8 ) ) * ( day * 1.5 + ( lay > 40.5 ? 0.10 : 0.012 ) * uLamp ) * ( 0.8 + 0.4 * r1 ) * ( 1.0 - line );
 		col = mix( lay > 40.5 ? tint * 0.10 + 0.015 : vec3( 0.045, 0.055, 0.060 ), vec3( 0.05 ), line ); rough = mix( 0.10 + 0.1 * r2, 0.6, line ); ao = 1.0;
 	} else if ( lay < 42.5 ) { col = vK.rgb; glow = vK.rgb * vK.a * 8.0; rough = 0.6; }
 	else if ( lay < 43.5 ) { // weathered copper

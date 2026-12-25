@@ -58,7 +58,7 @@ export function buildCrypt(m: Mesher): void {
     for (let i = 0; i < 4; i++) m.solid(0, y3 + 0.05 + i * 0.18, -113.4 - i * 0.35, 6.4 - i * 0.5, 0.14, 4.4 - i * 0.4); m.solid(0, y3 + 3, -117.3, 1.7, 3.2, 0.6);
     m.with('timber', 0.45, () => { for (const s of [-1, 1]) { m.beam([s * 2.6, y3 + 0.5, -110.6], [s * 2.1, y3 + 6.2, -112], 0.2); m.beam([s * 2.6, y3 + 0.5, -113.4], [s * 2.1, y3 + 6.2, -112], 0.2); m.solidCyl(s * 2.5, y3, y3 + 5, -112, 0.35); } m.beam([-2.7, y3 + 6.2, -112], [2.7, y3 + 6.2, -112], 0.26); });
     // cold light falling from cracks in the vault
-    for (const [x, y, z, p] of [[0, y1 + 9, -13, 30], [0, y2 + 7.5, -45, 44], [0, y3 + 13, -96, 90], [0, y3 + 8, -115, 40], [0, y3 + 6, -69, 16], [0, -0.4, 8, 10]] as const) m.lamp(x, y, z, 26, p, { c: [0.42, 0.75, 0.85], halo: 0, inside: true, always: true });
+    for (const [x, y, z, p] of [[0, y1 + 9, -13, 30], [0, y2 + 7.5, -45, 44], [0, y3 + 13, -96, 90], [0, y3 + 8, -115, 40], [0, y3 + 6, -69, 70], [0, -0.4, 8, 10]] as const) m.lamp(x, y, z, 26, p, { c: [0.42, 0.75, 0.85], halo: 0, inside: true, always: true });
     // rubble, roots of the hill, broken slabs
     for (let i = 0; i < 90; i++) { const z = 2 - 118 * rand2(i, 1, 41), w = z > -30 ? 17 : z > -54 ? 15 : z > -76 ? 6.4 : 19, sd = i % 2 ? 1 : -1; if ((z < -29 && z > -37) || (z < -53 && z > -65)) continue; const x = sd * (w - 2.8 * rand2(i, 2, 41) ** 2), s = 0.12 + 0.35 * rand2(i, 3, 41) ** 2; m.at(x, cryptFloor(z) + s * 0.3, z, i, () => m.with('crypt_stone', WALL, () => m.beam([-s, 0, 0], [s, s * 0.4 * (rand2(i, 4, 41) - 0.5), 0], s * 0.7, s * 0.45, 0.05))); }
   });

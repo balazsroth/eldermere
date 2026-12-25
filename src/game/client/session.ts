@@ -67,7 +67,7 @@ export class Session {
     d.vfx.setGround?.((x, z) => d.world.heightAt(x, z)); if ('onShake' in d.vfx) d.vfx.onShake = (at, k) => this.fx.near(at, k * 0.6, 22);
     d.input.setKeys(s.keys); this.applyPlace(p.x, p.y, p.z, p.yaw, p.inside);
     // The world shows what the host remembers: open doors, lit lamps, looted chests.
-    for (const g of GATES) d.physics.gate(g.prop, d.link.state.props[g.prop] !== 'open');
+    for (const g of GATES) d.physics.gate(g.prop, d.link.state.props[g.after ?? g.prop] !== 'open');
     for (const [id, st] of Object.entries(d.link.state.props)) d.world.setProp(id, st); void FLAG_PROPS;
   }
   private get spot(): { x: number; y: number; z: number } { return { x: this.body.x, y: this.body.showY, z: this.body.z }; }
@@ -203,7 +203,7 @@ export class Session {
     else this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: 1.72 } : null });
     a.show(gdt, d.render.camera);
     // The own body fades when a wall presses the camera into it.
-    v.root.visible = d.render.camera.position.distanceTo(this.point.set(b.x, b.showY + b.height * 0.75, b.z)) > 0.62;
+    v.root.visible = !(talk && Math.hypot(talk.x - b.x, talk.z - b.z) < 1.9) && d.render.camera.position.distanceTo(this.point.set(b.x, b.showY + b.height * 0.75, b.z)) > 0.62;
     this.actors.update(s, now, d.link.delay, gdt, d.render.camera, { x: b.x, y: b.showY, z: b.z, inside: p.inside });
     this.fx.update(now, gdt, s); this.loot(s, dt);
     if (this.blind) { if (this.frames % 50 === 0) d.vfx.clear?.(); return; } d.vfx.update(gdt, d.render.camera);
@@ -310,7 +310,7 @@ export class Session {
       case 'boss': this.boss = e.on ? e.id : this.boss === e.id ? null : this.boss; break;
       case 'aggro': { const m = s.monsters[e.id]; if (m && H.isBoss(m) && !monsterDef(m.def).boss && BOSS_INTRO[m.def] === undefined) this.boss = e.id; break; }
       case 'death': { const m = s.monsters[e.id]; if (m && e.by === id) this.cam.punch(1.5); break; }
-      case 'prop': this.d.world.setProp(e.id, e.state); if (GATES.some((g) => g.prop === e.id)) this.d.physics.gate(e.id, e.state !== 'open'); break;
+      case 'prop': this.d.world.setProp(e.id, e.state); for (const g of GATES) if ((g.after ?? g.prop) === e.id) this.d.physics.gate(g.prop, e.state !== 'open'); break;
       case 'potion': if (e.id === id) void this.d.view.play('drink', { layer: 'upper', fade: 0.12, duration: 1 }); break;
       case 'downed': if (e.id === id) ui.toast({ kind: 'warn', text: T('Elestél. Egy társad még felsegíthet.', 'You are down. A companion can still help you up.') }); break;
       case 'left': ui.toast({ kind: 'info', text: T(`${e.name} továbbállt.`, `${e.name} has moved on.`) }); break;

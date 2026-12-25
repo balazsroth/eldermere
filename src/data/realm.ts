@@ -138,4 +138,6 @@ export const FLAG_PROPS: { flag: string; prop: string; state: 'open' | 'active' 
   { flag: 'gate_open', prop: 'castle_gate', state: 'open' }, { flag: 'crypt_open', prop: 'crypt_door', state: 'open' }, { flag: 'ending_bell', prop: 'bell', state: 'active' },
 ];
 /** Closed doors that block the way until their prop opens: half width, half height, half depth. */
-export const GATES: { prop: string; spot: SpotId; size: [number, number, number] }[] = [{ prop: 'castle_gate', spot: 'castle_gate', size: [3.2, 4, 0.5] }];
+export const GATES: { prop: string; /** Opens together with this one. */ after?: string; spot: SpotId; size: [number, number, number] }[] = [
+  { prop: 'castle_gate', spot: 'castle_gate', size: [3.2, 4, 0.5] }, { prop: 'castle_postern', after: 'castle_gate', spot: 'castle_postern', size: [1.8, 4, 0.4] },
+];

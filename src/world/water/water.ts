@@ -275,7 +275,7 @@ function fallMesh(layer: number): BufferGeometry {
   const S = terrain().stream, fi = S.reduce((b, p, i) => (Math.abs(p.z - FALL.z) < Math.abs(S[b].z - FALL.z) ? i : b), 0), top = S[fi].y + 0.05, bot = S[fi + 3].y - 0.3;
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], fl: number[] = [], idx: number[] = [], A = 12, B = 34, W = [6.2, 4.6, 7.4][layer], off = [0, 0.9, -0.35][layer];
   for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) {
-    const v = j / B, u = i / A, y = top - (top - bot) * v, fallT = Math.sqrt(v), side = u < 0.5 ? 0 : 9, spread = (1 + 0.4 * v) * (1 + 0.34 * noise2(v * 3.4 + layer * 3, side, 5) + 0.16 * noise2(v * 11 + layer, side + 4, 5));
+    const v = j / B, u = i / A, y = top - (top - bot) * v, fallT = Math.sqrt(v), side = u < 0.5 ? 0 : 9, spread = (1 + 0.4 * v) * (1 + 0.55 * noise2(v * 4.3 + layer * 3.7, side + 0.5, 5) + 0.30 * noise2(v * 12.7 + layer * 2.3, side + 4.5, 5));
     const x = FALL.x + (u - 0.5) * W * spread + 0.4 * noise2(u * 3 + layer * 7, v * 5, 3), z = FALL.z - 0.4 + off + 6.2 * fallT * (1 - 0.18 * v) + 0.7 * noise2(u * 5, v * 6 + layer * 3, 9) + 1.0 * smooth(0.55, 0.6, v) * noise2(u * 4, 2, 11);
     pos.push(x, y, z); nor.push(0, 0.2, 1); uv.push(u, v); fl.push(3, W);
     if (j < B && i < A) { const q = j * (A + 1) + i; idx.push(q, q + A + 1, q + 1, q + 1, q + A + 1, q + A + 2); }

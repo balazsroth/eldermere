@@ -121,19 +121,12 @@ Object.assign(module.exports, {
   },
 });
 Object.assign(module.exports, {
-  /** Where the memory goes: heap, buffers, textures, by owner. */
+  /** What of the page's memory belongs to whom: enter the world, then let go of one owner after the other. */
   async mem(c) {
     const { state, log, sleep } = c; await state((g) => g.draw(false)); await sleep(1500);
-    const look = () => state((g) => {
-      const R = g.game.render, geo = new Set(), tex = new Set(), by = {}; let gb = 0, tb = 0, bm = 0; const add = (k, v) => { by[k] = (by[k] || 0) + v; };
-      const top = (o) => { let k = o; while (k.parent && k.parent !== R.scene) k = k.parent; return (k.name || k.type) + '/' + (o.name || '').slice(0, 14); };
-      R.scene.traverse((o) => { if (o.geometry && !geo.has(o.geometry)) { geo.add(o.geometry); let n = o.geometry.index?.array.byteLength || 0; const seen = new Set(); for (const a of Object.values(o.geometry.attributes)) { const arr = (a.data || a).array; if (!seen.has(arr)) { seen.add(arr); n += arr.byteLength; } } gb += n; add('geo ' + top(o), n); } if (o.instanceMatrix) { gb += o.instanceMatrix.array.byteLength; add('inst', o.instanceMatrix.array.byteLength); }
-        for (const m of [].concat(o.material || [])) for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map((u) => u.value)]) if (v && v.isTexture && !tex.has(v)) { tex.add(v); const i = v.image || {}, d = [].concat(i)[0]; const px = (d?.width || 0) * (d?.height || 0) * (d?.depth || 1) * 4; tb += px; const live = d instanceof ImageBitmap ? 'bmp' : d?.data ? 'data' : 'gpu'; if (live !== 'gpu') bm += px; add(`tex ${live} ${top(o)}`, px); } });
-      const M = (x) => Math.round(x / 1048576), h = performance.memory;
-      return JSON.stringify({ heap: M(h.usedJSHeapSize), total: M(h.totalJSHeapSize), geo: M(gb), tex: M(tb), texInRam: M(bm), n: [geo.size, tex.size], info: g.game.render.renderer.info.memory, by: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => k + ' ' + M(v)) });
-    });
-    log('title', await look()); await quick(c); await sleep(3000); log('game', await look());
-    const m = await c.page.evaluate(async () => { try { const r = await performance.measureUserAgentSpecificMemory(); return JSON.stringify([r.bytes, r.breakdown.sort((a, b) => b.bytes - a.bytes).slice(0, 6).map((q) => [q.types, q.bytes])]); } catch (e) { return String(e); } }); log(m);
+    const now = async (n) => { await state(() => { for (let i = 0; i < 3; i++) globalThis.gc?.(); }); await sleep(1500); log(n, rss(), await state((g) => { const G = g.game, a = G.audio.stats(), M = (x) => Math.round(x / 1048576); let ab = 0; const seen = new Set(); const add = (v) => { const b = v?.buffer; if (b && !seen.has(b)) { seen.add(b); ab += b.byteLength; } }; G.render.scene.traverse((o) => { const q = o.geometry; if (q) { add(q.index?.array); for (const t of Object.values(q.attributes)) add((t.data || t).array); for (const l of Object.values(q.morphAttributes || {})) for (const t of l) add(t.array); } add(o.instanceMatrix?.array); add(o.instanceColor?.array); }); return JSON.stringify({ heap: M(performance.memory.usedJSHeapSize), sceneBuffers: M(ab), audioMB: Math.round(a.decodedMB), audio: [a.state, a.music, a.track, a.decks, a.beds], wasm: G.physics.wasmMB?.() }); })); };
+    await now('title'); await quick(c); await now('in 1'); await sleep(12000); await now('in 2'); await sleep(15000); await now('in 3');
+    await state((g) => { g.game.audio.dispose(); }); await sleep(4000); await now('no audio'); await state((g) => g.quit()); await sleep(16000); await now('menu');
   },
 });
 const look = (c) => c.state((g) => { globalThis.gc?.(); const G = g.game, R = G.render, s = g.session(), i = R.renderer.info; let n = 0, sk = 0; R.scene.traverse((o) => { n++; if (o.isSkinnedMesh) sk++; }); const M = (x) => Math.round(x / 1048576), st = s?.d.link.state; return JSON.stringify({ heap: M(performance.memory.usedJSHeapSize), geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs?.length, nodes: n, skinned: sk, npcs: s?.actors.npcs.size, bodies: s?.actors.map.size, mon: st && Object.keys(st.monsters).length, casts: st && Object.keys(st.casts ?? {}).length, zones: st && Object.keys(st.zones).length, rapier: G.physics.world ? [G.physics.world.colliders.len(), G.physics.world.bodies.len()] : 0, frames: s?.frames, shots: G.shots, draw: [i.render.calls, +(i.render.triangles / 1e6).toFixed(2)], dom: document.getElementsByTagName('*').length }); });
@@ -193,8 +186,21 @@ Object.assign(module.exports, {
     await state((g) => { const n = g.session().actors; g.send({ t: 'debug', id: g.me().id, op: 'teleport', a: 'npc_pipkin' }); }); await sleep(1800); await page.keyboard.press('KeyE'); await sleep(1200); await snap(c, 'p_talk', 900);
     for (let i = 0; i < 6; i++) { const r = await page.evaluate(() => { const b = [...document.querySelectorAll('.dialogue button, [class*=dialog] button')].filter((x) => x.getClientRects().length), e = b.find((x) => /[Áá]ru|bolt|vásár|nálad|ware|kínál/i.test(x.textContent)) || b[0]; if (!e) return null; e.click(); return e.textContent.trim().slice(0, 60); }); log('says', r); await sleep(900); if ((await state((g) => g.game.panel)) === 'shop' || !r) break; }
     await snap(c, 'p_shop', 600); log('shop', await state((g) => g.game.panel)); await page.keyboard.press('Escape'); await sleep(800);
-    await state((g) => { g.setTime(23.5); g.send({ t: 'debug', id: g.me().id, op: 'god', a: 0 }); g.send({ t: 'debug', id: g.me().id, op: 'spawn', a: 'drownedKnight', b: 3, c: 12, n: 2 }); }); await page.waitForFunction(() => window.__eldermere.me().life !== 'alive', null, { timeout: 60000 }).catch(() => log('survived')); await sleep(3500); await snap(c, 'p_death', 900); log('death', await state((g) => g.game.panel)); await press(page, ['Felkel', 'Vissza', 'Tovább', 'Újra']); await sleep(5000); log('after', await state((g) => g.me().life));
+    await state((g) => { g.setTime(23.5); g.send({ t: 'debug', id: g.me().id, op: 'god', a: 0 }); g.send({ t: 'debug', id: g.me().id, op: 'spawn', a: 'drownedKnight', b: 3, c: 12, n: 2 }); }); await page.waitForFunction(() => window.__eldermere.me().life !== 'alive', null, { timeout: 60000 }).catch(() => log('survived')); await sleep(3500); await snap(c, 'p_death', 900); log('death', await state((g) => g.game.panel)); await press(page, ['Feléb', 'Felkel']); await sleep(5000); log('after', await state((g) => g.me().life));
     await state((g) => g.quit()); await sleep(1500); await press(page, ['Karakterek']); await sleep(2500); await snap(c, 'p_characters', 900);
+  },
+});
+Object.assign(module.exports, {
+  /** Bytes sent to the graphics card per frame, by call and caller. */
+  async uploads(c) {
+    const { state, log, sleep } = c; await state((g) => g.draw(false)); await quick(c); await state((g, p) => { g.setTime(10); g.teleport(p); }, process.env.PLACE || 'mereford'); await sleep(5000);
+    await snap(c, 'up_warm', 500);
+    await state((g) => {
+      const gl = g.game.render.renderer.getContext(), U = (window.__up = { by: {}, n: 0 }); const size = (a) => { let n = 0; for (const x of a) if (x && x.byteLength) n = x.byteLength; else if (typeof x === 'object' && x && x.width) n = x.width * x.height * 4; return n; };
+      for (const f of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texSubImage3D', 'texImage3D', 'uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv', 'uniformMatrix4fv']) { const o = gl[f].bind(gl); gl[f] = (...a) => { let b = size(a); if (f === 'bufferSubData' && a.length === 5) b = a[4] * a[2].BYTES_PER_ELEMENT; const who = b > 20000 ? (new Error().stack.split('\n').slice(2, 12).map((l) => l.trim().split(' ')[1]).filter((x) => x && x.length > 2).slice(0, 7).join('<')) : ''; const k = `${f} ${who}`; const e = (U.by[k] = U.by[k] || [0, 0]); e[0]++; e[1] += b; return o(...a); }; }
+    });
+    const f0 = await state((g) => { const n = g.game.shots; g.draw(true); return n; }); await c.page.waitForFunction((n) => window.__eldermere.game.shots >= n + 3, f0, { timeout: 200000, polling: 500 }).catch(() => log('slow')); const r = await state((g, f0) => { g.draw(false); const n = g.game.shots - f0; return { n, l: Object.entries(window.__up.by).sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([k, v]) => `${(v[1] / n / 1024).toFixed(0)} KB in ${(v[0] / n).toFixed(1)} ${k}`) }; }, f0);
+    log('frames', r.n); for (const l of r.l) log(l); log(rss());
   },
 });
 module.exports.snap = snap; module.exports.quick = quick; module.exports.press = press;

@@ -5,7 +5,7 @@ import type { TargetView, Vec } from './fighter';
 import type { Physics } from './physics';
 
 export interface CamSettings { fov: number; mouse: number; invertY: boolean; shake: number; reducedMotion: boolean }
-export interface CamState { x: number; y: number; z: number; height: number; vx: number; vz: number; yaw: number; aiming: boolean; charge: number; sprinting: boolean; combat: boolean; swimming: boolean; dead: boolean; lock: TargetView | null; boss: boolean; talk: (Vec & { height: number }) | null }
+export interface CamState { x: number; y: number; z: number; height: number; vx: number; vz: number; yaw: number; aiming: boolean; charge: number; sprinting: boolean; combat: boolean; swimming: boolean; dead: boolean; lock: TargetView | null; boss: boolean; talk: (Vec & { height: number; yaw: number }) | null }
 
 const PITCH = [-1.15, 1.2] as const;
 
@@ -65,7 +65,8 @@ export class CameraRig {
     // ---- conversation: past the player's left ear (the staff is in the right hand) to the speaker, whose face stands above the text
     this.talk = clamp(this.talk + (s.talk ? dt : -dt) / 0.7, 0, 1);
     if (s.talk) {
-      const dx = s.x - s.talk.x, dz = s.z - s.talk.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+      // Someone who stands on the speaker's toes still gets a proper view: then the speaker's own front counts.
+      const dx = s.x - s.talk.x, dz = s.z - s.talk.z, l = Math.hypot(dx, dz), ux = l > 0.35 ? dx / l : Math.sin(s.talk.yaw), uz = l > 0.35 ? dz / l : Math.cos(s.talk.yaw);
       const near = Math.min(1.95, Math.max(1.5, l - 0.15)), h = s.talk.height;
       this.talkPos.set(s.talk.x + ux * near - uz * 0.5, s.talk.y + h * 0.95, s.talk.z + uz * near + ux * 0.5);
       this.talkLook.set(s.talk.x + uz * 0.1, s.talk.y + h * 0.77, s.talk.z - ux * 0.1);

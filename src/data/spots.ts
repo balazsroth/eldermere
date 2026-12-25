@@ -66,7 +66,7 @@ export const SPOTS = {
   chest_camp: at('banditCamp', 22, 10, ['chest_05']),
   shrine_camp: at('banditCamp', -58, 6, ['shrine_camp', 'shrine_banditCamp', 'travel_banditCamp']),
   // ---------------------------------------------------------------- castle
-  castle_gate: at('castle', -58, 26, ['castle_gate', 'gate_castle']),
+  castle_gate: at('castle', -58, 26, ['castle_gate', 'gate_castle']), castle_postern: at('castle', 48, 10, ['castle_postern']),
   castle_court: at('castle', -10, 10, ['castle_court', 'courtyard', 'spawn_castle']),
   npc_osric: at('castle', 6, -22, ['npc_osric', 'npc_ghost', 'archive']),
   confession: at('castle', 12, -26, ['confession', 'archive_desk', 'castle_archive']),

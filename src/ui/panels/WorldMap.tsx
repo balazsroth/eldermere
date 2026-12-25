@@ -40,7 +40,8 @@ export function WorldMap() {
         <div class={cx('map-sheet', soft && 'is-soft')} style={{ transform: `translate(-50%,-50%) translate(${v.x}px,${v.y}px) scale(${v.z})`, '--iz': 1 / v.z }}>
           <img src={`${import.meta.env.BASE_URL}assets/ui/art/map.webp`} alt="" draggable={false} />
           {places.map(p => <button key={p.id} type="button" class={cx('map-place', `at-${p.id}`, !p.discovered && 'is-unknown', sel === p.id && 'is-on')} style={{ left: `${u(p.x)}%`, top: `${u(p.z)}%` }} aria-pressed={sel === p.id} onClick={() => setSel(sel === p.id ? null : p.id)}><span>{p.discovered ? t(p.name) : '?'}</span></button>)}
-          {pins.map(p => <span key={p.id} class={cx('map-pin', `is-${p.kind}`)} style={{ left: `${u(p.x)}%`, top: `${u(p.z)}%` }}>{p.kind === 'quest' ? <Bell s={1.6} /> : p.kind === 'ally' ? <i style={{ transform: `rotate(${bearing(p.yaw ?? 0)}deg)` }}><Arrow s={1.4} /></i> : <Icon id={PIN[p.kind].icon!} size={1.5} />}{p.label && <em>{t(p.label)}</em>}</span>)}
+          {/* People stand close together: their marks and names wait for a closer look. */}
+          {pins.filter(p => p.kind !== 'npc' || v.z >= 2).map(p => <span key={p.id} class={cx('map-pin', `is-${p.kind}`)} style={{ left: `${u(p.x)}%`, top: `${u(p.z)}%` }}>{p.kind === 'quest' ? <Bell s={1.6} /> : p.kind === 'ally' ? <i style={{ transform: `rotate(${bearing(p.yaw ?? 0)}deg)` }}><Arrow s={1.4} /></i> : <Icon id={PIN[p.kind].icon!} size={1.5} />}{p.label && (p.kind === 'quest' || p.kind === 'ally' || v.z >= 2.8) && <em>{t(p.label)}</em>}</span>)}
           {me && <span class="map-pin is-self" style={{ left: `${u(me.x)}%`, top: `${u(me.z)}%` }}><i style={{ transform: `rotate(${bearing(me.yaw ?? st.hud.heading.value)}deg)` }}><Arrow s={1.9} /></i></span>}
         </div>
       </div>

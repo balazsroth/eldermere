@@ -62,7 +62,7 @@ export function scatter(): Item[] {
     else if (r < 0.035 + 0.05 * smooth(1.4, 0.3, y) + 0.03 * smooth(0.4, 0.8, sl)) put(t < 0.5 ? 'stone_a' : 'stone_c', x, z, 0.7 + 1.6 * t * t, yaw, 0.04, 1, t, false);
   }
   // the gorge of the fall is modelled ground; pale scanned shells would hang in front of it
-  return (cached = out.filter((r) => !D[r.k].id.startsWith('cliff_') || Math.hypot(r.x - FALL.x, r.z - FALL.z) > 50));
+  return (cached = out.filter((r) => !/^(cliff|crag)_/.test(D[r.k].id) || Math.hypot(r.x - FALL.x, r.z - FALL.z) > 50));
 }
 export class Scatter {
   field!: Field;
