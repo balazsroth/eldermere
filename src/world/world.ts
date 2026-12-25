@@ -13,7 +13,7 @@ import { STONE, Statics, loadStone } from './build/stone';
 import { Lamps } from './fx/lamps';
 import { Puffs } from './fx/puffs';
 import { Air } from './fx/air';
-import { interior, outdoor, placeColliders, placed, prepareGround, rooms } from './places';
+import { interior, outdoor, placeColliders, placed, prepareGround, rooms, type Room } from './places';
 import { Props } from './places/props';
 import { Models, loadManifest } from './places/models';
 import { canCompress } from './core/bc';
@@ -87,12 +87,13 @@ export class World implements WorldApi {
   /** In the great hall or the archive with no doorway in view: the glass shows nothing of the land, so it need not be drawn. */
   private enclosed(cam: PerspectiveCamera): boolean {
     for (const r of this.halls) {
-      const dx = cam.position.x - r.x, dz = cam.position.z - r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw); if (Math.abs(dx * c - dz * s) > r.hx || Math.abs(dx * s + dz * c) > r.hz || Math.abs(cam.position.y - r.y) > r.hy) continue;
+      if (!this.within(r, cam)) continue;
       this.fr.setFromProjectionMatrix(this.fm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return !r.doors!.some((d) => this.fr.intersectsSphere(this.fs.set(d, 3.2)));
     }
     return false;
   }
-  private halls = rooms().filter((r) => r.doors);
+  private within(r: Room, cam: PerspectiveCamera): boolean { const dx = cam.position.x - r.x, dz = cam.position.z - r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw); return Math.abs(dx * c - dz * s) < r.hx && Math.abs(dx * s + dz * c) < r.hz && Math.abs(cam.position.y - r.y) < r.hy; }
+  private halls = rooms().filter((r) => r.doors); private small = rooms().filter((r) => !r.doors);
   update(dt: number, camera: PerspectiveCamera, _focus: Vector3): void {
     if (!this.loaded) return;
     this.time += dt; WFX.uWfxTime.value = this.time;
@@ -101,7 +102,7 @@ export class World implements WorldApi {
     this.terrain.update(camera);
     const w = WIND.uWindV.value, a = this.atmosphere; w.z = 0.25 + a.wind; w.w = this.time; const wa = 0.7 + 0.25 * Math.sin(this.time * 0.03); w.x = Math.cos(wa); w.y = Math.sin(wa);
     const out = !a.info.interior && !this.enclosed(camera); this.trees.field.update(camera, a.sun, out, dt);
-    STONE.uLamp.value = a.lampOn; WFX.uWfxLampCfg.value.set(1, 0, 0, Math.max(a.lampOn, 0.0001)); this.statics.update(camera, a.info.interior); this.models.update(camera, a.info.interior);
+    STONE.uLamp.value = a.lampOn; STONE.uInside.value = this.small.some((q) => this.within(q, camera)) ? 1 : 0; WFX.uWfxLampCfg.value.set(1, 0, 0, Math.max(a.lampOn, 0.0001)); this.statics.update(camera, a.info.interior); this.models.update(camera, a.info.interior);
     this.scatter.field.update(camera, a.sun, out, dt); this.grass.update(camera, out); this.terrain.mesh.visible = this.terrain.backdrop!.visible = out;
     this.water.update(camera, out);
     const f = a.info; this.props?.update(dt, camera, f.interior, f.ambient); this.puffs.update(f.ambient, f.sunColor, f.sunVisible, f.fogDensity, !f.interior); this.air.update(camera, { amb: f.ambient, sun: f.sunColor, sunVis: f.sunVisible, night: f.night, hour: f.hour, rain: f.rain, interior: f.interior });

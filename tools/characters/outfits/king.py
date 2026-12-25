@@ -7,7 +7,7 @@ from deep import *
 from outfits import warrior as Wr, dknight as Dk
 
 ATLAS = 2048
-META = dict(show=['hands'], gloves=['#17150f', .5], headgear=None, dyes=[['#17343a', '#2b2433', 'Királyi mélykék', 'Royal deep blue']], emissive='#8fffe0')
+META = dict(plates=1.28, show=['hands'], gloves=['#17150f', .5], headgear=None, dyes=[['#17343a', '#2b2433', 'Királyi mélykék', 'Royal deep blue']], emissive='#8fffe0')
 GOLD = (.66, .50, .24)
 
 

@@ -7,7 +7,7 @@ from deep import *
 from outfits import warrior as Wr
 
 ATLAS = 1536
-META = dict(show=['hands'], gloves=['#15140f', .5], headgear='helm', nohead=True, dyes=[['#2c3a36', '#33362f', 'Mélységzöld', 'Abyss green'], ['#3c2a28', '#33312d', 'Alvadt', 'Clotted']], emissive='#9ff2dc')
+META = dict(plates=1.5, show=['hands'], gloves=['#15140f', .5], headgear='helm', nohead=True, dyes=[['#2c3a36', '#33362f', 'Mélységzöld', 'Abyss green'], ['#3c2a28', '#33312d', 'Alvadt', 'Clotted']], emissive='#9ff2dc')
 
 
 def helm_paint(e, y0, y1, th_front=.5):

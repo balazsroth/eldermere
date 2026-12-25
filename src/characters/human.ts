@@ -38,10 +38,22 @@ function warpHair(g: BufferGeometry, a: number[] | undefined): BufferGeometry {
   o.computeBoundingSphere(); return o;
 }
 
-/** Marks what the legs wear, so that skirts and coats can always be drawn over it */
-function layered(g: BufferGeometry | undefined): BufferGeometry | undefined {
-  if (!g || g.getAttribute('chrLayer')) return g; const j = g.getAttribute('skinIndex'), w = g.getAttribute('skinWeight'), p = g.getAttribute('position'), f = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) { let k = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if (b >= BI.thighL && b < NB) k += w.getComponent(i, c); } f[i] = smooth(0.1, 0.5, k) * smooth(0.17, 0.32, p.getY(i)); }
+/**
+ * How far each vertex steps back when drawn (0..1 of 7.5 cm), so that an outer layer always covers what lies under it:
+ * what the legs wear under skirts and coats, plates under a cloak, mail under a breastplate.
+ */
+function layered(g: BufferGeometry | undefined, o: OutfitInfo, key: string, height: number): BufferGeometry | undefined {
+  if (!g || g.getAttribute('chrLayer')) return g; const j = g.getAttribute('skinIndex'), w = g.getAttribute('skinWeight'), p = g.getAttribute('position'), n = p.count, f = new Float32Array(n), k = height / 1.8;
+  for (let i = 0; i < n; i++) { let s = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if (b >= BI.thighL && b < NB) s += w.getComponent(i, c); } f[i] = smooth(0.1, 0.5, s) * smooth(0.17 * k, 0.32 * k, p.getY(i)); }
+  if (o.plates) {
+    // pieces are separate shells: find the ones that hang on the cloak's and on the mail's bones
+    const up = new Int32Array(n).map((_, i) => i), top = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, ix = g.index!, at = new Map<string, number>(); for (let i = 0; i < ix.count; i += 3) { const a = top(ix.getX(i)); up[top(ix.getX(i + 1))] = a; up[top(ix.getX(i + 2))] = a; }
+    for (let i = 0; i < n; i++) { const q = `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`, e = at.get(q); if (e === undefined) at.set(q, i); else up[top(i)] = top(e); }
+    const kin = (name: string) => { let first = NB + NT; const out = new Set<number>(); for (const c of o.chains[key] ?? []) { const m = c.joints.length * c.segs; if (c.name === name) for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const b = j.getComponent(i, q); if (b >= first && b < first + m && w.getComponent(i, q) > 0.05) out.add(top(i)); } first += m; } return out; };
+    const cape = kin('cape'), mail = kin('mail'), y1 = o.plates * k, y0 = 1.02 * k;
+    for (let i = 0; i < n; i++) { const t = top(i), y = p.getY(i); if (cape.has(t)) { f[i] = 0; continue; } if (mail.has(t)) f[i] = Math.max(f[i], 0.6 * smooth(y0, y0 + 0.06 * k, y)); let arm = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if ((b > BI.clavL && b < BI.clavR) || (b > BI.clavR && b < BI.thighL) || (b >= NB && b < NB + NT)) arm += w.getComponent(i, c); }
+      f[i] = Math.max(f[i], smooth(-0.015 * k, -0.055 * k, p.getZ(i)) * (1 - smooth(0.05, 0.3, arm)) * smooth(y1, y1 - 0.03 * k, y) * smooth(0.28 * k, 0.45 * k, y)); }
+  }
   g.setAttribute('chrLayer', new BufferAttribute(f, 1)); return g;
 }
 
@@ -111,7 +123,7 @@ export class Human implements CharacterView {
     const shown = outfit?.show ?? ['hands', 'fore', 'shins', 'under'], face = spec.face % 4;
     for (let l = 0; l < 3; l++) {
       const gl = outfit?.gloves, show = shown.filter((x) => !gl || x !== 'hands'), k = `${key}:${bare ? '-' : face}:${show.join()}:${l}`, parts = [bare ? null : body.get(`head${face}_LOD${l}`)!, ...show.map((s) => body.get(`${s}_LOD${l}`)!)].filter((x): x is BufferGeometry => !!x), merged = parts.length ? await use.get(`body:${k}`, () => mergeGeometries(parts), (g) => g.dispose()) : null; if (merged) add(l, merged, skin);
-      if (gMat) add(l, body.get(`hands_LOD${l}`), gMat); if (l < 2 && !bare) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (glow && l < 2 && og) add(l, og.get('glow_LOD0'), glow, 0, null); if (oMat && og) add(l, layered(og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`)), oMat);
+      if (gMat) add(l, body.get(`hands_LOD${l}`), gMat); if (l < 2 && !bare) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (glow && l < 2 && og) add(l, og.get('glow_LOD0'), glow, 0, null); if (oMat && og) add(l, layered(og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`), outfit, key, h), oMat);
     }
     const strands = (tex: import('three').Texture, col: Color, g: [number, BufferGeometry | undefined][], soft: boolean, tip = 0.1, nape?: number) => {
       const m0 = hairMaterial(tex, col, this.fx, 0, { tip, nape }), m1 = soft ? hairMaterial(tex, col, this.fx, 1, { tip, nape }) : null, d = depthFor(this.fx, tex, 0.5); mats.push(m0, d); if (m1) mats.push(m1);

@@ -297,22 +297,27 @@ export class Sky {
     return t.texture;
   }
 
-  set(s: SkyState): void {
+  set(s: SkyState, now = true): void {
     if (Math.abs(this.haze - s.haze) > 0.05) { this.haze = this.uHaze.value = s.haze; runPass(this.r, this.mTrans, this.trans); runPass(this.r, this.mMulti, this.multi); }
     const u = this.mSky.uniforms, d = this.mDome.uniforms, c = this.mCloud.uniforms;
     u.uSunDir.value.copy(s.sunDir); u.uMoonDir.value.copy(s.moonDir); u.uSunE.value.copy(s.sunE); u.uMoonE.value.copy(s.moonE); u.uNightSky.value.copy(s.night); u.uTint.value.copy(s.tint); u.uSat.value = s.sat; u.uOvercast.value.copy(s.overcast); u.uGlow.value.copy(s.glow); u.uGlow2.value.copy(s.glow2);
     d.uSunDisk.value.copy(s.sunDisk); d.uMoonDisk.value.copy(s.moonDisk); d.uStars.value = s.stars; d.uGround.value.copy(s.ground);
     c.uSunDir.value.copy(s.cloudDir); c.uSunCol.value.copy(s.cloudSun); c.uDens.value = s.cloudDensity;
     runPass(this.r, this.mSky, this.lut);
-    this.readAmbient();
+    this.readAmbient(now);
     c.uAmbTop.value.copy(this.ambient).multiplyScalar(0.95); c.uAmbBot.value.copy(this.ambient).multiplyScalar(0.42).add(s.ground);
   }
   set flash(v: number) { this.mDome.uniforms.uFlash.value = v; }
 
-  private readAmbient(): void {
-    runPass(this.r, this.mSmall, this.small);
-    const b = new Uint16Array(16 * 8 * 4);
-    this.r.readRenderTargetPixels(this.small, 0, 0, 16, 8, b);
+  private bytes = new Uint16Array(16 * 8 * 4); private reading = false;
+  /** Average light of the sky. Waiting for the graphics card costs a hitch, so while the clock runs the answer may come a few frames later. */
+  private readAmbient(now: boolean): void {
+    if (!now && this.reading) return; runPass(this.r, this.mSmall, this.small);
+    if (now) { this.r.readRenderTargetPixels(this.small, 0, 0, 16, 8, this.bytes); this.average(); return; }
+    this.reading = true; void this.r.readRenderTargetPixelsAsync(this.small, 0, 0, 16, 8, this.bytes).then(() => this.average(), () => undefined).then(() => { this.reading = false; });
+  }
+  private average(): void {
+    const b = this.bytes;
     const f = DataUtils.fromHalfFloat; let w = 0; this.ambient.setRGB(0, 0, 0); this.horizon.setRGB(0, 0, 0);
     for (let j = 4; j < 8; j++) {
       const v = ((j + 0.5) / 8) * 2 - 1, el = v * v * Math.PI * 0.5, sa = Math.cos(el) * v * (0.35 + Math.sin(el));

@@ -1,6 +1,7 @@
 /** Draws a few frames only for the picture: the software renderer is slow and the processor is shared. */
 const snap = async (c, name, ms = 1800) => {
-  await c.state((g) => { window.__f0 = g.game.shots; g.draw(true); });
+  // The slow renderer gives four frames where a player has two hundred: bring fades and entrances to their end first.
+  await c.state((g) => { const G = g.game; if (!G.interlude.active) void G.render.fade(0, 0); if (G.preview.active) for (let i = 0; i < 40; i++) G.preview.update(0.05); window.__f0 = G.shots; g.draw(true); });
   // At least four whole frames and the given time, then the picture stands still while it is taken.
   await c.sleep(Math.min(ms, 1500)); await c.page.waitForFunction(() => window.__eldermere.game.shots >= window.__f0 + 4, null, { timeout: 120000, polling: 250 }).catch(() => c.log('slow picture'));
   await c.state((g) => g.draw(false)); await c.sleep(150); await c.shot(name);

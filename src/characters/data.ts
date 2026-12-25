@@ -18,7 +18,7 @@ export interface OutfitInfo {
   headgear?: 'hat' | 'hood' | 'helm' | null; crush?: Record<string, number[]>; tint?: string;
   chains: Record<string, ChainInfo[]>; bones: string[]; emissive?: string; feet?: number; bare?: string; texel?: number; gloves?: [string, number] | null;
   /** the helmet hides the head; the figure has no body at all; boulders instead of cloth; heights between which the hem fades away */
-  nohead?: boolean | null; nobody?: boolean | null; rock?: boolean; hem?: number[] | null;
+  nohead?: boolean | null; nobody?: boolean | null; rock?: boolean; /** armour under a cloak: height below which the cloak must cover it */ plates?: number | null; hem?: number[] | null;
 }
 export interface Manifest {
   version: number;

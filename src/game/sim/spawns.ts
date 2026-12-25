@@ -40,6 +40,7 @@ export function spawnGroup(S: Sim, g: SpawnDef, rise = false): MonsterState[] {
     }
     const m = makeMonster(S, u.def, g.level, x, y, z, S.rng.range(-3, 3), g.id);
     if (g.leash) m.mind.leash = g.leash;
+    if (g.dmg) m.dmg *= g.dmg;
     if (rise) { m.mood = 'rise'; m.moodAt = S.now; m.mind.flags.riseUntil = S.now + (m.def === 'drowned' ? 1.6 : 0.8) + i * 0.35; }
     out.push(m);
   }

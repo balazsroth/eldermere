@@ -29,7 +29,7 @@ vec4 h42( vec2 p ) { vec4 q = fract( p.xyxy * vec4( 0.1031, 0.1030, 0.0973, 0.10
 const VMAIN = /* glsl */ `
 	// aC: clump centre in the patch, card angle, random. position: x across -1..1, y up 0..1, z = card index
 	vec2 cc = iP + aC.xy; vec4 R = h42( floor( cc * 8.0 ) + 0.5 ), Q = h42( floor( cc * 8.0 ) + 71.5 ); vec2 huv = ( cc + 512.5 ) / 1025.0;
-	float den = texture2D( tGrass, huv ).r, dist = distance( cc, cameraPosition.xz );
+	float den = texture2D( tGrass, huv + ( Q.xy - 0.5 ) * 1.7 / 1025.0 ).r * step( 0.01, texture2D( tGrass, huv ).r ), dist = distance( cc, cameraPosition.xz );
 	vec4 wa = texture2D( tWA, huv ), wb = texture2D( tWB, huv ); vec3 gn = vec3( texture2D( tNrmG, huv ).xy * 2.0 - 1.0, 0.0 ).xzy; gn.y = sqrt( max( 0.05, 1.0 - dot( gn.xz, gn.xz ) ) );
 	float mA = texture2D( uWfxNoise, cc * 0.0047 ).r, mB = texture2D( uWfxNoise, cc * 0.021 + 0.3 ).g, mC = texture2D( uWfxNoise, cc * 0.00131 + 0.7 ).r, mD = texture2D( uWfxNoise, cc * 0.052 + 0.1 ).r, mE = texture2D( uWfxNoise, cc * 0.012 + 0.55 ).g;
 	float gy = groundH( cc );

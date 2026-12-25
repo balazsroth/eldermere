@@ -1,8 +1,8 @@
 /** Hanging cloth (skirts, cloaks, sleeves): chains of particles that drive skin bones. World space, so running and turning swing it. */
 import type { Matrix4 } from 'three';
 import type { ChainInfo } from './data';
-import { NB, NT } from './pose';
-import { type Arr, compose, qBetween, qMul, qRot } from './quat';
+import { BI, NB, NT } from './pose';
+import { type Arr, compose, qBetween, qMul, qMulInvA, qRot, smooth } from './quat';
 
 export interface Capsule { a: number; b: number; r: number }
 const q = new Float32Array(16), t3 = new Float32Array(3), tmp = new Float32Array(64);
@@ -28,6 +28,7 @@ export class ClothSet {
       qRot(t3, 0, S, pb * 4, bind[i * 3] - bindJ[pb * 3], bind[i * 3 + 1] - bindJ[pb * 3 + 1], bind[i * 3 + 2] - bindJ[pb * 3 + 2]); const x = t3[0] + P[pb * 3], y = t3[1] + P[pb * 3 + 1], z = t3[2] + P[pb * 3 + 2];
       rest[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; rest[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; rest[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
     }
+    if (info.closed && pb === 0) this.lap(S, P, bindJ, m);
     // outward direction of every particle: cloth is always pushed away from the middle of the garment, never through a leg
     if (info.closed && simulate) for (let k = 0; k < s; k++) {
       let cx = 0, cz = 0; for (let c = 0; c < n; c++) { cx += rest[(c * s + k) * 3] / n; cz += rest[(c * s + k) * 3 + 2] / n; }
@@ -70,11 +71,27 @@ export class ClothSet {
       }
     }
   }
+  /** Sitting, climbing, rolling: the front of a skirt lies on raised thighs and hangs from the knees */
+  private lap(S: Arr, P: Arr, bindJ: Arr, m: Matrix4): void {
+    const e = m.elements, { rest, bind, s, n } = this;
+    for (const [th, ca, side] of [[BI.thighL, BI.calfL, 1], [BI.thighR, BI.calfR, -1]] as const) {
+      qMulInvA(q, 0, S, 0, S, th * 4); qRot(t3, 0, q, 0, 0, -1, 0); const flex = Math.atan2(t3[2], -t3[1]); if (flex < 0.55) continue; const w0 = smooth(0.55, 1.25, flex), hx = bindJ[th * 3], hz = bindJ[th * 3 + 2], ky = bindJ[ca * 3 + 1];
+      for (let c = 0; c < n; c++) {
+        const b0 = (c * s + s - 1) * 3, front = smooth(-0.35, 0.35, (bind[b0 + 2] - hz) / (Math.hypot(bind[b0], bind[b0 + 2] - hz) || 1)), half = smooth(-0.35 * hx * side, 0.35 * hx * side, bind[b0] * side), w = w0 * front * half; if (w < 0.01) continue;
+        for (let k = 1; k < s; k++) {
+          const i = (c * s + k) * 3, low = smooth(ky + 0.06, ky - 0.04, bind[i + 1]); let x = 0, y = 0, z = 0;
+          for (const [b, f] of [[th, 1 - low], [ca, low]] as const) { if (f < 1e-3) continue; qRot(t3, 0, S, b * 4, bind[i] - bindJ[b * 3], bind[i + 1] - bindJ[b * 3 + 1], bind[i + 2] - bindJ[b * 3 + 2]); x += (t3[0] + P[b * 3]) * f; y += (t3[1] + P[b * 3 + 1]) * f; z += (t3[2] + P[b * 3 + 2]) * f; }
+          const X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14]; rest[i] += (X - rest[i]) * w; rest[i + 1] += (Y - rest[i + 1]) * w; rest[i + 2] += (Z - rest[i + 2]) * w;
+        }
+      }
+    }
+  }
   /** Keeps every segment at its length, above the ground, and near the cut of the garment */
   private lengths(floor: number, dev: number): void {
-    const { pos, rest, n, s, len } = this;
+    const { pos, rest, n, s, len } = this, closed = this.info.closed;
     for (let c = 0; c < n; c++) for (let k = 1; k < s; k++) {
-      const i = (c * s + k) * 3, j = i - 3, dx = pos[i] - pos[j], dy = pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, l = len[c * s + k], g = d > l ? l / d : d < l * 0.8 ? (l * 0.8) / d : 1;
+      const i = (c * s + k) * 3, j = i - 3, up = rest[i + 1] + dev * 0.36 * (k / (s - 1)); if (closed && pos[i + 1] > up) pos[i + 1] = up;      // a skirt neither folds up nor stands on its hem
+      const dx = pos[i] - pos[j], dy = closed ? Math.min(pos[i + 1] - pos[j + 1], Math.max(-0.12 * len[c * s + k], rest[i + 1] - rest[j + 1] + 0.1 * len[c * s + k])) : pos[i + 1] - pos[j + 1], dz = pos[i + 2] - pos[j + 2], d = Math.hypot(dx, dy, dz) || 1e-6, l = len[c * s + k], g = d > l ? l / d : d < l * 0.8 ? (l * 0.8) / d : 1;
       pos[i] = pos[j] + dx * g; pos[i + 1] = Math.max(pos[j + 1] + dy * g, floor); pos[i + 2] = pos[j + 2] + dz * g;
       const lim = dev * Math.pow(k / (s - 1), 0.6), ex = pos[i] - rest[i], ey = pos[i + 1] - rest[i + 1], ez = pos[i + 2] - rest[i + 2], el = Math.hypot(ex, ey, ez); if (el > lim) { const w = lim / el; pos[i] = rest[i] + ex * w; pos[i + 1] = rest[i + 1] + ey * w; pos[i + 2] = rest[i + 2] + ez * w; }
     }

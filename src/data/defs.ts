@@ -264,6 +264,7 @@ export interface SpawnDef {
   id: string; spot: Spot; radius: number; units: { def: string; n: number; perPlayer?: number }[]; level: number;
   /** Seconds until the group returns after being defeated; 0 = never on its own. */ respawn: number;
   show?: Cond; leash?: number; patrol?: number; ambush?: number;
+  /** Factor on the damage they deal; below 1 for the first fights of the story. */ dmg?: number;
 }
 export interface LoreDef { id: string; title: LText; author: LText; text: LText }
 export interface ShopDef { id: string; name: LText; stock: { item?: string; gen?: ItemSlot; rarity?: Rarity; markup?: number }[]; upgrades?: boolean; buys: boolean }

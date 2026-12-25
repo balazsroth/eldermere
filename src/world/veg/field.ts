@@ -41,7 +41,7 @@ export function patchInstanced(m: Material, opts: { foliage?: boolean; wind?: bo
       s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
 	#ifdef USE_MAP
 		vec4 leaf = texture2D( map, vMapUv );
-		{ vec2 ts = vec2( textureSize( map, 0 ) ); vec2 a = dFdx( vMapUv ) * ts, b = dFdy( vMapUv ) * ts; float lod = 0.5 * log2( max( max( dot( a, a ), dot( b, b ) ), 1.0 ) ); leaf.a *= 1.0 + 0.28 * min( lod, 5.0 ); }
+		{ vec2 ts = vec2( textureSize( map, 0 ) ); vec2 a = dFdx( vMapUv ) * ts, b = dFdy( vMapUv ) * ts; float lod = 0.5 * log2( max( max( dot( a, a ), dot( b, b ) ), 1.0 ) ); leaf.a *= 1.0 + 0.17 * min( lod, 4.0 ); }
 		diffuseColor *= leaf;
 	#endif`);
       if (!opts.depth) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>

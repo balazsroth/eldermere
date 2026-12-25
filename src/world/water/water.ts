@@ -159,12 +159,12 @@ void main() {
 	vec2 q = vec2( vUv2.x * 1.25 + uLayer * 0.37, sqrt( y + 0.02 ) * 1.9 - t );
 	float a = texture2D( uWfxNoise, q * vec2( 1.0, 0.33 ) ).r, b = texture2D( uWfxNoise, q * vec2( 3.1, 0.55 ) + 0.3 ).g, c = texture2D( uWfxNoise, q * vec2( 6.5, 1.6 ) - 0.2 ).g;
 	float s = a * 0.45 + b * 0.35 + c * 0.2;
-	float edge = 1.0 - pow( abs( vUv2.x * 2.0 - 1.0 ), 3.0 + 3.0 * a );
-	float al = smoothstep( 0.30 + 0.16 * y, 0.62, s + 0.16 * edge ) * smoothstep( 0.02, 0.45, edge ) * smoothstep( 0.0, 0.02, y );
+	float rim = abs( vUv2.x * 2.0 - 1.0 ) + ( a - 0.5 ) * 0.55 + ( b - 0.5 ) * 0.40 + 0.10 * sin( y * 9.0 + uLayer * 2.0 ); float edge = smoothstep( 1.02, 0.34, rim );
+	float al = smoothstep( 0.36 + 0.20 * y, 0.66, s + 0.17 * edge ) * smoothstep( 0.0, 0.50, edge ) * smoothstep( 1.0, 0.90, abs( vUv2.x * 2.0 - 1.0 ) ) * smoothstep( 0.0, 0.02, y );
 	al *= 1.0 - 0.35 * smoothstep( 0.85, 1.0, y );
 	vec4 m = textureLod( uWfxWorldMap, vW.xz / 1024.0 + 0.5, 0.0 ); float so = smoothstep( -4.0, 0.3, vW.y - m.r );
 	vec3 V = normalize( cameraPosition - vW ); float back = pow( clamp( dot( - V, uWfxSunDir ), 0.0, 1.0 ), 4.0 );
-	vec3 col = mix( vec3( 0.42, 0.55, 0.60 ), vec3( 0.96 ), smoothstep( 0.4, 0.75, s + y * 0.15 ) ) * ( uAmb * 2.3 + uLight * so * ( 0.22 + 0.9 * back ) ) * 0.40;
+	vec3 col = mix( vec3( 0.20, 0.31, 0.35 ), vec3( 0.88, 0.92, 0.94 ), smoothstep( 0.40, 0.80, s + y * 0.12 + 0.25 * ( c - 0.5 ) ) ) * ( uAmb * 2.3 + uLight * so * ( 0.22 + 0.9 * back ) ) * 0.40;
 	vec4 fg = wfxFogAt( vW ); col = mix( fg.rgb, col, fg.a );
 	gl_FragColor = vec4( col, al * 0.93 );
 }`;

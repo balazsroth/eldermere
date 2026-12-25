@@ -130,6 +130,7 @@ export class Atmosphere {
     this.envDue -= dt; this.lutDue -= dt;
     const moved = this.lastSun.angleTo(this.sunDir) > 0.004;
     if (this.first || this.dirty || (moved && this.lutDue <= 0) || (this.wt < this.wd && this.lutDue <= 0)) { this.relight(this.first || this.dirty); this.lutDue = 0.5; }
+    this.dive(cam);
     this.storm(dt);
 
     const s = this.sun;
@@ -139,6 +140,13 @@ export class Atmosphere {
     if (this.crypt < 0.5) this.sky.updateClouds(this.first || this.dirty);
     this.first = false; this.dirty = false;
     this.info.hour = this.hour; this.info.night = this.night; this.info.rain = this.crypt ? 0 : this.rain; this.info.wind = this.wind;
+  }
+
+  private wetEye = false;
+  /** Below the surface of the mere the view closes in: green light from above, black water below. */
+  private dive(cam: PerspectiveCamera): void {
+    const under = !this.crypt && cam.position.y < -0.06; if (under !== this.wetEye) { this.wetEye = under; if (!under) { this.relight(false); return; } } if (!under) return;
+    const a = this.sky.ambient, k = Math.exp(cam.position.y * 0.16); WFX.uWfxFogA.value.set(0.085, 0, 0, 0.4); WFX.uWfxFogB.value.x = 0; WFX.uWfxFogSky.value.w = 0; WFX.uWfxFogSun.value.setRGB(0, 0, 0); WFX.uWfxFogAdd.value.setRGB((0.10 * a.r + 0.001) * k, (0.42 * a.g + 0.004) * k, (0.40 * a.b + 0.005) * k);
   }
 
   private storm(dt: number): void {
@@ -182,11 +190,11 @@ export class Atmosphere {
     this.sun.color.copy(L); const mx = Math.max(L.r, L.g, L.b, 1e-5); this.sun.color.multiplyScalar(1 / mx); this.sun.intensity = this.crypt ? 0 : mx;
     WFX.uWfxCloud.value.z = w.cov; WFX.uWfxCloud.value.w = (useMoon ? 0.45 : 0.72) * (1 - over);
     // ground bounce seen by the environment map
-    this.sky.set(s);
+    if (now) this.sky.set(s);
     const amb = this.sky.ambient;
     const Ey = Math.max(0, this.lightDir.y);
     s.ground.setRGB((amb.r * 3.0 + L.r * Ey) * 0.115 / 3.14 * 1.1, (amb.g * 3.0 + L.g * Ey) * 0.125 / 3.14 * 1.1, (amb.b * 3.0 + L.b * Ey) * 0.075 / 3.14 * 1.1);
-    this.sky.set(s);
+    this.sky.set(s, now);
     this.info.sunColor.copy(L); this.info.sunVisible = smooth(0.0, 0.05, this.lightDir.y) * (1 - over) * (useMoon ? 0.6 : 1); this.info.ambient.copy(this.sky.ambient);
 
     const f = WFX.uWfxFogA.value, m = WFX.uWfxFogB.value, dens = k('fog') * 1e-3 * w.fog;

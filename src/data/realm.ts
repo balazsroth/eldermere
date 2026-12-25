@@ -102,7 +102,7 @@ export const SPAWNS: SpawnDef[] = [
   G('crypt_2', spot('candle_3'), 9, [u('drownedKnight', 1), u('wraith', 1, 0.5)], { radius: 6, respawn: 600 }),
 
   // ------------------------------------------------------------ quest groups
-  G('m1_drowned', spot('shore_night'), 1, [u('drowned', 3, 1)], { respawn: 0, show: now('m1_fight'), radius: 5, leash: 60, ambush: 30 }),
+  G('m1_drowned', spot('shore_night'), 1, [u('drowned', 3, 1)], { respawn: 0, show: now('m1_fight'), radius: 5, leash: 60, ambush: 30, dmg: 0.6 }),
   G('m3_wolf', spot('den_wolf'), 4, [u('grayfather', 1), u('wolf', 2, 1)], { respawn: 0, show: now('m3_wolf'), leash: 50 }),
   G('m4_golem', spot('golem_ring'), 7, [u('wardenGolem', 1)], { respawn: 0, show: now('m4_golem'), radius: 0, leash: 48 }),
   G('m5_maren', spot('maren'), 6, [u('maren', 1), u('bandit', 0, 1)], { respawn: 0, show: now('m5_maren'), radius: 2, leash: 45 }),

@@ -229,7 +229,7 @@ export class Session {
   /** At night and under ground a soft light from beside the camera falls on the face one talks to. */
   private portrait(n: Actor | null, s: SimState): void {
     if (this.lit && this.lit.who !== n?.id) { this.lit.h.stop(); this.lit = null; } if (!n || this.lit) return;
-    const dark = this.interior || isNight(s.hours) ? 1 : 0.35, dx = this.body.x - n.x, dz = this.body.z - n.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+    const dark = this.interior || isNight(s.hours) ? 0.5 : 0.2, dx = this.body.x - n.x, dz = this.body.z - n.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
     const h = this.d.vfx.ambient?.('glow', new Vector3(n.x + ux * 1.1 - uz * 0.9, n.y + n.height * 1.12, n.z + uz * 1.1 + ux * 0.9), { scale: dark }); if (h) this.lit = { who: n.id, h };
   }
   private heart: ReturnType<AudioApi['loop']> | null = null; private warmed = new Set<string>();

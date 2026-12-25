@@ -55,7 +55,7 @@ class Pool extends Bucket {
   }
   colours(): BufferAttribute { return new BufferAttribute(this.c.slice(0, this.nv * 4), 4, true); }
 }
-interface Cell { lods: Mesh[][]; c: Vector3; r: number; d: number[]; inside: boolean }
+interface Cell { /** small things throw shadows only this far */ cast?: number; lods: Mesh[][]; c: Vector3; r: number; d: number[]; inside: boolean }
 export class Models {
   private cells: Cell[] = []; readonly missing: string[] = []; tris = 0;
   constructor(private scene: Scene, private q: QualityConfig, private statics: Statics, private mirror: number) {}
@@ -114,9 +114,9 @@ export class Models {
       if (out.length) lods.push(out);
     }
     if (!lods.length) return; const box = new Box3(); for (const m of lods[0]) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox!); } const c = box.getCenter(new Vector3()), r = box.getSize(new Vector3()).length() / 2;
-    this.cells.push({ lods, c, r, inside: c.y < -100, d: lods.length === 1 ? [90 * f] : lods.length === 2 ? [10 * f, 110 * f] : [7 * f, 32 * f, 140 * f] });
+    this.cells.push({ lods, c, r, inside: c.y < -100, d: lods.length === 1 ? [90 * f] : lods.length === 2 ? [10 * f, 110 * f] : [7 * f, 32 * f, 140 * f], cast: 30 * f });
   }
   update(cam: PerspectiveCamera, interior: boolean): void {
-    this.eye.copy(cam.position); for (const c of this.cells) { const d = cam.position.distanceTo(c.c) - c.r; let on = -1; if (interior === c.inside) for (let i = 0; i < c.lods.length; i++) if (d < c.d[i]) { on = i; break; } for (let i = 0; i < c.lods.length; i++) for (const m of c.lods[i]) m.visible = i === on; }
+    this.eye.copy(cam.position); for (const c of this.cells) { const d = cam.position.distanceTo(c.c) - c.r; let on = -1; if (interior === c.inside) for (let i = 0; i < c.lods.length; i++) if (d < c.d[i]) { on = i; break; } for (let i = 0; i < c.lods.length; i++) for (const m of c.lods[i]) { m.visible = i === on; if (c.cast) m.castShadow = d < c.cast && !(m.material as Material).transparent; } }
   }
 }

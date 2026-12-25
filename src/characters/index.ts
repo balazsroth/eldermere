@@ -22,7 +22,8 @@ const BEASTS: Partial<Record<MonsterId, BeastLook>> = { wolf: { model: 'wolf', s
 /** Someone ordinary for a name without a look of its own; the same name always gives the same person */
 function plainFolk(look: string): NpcLook {
   warnOnce(`npc ${look}`, `no look for npc ${look} yet, using a plain villager`); let h = 7; for (const c of look) h = (h * 31 + c.charCodeAt(0)) >>> 0; const d = (n: number) => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) % n; };
-  return { race: 'human', body: /_f|priestess|healer|innkeeper/.test(look) ? 'f' : 'm', face: d(4), skin: d(4), hair: 1 + d(5), hairColor: d(11), beard: d(6), eyes: d(8), dye: d(4), outfit: 'ranger' };
+  const body = /_f|priestess|healer|innkeeper/.test(look) ? 'f' : 'm';
+  return { race: 'human', body, face: d(4), skin: d(4), hair: 1 + d(5), hairColor: d(11), beard: d(6), eyes: d(8), dye: d(4), outfit: body === 'f' ? 'gown' : 'villager' };
 }
 
 class Factory implements CharacterFactory {

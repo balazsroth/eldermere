@@ -47,6 +47,7 @@ const SPLAT_MAIN = /* glsl */ `
 		vec3 gN = vec3( nt.xy * 2.0 - 1.0, 0.0 ).xzy; gN.y = sqrt( max( 0.0, 1.0 - gN.x * gN.x - gN.z * gN.z ) ); gN = normalize( gN );
 		float gAO = nt.z, curv = nt.w;
 		vec2 jit = ( vec2( texture2D( uWfxNoise, wp.xz * 0.09 ).r, texture2D( uWfxNoise, wp.zx * 0.09 + 0.5 ).r ) - 0.5 ) * 2.6 / 1025.0;
+		jit += ( vec2( texture2D( uWfxNoise, wp.xz * 0.37 ).g, texture2D( uWfxNoise, wp.zx * 0.37 + 0.3 ).g ) - 0.5 ) * 2.4 / 1025.0; // frayed edges
 		vec4 w0 = texture2D( tW0, huv + jit ), w1 = texture2D( tW1, huv + jit );
 	#endif
 	float macro = texture2D( uWfxNoise, wp.xz * 0.0047 ).r, macro2 = texture2D( uWfxNoise, wp.xz * 0.021 + 0.3 ).g, macro3 = texture2D( uWfxNoise, wp.xz * 0.00131 + 0.7 ).r;
@@ -135,15 +136,14 @@ export interface TerrainOpts { quality: QualityConfig }
 export class Terrain {
   readonly mesh: Mesh; readonly material: MeshStandardMaterial; backdrop: Mesh | null = null;
   layers: LayerSet | null = null;
-  readonly splat = buildSplat();
   private node: InstancedBufferAttribute; private geo: InstancedBufferGeometry;
   private range: Float32Array[]; private S: number;
   private uniforms: Record<string, { value: unknown }>;
   readonly weight0: DataTexture; readonly weight1: DataTexture; readonly normalTex: DataTexture; readonly grassTex: DataTexture;
 
   constructor(private q: QualityConfig, readonly heightTex: Texture) {
-    const mk = (d: Uint8Array, mip = true, red = false) => { const t = new DataTexture(d as Uint8Array<ArrayBuffer>, GRID, GRID, red ? RedFormat : RGBAFormat); t.magFilter = LinearFilter; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = mip; t.anisotropy = 4; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
-    this.weight0 = mk(this.splat.w0); this.weight1 = mk(this.splat.w1); this.normalTex = mk(this.splat.nrm); this.grassTex = mk(this.splat.grass, false, true);
+    const splat = buildSplat(), mk = (d: Uint8Array, mip = true, red = false) => { const t = new DataTexture(d as Uint8Array<ArrayBuffer>, GRID, GRID, red ? RedFormat : RGBAFormat); t.magFilter = LinearFilter; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = mip; t.anisotropy = 4; t.unpackAlignment = 1; t.needsUpdate = true; t.onUpdate = () => { (t.image as { data: Uint8Array | null }).data = null; t.onUpdate = null; }; return t; };
+    this.weight0 = mk(splat.w0); this.weight1 = mk(splat.w1); this.normalTex = mk(splat.nrm); this.grassTex = mk(splat.grass, false, true);
     this.S = q.level === 'low' ? 1.55 : q.level === 'medium' ? 1.8 : q.level === 'high' ? 2.15 : 2.7;
     const P = 32, g = (this.geo = new InstancedBufferGeometry()), pos: number[] = [], idx: number[] = [];
     for (let j = 0; j <= P; j++) for (let i = 0; i <= P; i++) pos.push(i, 0, j);

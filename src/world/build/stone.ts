@@ -6,7 +6,7 @@ import { gpuOnly } from '../core/gpu';
 import { GRID } from '../terrain/height';
 import { MAT_IDS, makeGeo, type Bucket, type Mesher } from './mesher';
 
-export const STONE = { uLamp: { value: 0 }, tBA: { value: null as DataArrayTexture | null }, tBN: { value: null as DataArrayTexture | null }, tGround: { value: null as Texture | null } };
+export const STONE = { uLamp: { value: 0 }, /** 1 while the camera is inside a village house: its panes let the day in */ uInside: { value: 0 }, tBA: { value: null as DataArrayTexture | null }, tBN: { value: null as DataArrayTexture | null }, tGround: { value: null as Texture | null } };
 
 export async function loadStone(r: WebGLRenderer, q: QualityConfig, ground: Texture): Promise<void> {
   STONE.tGround.value = ground; const man = await json<{ materials: LayerSource[] | Record<string, LayerSource>; terrain?: Record<string, LayerSource> }>('textures/manifest.json'); if (!man) return;
@@ -21,7 +21,7 @@ export function stoneMaterial(): MeshStandardMaterial {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vSp = aLay.z / 255.0; vQ = uv; vK = aCol * vec4( 2.0, 2.0, 2.0, 1.0 ); vL = vec2( aLay.x, aLay.y / 64.0 ); vP = ( modelMatrix * vec4( position, 1.0 ) ).xyz; vNw = mat3( modelMatrix ) * normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ; varying vec4 vK; varying vec3 vP, vNw; flat varying vec2 vL; varying float vSp;')
       .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
-precision highp sampler2DArray; uniform sampler2DArray tBA, tBN; uniform highp sampler2D tGround; uniform float uLamp;
+precision highp sampler2DArray; uniform sampler2DArray tBA, tBN; uniform highp sampler2D tGround; uniform float uLamp, uInside;
 float h21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }
 float boxy( vec2 p, vec2 b ) { vec2 d = abs( p ) - b; return max( d.x, d.y ); }
 /** One roundel of a stained window, p within a unit circle: a bell, waves under the moon, or the drowned king. */
@@ -77,9 +77,9 @@ vec4 stained( vec2 p, float A, float set, float fw ) {
 		if ( lay > 40.5 ) { float q = h21( floor( g * 0.5 ) + 3.0 ); tint = q < 0.30 ? vec3( 1.0, 0.52, 0.14 ) : q < 0.52 ? vec3( 0.85, 0.12, 0.07 ) : q < 0.74 ? vec3( 0.10, 0.28, 0.85 ) : q < 0.88 ? vec3( 0.12, 0.60, 0.30 ) : vec3( 0.95, 0.80, 0.50 ); tint = mix( tint, vec3( 0.95, 0.55, 0.24 ), smoothstep( 0.3, 1.2, fw ) * 0.6 ); }
 		float vary = 0.5 + 0.6 * vL.y, day = 0.0;
 		if ( lay > 40.5 && vL.y >= 1.0 ) { float A = vK.b * 4.0; vec2 q = vec2( vQ.x - 0.5, vQ.y * A ); vec4 s = stained( q, A, floor( vL.y ) - 1.0, max( fwidth( q.x ), fwidth( q.y ) ) ); tint = s.rgb * ( 0.82 + 0.36 * r1 ); line = s.a; vary = 0.8; }
-		if ( vK.r > 1.5 ) { vec3 sk = wfxSky( normalize( vec3( - gN.x, 0.22, - gN.z ) ) ); day = dot( sk, vec3( 0.33 ) ); }
+		bool pane = vK.r > 1.5 || uInside > 0.5; if ( pane ) { vec3 sk = wfxSky( normalize( vec3( - gN.x, 0.22, - gN.z ) ) ); day = dot( sk, vec3( 0.33 ) ); }
 		float on = uLamp * step( 0.5, vK.g ) * ( 0.95 + 0.05 * sin( uWfxTime * ( 1.3 + vL.y ) + vL.y * 30.0 ) );
-		glow = tint * ( 0.75 + 0.6 * r1 ) * vary * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, texture2D( uWfxNoise, vQ * 0.09 + vL.y ).r * 1.4 ) ) * 1.75 * on * ( 1.0 - line ); if ( vK.r > 1.5 ) glow = tint * ( day * 1.5 + 0.10 * uLamp ) * ( 0.8 + 0.4 * r1 ) * ( 1.0 - line );
+		glow = tint * ( 0.75 + 0.6 * r1 ) * vary * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, texture2D( uWfxNoise, vQ * 0.09 + vL.y ).r * 1.4 ) ) * 1.75 * on * ( 1.0 - line ); if ( pane ) glow = ( lay > 40.5 ? tint : mix( tint, vec3( 0.86, 0.95, 0.90 ), 0.8 ) ) * ( day * 1.5 + 0.10 * uLamp ) * ( 0.8 + 0.4 * r1 ) * ( 1.0 - line );
 		col = mix( lay > 40.5 ? tint * 0.10 + 0.015 : vec3( 0.045, 0.055, 0.060 ), vec3( 0.05 ), line ); rough = mix( 0.10 + 0.1 * r2, 0.6, line ); ao = 1.0;
 	} else if ( lay < 42.5 ) { col = vK.rgb; glow = vK.rgb * vK.a * 8.0; rough = 0.6; }
 	else if ( lay < 43.5 ) { // weathered copper

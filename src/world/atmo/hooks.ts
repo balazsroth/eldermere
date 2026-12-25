@@ -181,7 +181,7 @@ void wfxAmbient( vec3 P, vec3 N, out float occ, out vec3 add ) {
 		if ( uWfxRoomB[ i ].x <= 0.0 ) break;
 		float r = wfxRoom( P, uWfxRoomA[ i ], uWfxRoomB[ i ], uWfxRoomC[ i ].w );
 		if ( r > 0.0 ) {
-			occ *= 1.0 - 0.93 * r;
+			occ *= 1.0 - 0.80 * r;
 			add += uWfxRoomC[ i ].rgb * r * ( 0.75 + 0.25 * N.y );
 		}
 	}

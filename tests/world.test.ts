@@ -52,7 +52,7 @@ function walk(sx: number, sy: number, sz: number, goals: { id: string; x: number
 }
 
 const range = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`);
-const NEEDED = ['spawn_player', ...range('spawn_coop_', 4), 'npc_innkeeper', 'npc_smith', 'npc_merchant', 'npc_fisher', 'npc_elder', ...range('npc_guard_', 4), 'npc_archivist', 'npc_priestess', 'npc_hermit', ...range('npc_villager_', 8), ...PLACES.map((p) => `travel_${p.id}`),
+const NEEDED = ['inn_inside', 'smithy_inside', 'chapel_inside', 'hall_inside', 'spawn_player', ...range('spawn_coop_', 4), 'npc_innkeeper', 'npc_smith', 'npc_merchant', 'npc_fisher', 'npc_elder', ...range('npc_guard_', 4), 'npc_archivist', 'npc_priestess', 'npc_hermit', ...range('npc_villager_', 8), ...PLACES.map((p) => `travel_${p.id}`),
   ...range('enemy_wolf_', 10), ...range('enemy_spider_', 6), ...range('enemy_wraith_', 6), 'enemy_golem_1', ...range('enemy_bandit_', 10), ...range('enemy_banditArcher_', 4), 'enemy_banditBoss_1', ...range('enemy_drowned_', 12), ...range('enemy_drownedKnight_', 5), 'boss_king', ...Array.from({ length: 14 }, (_, i) => `chest_${String(i + 1).padStart(2, '0')}`),
   'seal_forest', 'seal_ruins', 'seal_camp', 'archive_book', 'bell', 'crypt_enter', 'crypt_exit', 'crypt_inside', 'arena_red_1', 'arena_red_2', 'arena_blue_1', 'arena_blue_2', ...range('lore_', 10), ...range('campfire_', 4)];
 
