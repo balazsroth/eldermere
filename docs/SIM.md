@@ -107,6 +107,10 @@ A hidden tab gets no animation frames. While `NetApi.active` is true a worker ke
 
 `{ t: 'arena', op: 'start', mode: 'teams' | 'ffa' }` needs two players; teams via `{ t: 'team', id, team }` before that. Best of five with countdown, normalised level and gear, separate damage factors (`ARENA` in `src/data/balance.ts`); everybody returns to their earlier place afterwards. State in `state.arena`, announcements as `arena` events; after the last round the result stays for `ARENA.resultTime` (12 s) before the match dissolves. Who has fallen watches the others (attack key: next one); the session already feeds score, countdown and result screens. `ArenaResult` calls `leaveRoom` ("back to the world") or navigates to the lobby ("again").
 
+## Defeat
+
+Whoever falls to an elite or a boss gets to know it (`mem['known:<monster>']`, up to 6): per defeat its blows weigh 10% less and it takes 5% more damage from this player. A respawn also fills the healing potions up to three. The relief lasts for the session and is not saved.
+
 ## Determinism
 
 Same seed, same commands per tick, same result. `sim.rng` is the only source of chance. A simulation restored from `snapshot()` continues identically (tested).
@@ -116,3 +120,5 @@ Same seed, same commands per tick, same result. `sim.rng` is the only source of 
 - `?debug` puts `window.__eldermere` on the page: `play('wizard')`, `spawn('wolf', 8)`, `teleport('castle')`, `setTime(12)`, `completeStep()`, `godMode()`, `state()`, `draw(false)`, `autopilot(fn)` and more (`src/game/debug-api.ts`).
 - `tools/game/bot.ts` plays with the real `Fighter` in a flat test world, for load and rule tests without a browser.
 - `NODE_PATH=/opt/node-tools/node_modules node tools/game/drive.cjs duel` runs the real page in a headless browser (own dev server on 4875).
+
+In the browser (`?debug`): `__eldermere.guide()` plays the main story in the real world and lists where it needed help, `__eldermere.flood()` walks every reachable metre and names places nobody can get to, `__eldermere.speed(n)` runs several steps per frame. `tools/game/drive.cjs` runs the scenarios of `tools/game/scenarios.cjs` in a headless browser (`release`, `story`, `classes`, `bestiary`, `king`, `panels`, `scene`, `sound`, `flood`, memory tools). `npx vitest run --config tools/game/tune.config.ts` prints fight lengths per class.

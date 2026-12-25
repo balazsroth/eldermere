@@ -7,7 +7,8 @@ import { T } from '../../data/defs';
 import { stepAuras } from './effects';
 import { resolveSpot, surface } from './env';
 import { statsOf, weaponModels } from './loadout';
-import { newProgress } from './progress';
+import { giveItem, newProgress } from './progress';
+import { monsterDef } from '../../data/monsters';
 import { nearestWaystone, refreshQuests } from './story';
 import type { Sim } from './sim';
 import { dropStatus, has } from './status';
@@ -70,8 +71,10 @@ export function stepPlayers(S: Sim, dt: number): void {
 export function downPlayer(S: Sim, p: PlayerState, by: Id): void {
   p.hp = 0; p.statuses = []; p.dialogue = null; p.shop = null; p.lifeAt = S.now;
   const mates = S.players.some((q) => q !== p && alive(q)) && !S.s.arena.active;
-  // Nobody has to face the King for ever: after each defeat the village lights one more candle, and his blows weigh less.
-  if (S.monsters.some((m) => m.def === 'drownedKing' && hostile(m) && m.target)) p.mem.candles = Math.min(4, (p.mem.candles ?? 0) + 1);
+  // Nobody has to face the same great foe for ever: after each defeat its blows weigh a tenth less
+  // (down to four tenths) and it takes 5% more damage.
+  // For the King the village lights candles; the others one simply begins to know.
+  for (const id of new Set(S.monsters.filter((m) => hostile(m) && m.target && m.inside === p.inside && Math.hypot(m.x - p.x, m.z - p.z) < 60 && (monsterDef(m.def).elite || monsterDef(m.def).boss)).map((m) => m.def))) { p.mem[`known:${id}`] = Math.min(6, (p.mem[`known:${id}`] ?? 0) + 1); if (id === 'drownedKing') p.mem.candles = p.mem[`known:${id}`]!; else p.mem.lesson = 1; }
   p.life = mates ? 'downed' : 'dead';
   if (!S.s.arena.active) { p.prog = { ...p.prog, deaths: p.prog.deaths + 1 }; p.rev++; }
   S.emit(p.life === 'downed' ? { t: 'downed', id: p.id } : { t: 'death', id: p.id, by });
@@ -100,7 +103,10 @@ export function respawnPlayer(S: Sim, p: PlayerState): void {
   p.life = 'alive'; p.lifeAt = S.now; p.hp = p.hpMax; p.res = CLASS_DEFS[p.classId].resource.start; p.combatUntil = -1; p.mem.untouchable = S.now + 3;
   const w = nearestWaystone(S, p);
   place(S, p, w.x, w.y, w.z, w.yaw, w.inside, true);
-  if ((p.mem.candles ?? 0) > (p.mem.candlesTold ?? 0)) { p.mem.candlesTold = p.mem.candles!; S.emit({ t: 'info', to: p.id, text: CANDLE[Math.min(CANDLE.length, p.mem.candles!) - 1]! }); }
+  // Sister Amabel does not let anyone go back with empty flasks.
+  const have = p.prog.items.reduce((n, i) => n + (i.def === 'potion_health' ? i.count : 0), 0); if (have < 3) { giveItem(S, p, 'potion_health', 3 - have, {}, true); S.emit({ t: 'info', to: p.id, text: T('Amabel nővér újratöltötte a gyógyitalaidat. Nem kérdezett semmit.', 'Sister Amabel has refilled your healing potions. She asked no questions.') }); }
+  if (p.mem.lesson) { delete p.mem.lesson; S.emit({ t: 'info', to: p.id, text: T('Most már ismered a mozdulatait. Legközelebb kevésbé fáj.', 'You know its moves now. Next time it will hurt less.') }); }
+  if ((p.mem.candles ?? 0) > (p.mem.candlesTold ?? 0)) { p.mem.candlesTold = p.mem.candles!; if (p.mem.candles! <= CANDLE.length) S.emit({ t: 'info', to: p.id, text: CANDLE[Math.min(CANDLE.length, p.mem.candles!) - 1]! }); }
   S.emit({ t: 'revived', id: p.id, by: null });
 }
 /** The nearest free standing place around a point, so that companions who arrive together do not stand inside each other. */

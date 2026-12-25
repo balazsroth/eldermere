@@ -20,7 +20,7 @@ import type { Intent } from './fighter';
 import type { Session } from './session';
 
 export class Guide {
-  readonly log: string[] = []; readonly helped: string[] = []; stuck = ''; deaths = 0; wants: string[] = []; paused = false;
+  readonly log: string[] = []; readonly helped: string[] = []; stuck = ''; deaths = 0; /** Lowest part of the life seen, by objective. */ readonly low: Record<string, number> = {}; wants: string[] = []; paused = false;
   private wait = 0; private last = ''; private since = 0; private tried = new Set<string>(); private goal: { x: number; z: number } | null = null; private bestD = 1e9; private bestAt = 0; private n = 0; private hold: number | null = null;
   constructor(private readonly s: Session, private readonly physics: Parameters<typeof resolveSpot>[0], readonly order: string[] = QUEST_LIST.filter((q) => q.main).map((q) => q.id)) { s.autopilot = (i) => this.tick(i); this.log.push(`start ${this.order.join(' ')}`); }
   private get p(): PlayerState { return this.s.p!; }
@@ -33,7 +33,7 @@ export class Guide {
   private tick(i: Intent): void {
     if (this.paused || this.stuck || !this.s.p) return; const p = this.p, now = this.now; this.n++;
     if (p.life !== 'alive') { if (p.life === 'dead' && now - p.lifeAt > 4 && this.n % 30 === 0) { this.s.d.link.send({ t: 'respawn', id: p.id }); this.deaths++; this.log.push(`${now.toFixed(0)} died`); } return; }
-    if (this.n % 300 === 7) this.grow(); if (now >= this.wait) { this.goal = null; this.plan(); }
+    this.low[this.last] = Math.min(this.low[this.last] ?? 1, Math.round((p.hp / p.hpMax) * 100) / 100); if (this.n % 300 === 7) this.grow(); if (now >= this.wait) { this.goal = null; this.plan(); }
     this.fight(i); if (this.goal) this.walk(i, this.goal); this.care(i);
   }
   /** Spends talent points and wears what is better, as any player would between two fights. */
@@ -95,7 +95,7 @@ export class Guide {
   private plan(): void {
     const p = this.p, q = this.quest; if (!q) { if (this.finished && this.last !== 'finished') { this.last = 'finished'; this.log.push(`${this.now.toFixed(0)} finished`); } return; }
     const o = openObjectives(p, QUESTS.get(q)!)[0]; if (!o) { this.stuck = `${q}: no open objective`; return; }
-    if (o.id !== this.last) { this.last = o.id; this.since = this.now; this.log.push(`${this.now.toFixed(0)} ${o.id}`); } else if (this.now - this.since > (o.kind === 'kill' ? 900 : 300)) { const f = this.foe(); this.stuck = `${o.id} for ${Math.round(this.now - this.since)} s at ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}, dialogue ${p.dialogue?.npc ?? 'none'}/${p.dialogue?.node ?? ''}, foe ${f ? `${f.m.def} ${f.m.mood} ${f.d.toFixed(1)} m ${Math.round(f.m.hp)} hp` : 'none'}, goal ${this.goal ? `${this.goal.x.toFixed(0)},${this.goal.z.toFixed(0)}` : 'none'}`; return; }
+    if (o.id !== this.last) { this.last = o.id; this.since = this.now; this.log.push(`${this.now.toFixed(0)} ${o.id}`); } else if (this.now - this.since > (o.kind === 'kill' ? 1800 : 300)) { const f = this.foe(); this.stuck = `${o.id} for ${Math.round(this.now - this.since)} s at ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}, dialogue ${p.dialogue?.npc ?? 'none'}/${p.dialogue?.node ?? ''}, foe ${f ? `${f.m.def} ${f.m.mood} ${f.d.toFixed(1)} m ${Math.round(f.m.hp)} hp` : 'none'}, goal ${this.goal ? `${this.goal.x.toFixed(0)},${this.goal.z.toFixed(0)}` : 'none'}`; return; }
     if (p.shop) this.s.d.link.send({ t: 'closeShop', id: p.id }); if (p.dialogue && o.kind !== 'talk' && o.kind !== 'flag') { this.converse(p.dialogue.npc); return; }
     // Fights come first, but someone who cannot be reached must not hold up the story for ever.
     const f = this.foe(); if (f?.m.target === p.id && !p.dialogue) { this.hold ??= this.now; if (this.now - this.hold < 45) return; } else this.hold = null; this.pursue(o);

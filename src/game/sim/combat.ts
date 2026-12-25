@@ -170,6 +170,7 @@ function attackPower(S: Sim, p: PlayerState, u: Unit, k: Strike): { amount: numb
   const pvp = pvpOn(S), st = statsOf(p, pvp), a = k.action, un = uniquesOf(p);
   let m = 1 + (st.element[k.element] ?? 0), chance = st.crit + (k.crit ?? 0), sure = false;
   if (has(p, 'warcry')) m *= 1.2;
+  if (!pvp && 'def' in u) m *= 1 + 0.05 * (p.mem[`known:${u.def}`] ?? 0);
   if (has(p, 'banner')) m *= 1.12;
   if (p.appearance.race === 'orc') m *= 1 + 0.3 * (1 - p.hp / p.hpMax);
   if (un.has('u_candle') && !pvp && (p.inside || isNight(S.s.hours))) m *= 1.12;
@@ -458,7 +459,7 @@ export function hurtPlayer(S: Sim, p: PlayerState, amount: number, src: Id, elem
   if (has(p, 'stoneskin')) amount *= 0.5;
   const sanct = getStatus(p, 'sanctuary'); if (sanct) amount *= 1 - (sanct.power > 0 ? sanct.power : 0.25);
   if (has(p, 'banner')) amount *= 0.8;
-  if (p.mem.candles && S.s.monsters[src]?.def === 'drownedKing') amount *= 1 - 0.1 * p.mem.candles;
+  const foe = S.s.monsters[src]?.def; if (foe) amount *= 1 - 0.1 * (p.mem[`known:${foe}`] ?? 0);
   for (const q of S.players) if (q !== p && alive(q) && !foes(S, p, q)) {
     const d = Math.hypot(q.x - p.x, q.z - p.z);
     if (talent(q, 'k_wall') && q.mv & MV.guarding && d < 5) amount *= 0.5;

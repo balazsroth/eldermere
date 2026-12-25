@@ -4,11 +4,12 @@ import { armorReduction, monsterHp, STAGGER_BONUS } from '../src/data/balance';
 import { ACTIONS } from '../src/data/classes';
 import { itemDef } from '../src/data/items';
 import { monsterDef } from '../src/data/monsters';
-import { hostile, strikeMonster } from '../src/game/sim/combat';
+import { hostile, hurtPlayer, strikeMonster } from '../src/game/sim/combat';
 import { rollGear, rollRarity } from '../src/game/sim/gear';
 import { statsOf } from '../src/game/sim/loadout';
 import { Rng } from '../src/game/sim/math';
 import { newProgress, giveItem } from '../src/game/sim/progress';
+import { downPlayer } from '../src/game/sim/players';
 import { Sim } from '../src/game/sim/sim';
 import { addStatus, getStatus, has } from '../src/game/sim/status';
 import type { MonsterState, SimEvent } from '../src/game/sim/types';
@@ -87,6 +88,15 @@ describe('party of four', () => {
     const t = fight(sim, bots, 120, () => !sim.monsters.some(hostile)); expect(sim.monsters.some(hostile)).toBe(false); console.log(`four against six: ${t.toFixed(1)} s`); bots.forEach((b, i) => expect(b.p.prog.xp + b.p.prog.level * 1e4, b.id).toBeGreaterThan(xp[i]!));
     const down = bots[2]!.p; down.hp = 1; sim.dispatch({ t: 'debug', id: 'p3', op: 'spawn', a: 'wolf', b: 2, c: 12, n: 1 }); const w = sim.monsters.find(hostile)!; w.dmg = 50; down.mem = {}; bots[2]!.o.passive = true; for (const id of ['p1', 'p2', 'p4']) sim.s.players[id]!.mem.god = 1; for (let i = 0; i < 900 && down.life === 'alive'; i++) { sim.step(); sim.drain(); } expect(down.life).toBe('downed');
     sim.dispatch({ t: 'debug', id: 'p1', op: 'kill', a: 200 }); const p1 = bots[0]!.p; Object.assign(p1, { x: down.x + 1, z: down.z, y: down.y }); for (let i = 0; i < 30 * 4; i++) { if (i % 3 === 0) sim.dispatch({ t: 'revive', id: 'p1', target: 'p3' }); sim.step(); sim.drain(); } expect([p1.life, down.life, down.mem.reviving ?? 0]).toEqual(['alive', 'alive', 0]);
+  });
+});
+
+describe('defeat', () => {
+  it('fills the flasks and makes a great foe a little easier each time, down to four tenths', () => {
+    const { sim, p } = stage('rogue', 3, 'grayfather'), m = sim.monsters.find((q) => q.def === 'grayfather')!, wound = () => { p.hp = p.hpMax = 1e5; p.mem.untouchable = 0; p.life = 'alive'; const was = p.hp; hurtPlayer(sim, p, 1000, m.id, 'physical', 'hit', 0); return was - p.hp; };
+    const first = wound(), seen: number[] = [];
+    for (let i = 0; i < 8; i++) { Object.assign(p, { x: m.x + 1, z: m.z, y: m.y, inside: m.inside }); m.target = p.id; p.prog.items = p.prog.items.filter((q) => q.def !== 'potion_health'); downPlayer(sim, p, m.id); p.lifeAt = sim.now - 60; sim.dispatch({ t: 'respawn', id: p.id }); expect(p.life).toBe('alive'); expect(p.prog.items.reduce((n, q) => n + (q.def === 'potion_health' ? q.count : 0), 0)).toBe(3); seen.push(Math.round((wound() / first) * 100) / 100); }
+    expect(seen).toEqual([0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.4, 0.4]);
   });
 });
 

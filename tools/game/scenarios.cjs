@@ -112,11 +112,11 @@ Object.assign(module.exports, {
     let told = 0;
     let seen = 0, helped = 0; const t0 = Date.now();
     while (Date.now() - t0 < Number(process.env.LIMIT || 840) * 1000) {
-      await sleep(5000); const r = await state((g) => { const q = window.__guide; if (g.game.interlude.active) g.game.interlude.skip(); const p = g.me(); return { log: q.log, helped: q.helped, stuck: q.stuck, done: q.finished, at: p && [p.x, p.y, p.z].map((v) => Math.round(v)).join(), lvl: p?.prog.level, deaths: q.deaths, now: g.session()?.d.link.now | 0, more: JSON.stringify([g.game.screen, g.game.panel, g.game.interlude.active, g.game.interlude.ready, g.game.interlude.leaving, p?.life, !!p?.mem.away, g.session()?.d.link.paused, p?.dialogue?.node, q.objective, document.hidden]) }; });
+      await sleep(5000); const r = await state((g) => { const q = window.__guide; if (g.game.interlude.active) g.game.interlude.skip(); const p = g.me(); return { log: q.log, helped: q.helped, stuck: q.stuck, done: q.finished, at: p && [p.x, p.y, p.z].map((v) => Math.round(v)).join(), lvl: p?.prog.level, deaths: q.deaths, low: JSON.stringify(q.low), god: p?.mem.god, now: g.session()?.d.link.now | 0, more: JSON.stringify([g.game.screen, g.game.panel, g.game.interlude.active, g.game.interlude.ready, g.game.interlude.leaving, p?.life, !!p?.mem.away, g.session()?.d.link.paused, p?.dialogue?.node, q.objective, document.hidden]) }; });
       for (; seen < r.log.length; seen++) { log(r.log[seen], r.at, 'L' + r.lvl); if (process.env.PICS) await snap(c, `st_${r.log[seen].split(' ')[1]}`, 1200); }
       for (; helped < r.helped.length; helped++) log('HELPED', r.helped[helped]);
       if (Date.now() - told > 30000) { told = Date.now(); log('..', r.at, 'at', r.now, 's', 'deaths', r.deaths, r.more); }
-      if (r.stuck || r.done) { log(r.stuck ? `STUCK ${r.stuck}` : 'STORY FINISHED', r.now, 's of game time, deaths', r.deaths); break; }
+      if (r.stuck || r.done) { log(r.stuck ? `STUCK ${r.stuck}` : 'STORY FINISHED', r.now, 's of game time, deaths', r.deaths, 'god', r.god, 'lowest life', r.low); break; }
     }
     await state((g) => g.speed(1)); await sleep(4000); await snap(c, 'story_end', 2500); log(await info(c));
   },

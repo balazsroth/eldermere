@@ -27,7 +27,7 @@ export const QUEST_LIST: QuestDef[] = [
       O({ id: 'm1_corin', kind: 'talk', target: ['corin'], after: ['m1_fight'], at: spot('npc_corin'), text: T('Nézd meg, él-e a fiú', 'See whether the boy is alive') }),
       O({ id: 'm1_hesper', kind: 'talk', target: ['hesper'], after: ['m1_corin'], at: spot('npc_hesper'), text: T('Keresd meg Hespert, a falu vénjét', 'Find Hesper, the village elder') }),
     ],
-    rewards: { xp: 90, gold: 25, items: [{ id: 'potion_health' }, { id: 'potion_health' }] },
+    rewards: { xp: 90, gold: 25, items: [{ id: '*weapon', rarity: 'fine' }, { id: 'potion_health' }, { id: 'potion_health' }] },
   },
   // ================================================================= II
   {
@@ -43,7 +43,7 @@ export const QUEST_LIST: QuestDef[] = [
       O({ id: 'm2_brannoc', kind: 'talk', target: ['brannoc'], at: spot('npc_brannoc'), text: T('Kérdezd meg Brannocot a várról', 'Ask Brannoc about the castle') }),
       O({ id: 'm2_hesper', kind: 'talk', target: ['hesper'], after: ['m2_odile', 'm2_amabel', 'm2_brannoc'], at: spot('npc_hesper'), text: T('Mondd el Hespernek, mit tudtál meg', 'Tell Hesper what you have learned') }),
     ],
-    rewards: { xp: 120, gold: 40, items: [] },
+    rewards: { xp: 120, gold: 40, items: [{ id: '*head', rarity: 'fine' }, { id: '*hands', rarity: 'fine' }] },
   },
   // ================================================================= III
   {
@@ -59,7 +59,7 @@ export const QUEST_LIST: QuestDef[] = [
       O({ id: 'm3_wolf', kind: 'kill', target: ['grayfather'], group: 'm3_wolf', after: ['m3_lamps'], spawn: 'm3_wolf', at: spot('den_wolf'), text: T('Szabadítsd meg az Ősz Apát attól, amit hall', 'Free Greyfather from what he hears') }),
       O({ id: 'm3_return', kind: 'talk', target: ['ilvane'], after: ['m3_wolf'], at: spot('npc_ilvane'), text: T('Térj vissza Ilvane-hez', 'Return to Ilvane') }),
     ],
-    rewards: { xp: 260, gold: 60, items: [{ id: 'q_seal_forest' }, { id: '*amulet', rarity: 'rare' }] },
+    rewards: { xp: 260, gold: 60, items: [{ id: 'q_seal_forest' }, { id: '*weapon', rarity: 'fine' }, { id: '*amulet', rarity: 'rare' }] },
   },
   // ================================================================= IV
   {
@@ -76,7 +76,7 @@ export const QUEST_LIST: QuestDef[] = [
       O({ id: 'm4_seal', kind: 'interact', target: ['seal_ruins'], after: ['m4_golem'], at: spot('seal_ruins'), text: T('Vedd fel a kőpecsétet', 'Take the stone seal') }),
       O({ id: 'm4_return', kind: 'talk', target: ['quillon'], after: ['m4_seal'], at: spot('npc_quillon'), text: T('Mutasd meg Quillonnak a talapzat feliratát', 'Show Quillon the inscription on the plinth') }),
     ],
-    rewards: { xp: 520, gold: 110, items: [{ id: 'q_seal_ruins' }, { id: '*weapon', rarity: 'rare' }] },
+    rewards: { xp: 520, gold: 110, items: [{ id: 'q_seal_ruins' }, { id: '*weapon', rarity: 'rare' }, { id: '*feet', rarity: 'fine' }] },
   },
   // ================================================================= V
   {
@@ -92,7 +92,7 @@ export const QUEST_LIST: QuestDef[] = [
       O({ id: 'm5_maren', kind: 'kill', target: ['maren'], group: 'm5_maren', after: ['m5_guards'], spawn: 'm5_maren', at: spot('maren'), text: T('Győzd le Veres Marent', 'Defeat Red Maren') }),
       O({ id: 'm5_talk', kind: 'talk', target: ['maren'], after: ['m5_maren'], at: spot('npc_maren'), text: T('Döntsd el, mi legyen Marennel', 'Decide what becomes of Maren') }),
     ],
-    rewards: { xp: 420, gold: 90, items: [{ id: 'q_seal_camp' }, { id: '*chest', rarity: 'rare' }] },
+    rewards: { xp: 420, gold: 90, items: [{ id: 'q_seal_camp' }, { id: '*chest', rarity: 'rare' }, { id: '*ring', rarity: 'fine' }] },
   },
   // ================================================================= VI
   {
@@ -111,7 +111,7 @@ export const QUEST_LIST: QuestDef[] = [
       O({ id: 'm6_osric2', kind: 'talk', target: ['osric'], after: ['m6_letter'], at: spot('npc_osric'), text: T('Kérdezd meg Osricot, kinek szólt a parancs', 'Ask Osric to whom the order was addressed') }),
       O({ id: 'm6_hesper', kind: 'talk', target: ['hesper'], after: ['m6_osric2', 'm6_court'], at: spot('npc_hesper'), text: T('Vidd el Hespernek, ami az övé', 'Bring Hesper what is hers') }),
     ],
-    rewards: { xp: 800, gold: 180, items: [{ id: 'u_lastcandle' }] },
+    rewards: { xp: 800, gold: 180, items: [{ id: 'u_lastcandle' }, { id: '*offhand', rarity: 'rare' }] },
   },
   // ================================================================= VII
   {

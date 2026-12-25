@@ -103,10 +103,10 @@ export const SPAWNS: SpawnDef[] = [
 
   // ------------------------------------------------------------ quest groups
   G('m1_drowned', spot('shore_night'), 1, [u('drowned', 3, 1)], { respawn: 0, show: now('m1_fight'), radius: 5, leash: 60, ambush: 30, dmg: 0.6 }),
-  G('m3_wolf', spot('den_wolf'), 4, [u('grayfather', 1), u('wolf', 2, 1)], { respawn: 0, show: now('m3_wolf'), leash: 50 }),
-  G('m4_golem', spot('golem_ring'), 7, [u('wardenGolem', 1)], { respawn: 0, show: now('m4_golem'), radius: 0, leash: 48 }),
-  G('m5_maren', spot('maren'), 6, [u('maren', 1), u('bandit', 0, 1)], { respawn: 0, show: now('m5_maren'), radius: 2, leash: 45 }),
-  G('m7_hollis', spot('crypt_guard'), 9, [u('gatekeeper', 1)], { respawn: 0, show: now('m7_hollis'), radius: 0, leash: 40 }),
+  G('m3_wolf', spot('den_wolf'), 3, [u('grayfather', 1), u('wolf', 2, 1)], { respawn: 0, show: now('m3_wolf'), leash: 50 }),
+  G('m4_golem', spot('golem_ring'), 5, [u('wardenGolem', 1)], { respawn: 0, show: now('m4_golem'), radius: 0, leash: 48 }),
+  G('m5_maren', spot('maren'), 5, [u('maren', 1), u('bandit', 0, 1)], { respawn: 0, show: now('m5_maren'), radius: 2, leash: 45 }),
+  G('m7_hollis', spot('crypt_guard'), 8, [u('gatekeeper', 1)], { respawn: 0, show: now('m7_hollis'), radius: 0, leash: 40 }),
   G('m8_king', spot('king'), 10, [u('drownedKing', 1)], { respawn: 0, show: now('m8_king'), radius: 0, leash: 80 }),
   G('s2_thief', spot('boot_thief'), 4, [u('bandit', 1), u('bandit', 1, 0.5), u('banditArcher', 1)], { respawn: 0, show: now('s2_thief'), radius: 4 }),
   G('s3_mother', spot('den_spider'), 5, [u('matriarch', 1), u('spider', 2, 1)], { respawn: 0, show: now('s3_mother'), radius: 3, leash: 45 }),
