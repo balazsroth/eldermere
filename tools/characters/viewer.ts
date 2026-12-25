@@ -4,6 +4,7 @@
  *  npc=name[,name]   mon=id[,id]   weapon=id  off=id  drawn=0
  *  clip=AnimName, times=0.1,0.5 (fractions of the action; makes a row), layer=upper, fwd/right (m/s), combat=1, t (settle seconds)
  *  hooks=1  loads the world's shader hooks first, as the game does
+ *  lose=1  loses and restores the graphics context, then draws again
  *  raw=clip:seconds,...  shows raw library clips side by side
  *  cam=full|face|bust|back|side|hand, az, el, dist, tx, ty, tz, gap, light=day|dusk|crypt, lod=0..2, dt, fx=dissolve:0.5
  * window.ready is set when the picture is complete.
@@ -62,6 +63,9 @@ async function main() {
   cam.position.set(T.x + Math.sin(az) * Math.cos(el) * dist, T.y + Math.sin(el) * dist, T.z + Math.cos(az) * Math.cos(el) * dist); cam.lookAt(T); const e = Math.max(W / 2 + H, H * (rows + 0.3)); Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 0.5, far: 30 });
   if (mode === 'face' || mode === 'bust') { const k = W / 2 + H * 0.35; sun.target.position.copy(T); sun.position.add(T); Object.assign(sun.shadow.camera, { left: -k, right: k, top: k, bottom: -k }); }
   scene.updateMatrixWorld(true); r.render(scene, cam); window.info = { tris: r.info.render.triangles, calls: r.info.render.calls, programs: r.info.programs?.length };
+  if (s('lose') === '1') {          // takes the graphics context away and gives it back
+    const { surviveContextLoss } = await import('../../src/characters/data'); surviveContextLoss(r.domElement); const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms)); r.forceContextLoss(); await wait(400); r.forceContextRestore(); await wait(200); r.render(scene, cam); await wait(9000); r.render(scene, cam); r.render(scene, cam); const gone = new Set<string>(); scene.traverse((o) => { const me = o as Mesh, l = [me.material].flat() as MeshStandardMaterial[]; for (const m of l) for (const x of Object.values({ ...m, ...(m?.userData?.u ? Object.fromEntries(Object.entries(m.userData.u as Record<string, { value: unknown }>).map(([k, v]) => [k, v.value])) : {}) })) { const t = x as { isTexture?: boolean; image?: { width: number }; name: string }; if (t?.isTexture && t.image && t.image.width === 4) gone.add(t.name); } }); console.warn("still grey:", [...gone].join());
+  }
   if (s('live') === '1') { let last = performance.now(); r.setAnimationLoop((t) => { const d = Math.min(0.05, (t - last) / 1000); last = t; for (const v of views) v.update(d, 2); r.render(scene, cam); }); }
   window.ready = true;
 }

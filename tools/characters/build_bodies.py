@@ -10,7 +10,7 @@ from outfit import top4
 RAW = os.environ.get('CHAR_RAW', '/tmp/claude-0/s/076306337769/scratchpad/characters/work/raw')
 OUT = os.path.join(os.path.dirname(__file__), '../../public/assets/characters')
 EXPR = {'blink': (('eyeBlinkLeft', 1.), ('eyeBlinkRight', 1.)), 'jaw': (('jawOpen', .75),), 'smile': (('mouthSmileLeft', .6), ('mouthSmileRight', .6), ('cheekSquintLeft', .4), ('cheekSquintRight', .4)), 'brow': (('browDownLeft', .9), ('browDownRight', .9), ('eyeSquintLeft', .3), ('eyeSquintRight', .3))}
-BROWS = {'m': ['eyebrow009', 'eyebrow012', 'eyebrow001', 'eyebrow008'], 'f': ['eyebrow006', 'eyebrow010', 'eyebrow002', 'eyebrow011']}
+BROWS = {'m': ['eyebrow009', 'eyebrow012', 'eyebrow001', 'eyebrow008'], 'f': ['eyebrow001', 'eyebrow006', 'eyebrow010', 'eyebrow012']}
 FR = 1024          # fringe atlas
 
 
@@ -118,7 +118,7 @@ def main(which=None):
                     for r, nme in ((1, 'hands'), (2, 'fore'), (3, 'shins'), (4, 'under')): wr.add(nme, finish(compact(m, treg == r), J))
                     info = skel.rig(v); info['height'] = round(float(v[:13380, 1].max()), 4); info['eyes'] = []; info['faceY'] = round(float(mh.joint(v, 'joint-l-eye')[1]), 4)
                 e, em = eye_mesh(v); wr.add(f'eyes{f}', finish(e, J)); info['eyes'].append(em); wr.add(f'fringe{f}', finish(fringe_mesh(sex, f, v, vm, W), J))
-            wr.save(f'{RAW}/body_{key}.glb'); rigs[key] = info; print(key, os.path.getsize(f'{RAW}/body_{key}.glb') // 1024, 'KB', info['height'], flush=True); import subprocess; r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.mjs'), f'{RAW}/body_{key}.glb', f'{OUT}/body/body_{key}.glb'], capture_output=True, text=True); print(r.stdout.strip()[:200] or r.stderr[-400:], flush=True); json.dump(rigs, open(fn, 'w'), separators=(',', ':'))
+            wr.save(f'{RAW}/body_{key}.glb'); info['hair'] = rigs.get(key, {}).get('hair'); rigs = {**(json.load(open(fn)) if os.path.exists(fn) else {}), key: info}; print(key, os.path.getsize(f'{RAW}/body_{key}.glb') // 1024, 'KB', info['height'], flush=True); import subprocess; r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pack.mjs'), f'{RAW}/body_{key}.glb', f'{OUT}/body/body_{key}.glb'], capture_output=True, text=True); print(r.stdout.strip()[:200] or r.stderr[-400:], flush=True); json.dump(rigs, open(fn, 'w'), separators=(',', ':'))
     json.dump(rigs, open(fn, 'w'), separators=(',', ':'))
 
 

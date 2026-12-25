@@ -15,6 +15,8 @@ const scen = require(path.resolve(__dirname, 'scenarios.cjs'));
   const state = (f, a) => page.evaluate(`(${f})(window.__eldermere, ${JSON.stringify(a ?? null)})`);
   try {
     await page.addInitScript((q) => { if (!localStorage.getItem('eldermere.settings')) localStorage.setItem('eldermere.settings', JSON.stringify({ quality: q[0], showFps: true, renderScale: Number(q[1]) })); }, [process.env.Q || 'low', process.env.SCALE || 1]);
+    // The physics engine keeps its memory to itself; remember it so that it can be measured.
+    await page.addInitScript(() => { const o = WebAssembly.instantiate; WebAssembly.instantiate = async (...x) => { const r = await o(...x), i = r.instance || r; if (i.exports?.memory) window.__wasm = i.exports.memory; return r; }; });
     // After a change of the packages Vite rebuilds them and the first page gets a 504: load it again.
     let again = null; page.on('response', (r) => { if (r.status() === 504 && !again) again = setTimeout(() => { log('reload'); void page.reload({ waitUntil: 'commit' }); }, 4000); });
     await page.goto(base + (process.env.QUERY ?? '?debug'), { waitUntil: 'commit' });

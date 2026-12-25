@@ -1,5 +1,5 @@
 import type { Appearance, CharacterFactory, CharacterView, ClassId, MonsterId, RenderApi, WeaponModelId } from '../core/contracts';
-import { type Anims, type Manifest, type NpcLook, type Rig, loadAnims, loadManifest, loadRigs, setTextureOptions } from './data';
+import { type Anims, type Manifest, type NpcLook, type Rig, loadAnims, loadManifest, loadRigs, setTextureOptions, surviveContextLoss } from './data';
 import { D } from './anim';
 import { Beast, type BeastLook } from './beast';
 import { Human, type HumanSpec, warnOnce } from './human';
@@ -28,7 +28,7 @@ function plainFolk(look: string): NpcLook {
 
 class Factory implements CharacterFactory {
   private base: Promise<[Manifest, Record<string, Rig>, Anims]> | null = null;
-  constructor(render: RenderApi | null) { const r = render?.renderer; if (r) setTextureOptions(Math.min(8, r.capabilities.getMaxAnisotropy()), () => (render as { quality?: { level: string } }).quality?.level ?? 'high'); }
+  constructor(render: RenderApi | null) { const r = render?.renderer; if (r) surviveContextLoss(r.domElement); if (r) setTextureOptions(Math.min(8, r.capabilities.getMaxAnisotropy()), () => (render as { quality?: { level: string } }).quality?.level ?? 'high', (t) => { if (!r.getContext().isContextLost()) r.initTexture(t); }); }
   private data() { return (this.base ??= Promise.all([loadManifest(), loadRigs(), loadAnims()])); }
   async preload(onProgress?: (f: number) => void): Promise<void> { onProgress?.(0.1); await this.data(); onProgress?.(1); }
   async createPlayer(a: Appearance, classId: ClassId): Promise<CharacterView> { const [m, r, an] = await this.data(); return new Human(m, r, an).build({ ...a, outfit: classId, near: true }); }

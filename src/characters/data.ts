@@ -1,5 +1,5 @@
 /** Loading and caching of everything under public/assets/characters. */
-import { Box3, BufferAttribute, BufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture, type InterleavedBufferAttribute } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture, TextureSource, type InterleavedBufferAttribute } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -112,8 +112,15 @@ function dequantise(g: BufferGeometry, m: Matrix4): void {
   g.boundingBox = new Box3().setFromBufferAttribute(g.getAttribute('position') as BufferAttribute); g.computeBoundingSphere();
 }
 
-let maxAniso = 4, level: () => string = () => 'high';
-export function setTextureOptions(anisotropy: number, quality: () => string) { maxAniso = anisotropy; level = quality; }
+let maxAniso = 4, level: () => string = () => 'high', send: ((t: Texture) => void) | null = null;
+/** `upload` hands a finished texture to the graphics card at once. */
+export function setTextureOptions(anisotropy: number, quality: () => string, upload: ((t: Texture) => void) | null = null) { maxAniso = anisotropy; level = quality; send = upload; }
+/**
+ * A decoded picture of 2048 x 2048 takes 16 MB. A village that arrived at once decoded dozens of them side by side (700 MB that
+ * the browser never gave back), so only two pictures are open at any time, from decoding until the graphics card has them.
+ */
+let open = 0; const waiting: (() => void)[] = [];
+async function inTurn<T>(f: () => Promise<T>): Promise<T> { if (open >= 2) await new Promise<void>((ok) => waiting.push(ok)); else open++; try { return await f(); } finally { const next = waiting.shift(); if (next) next(); else open--; } }
 const REACH: Record<string, number> = { low: 0.33, medium: 0.6, high: 1 };
 /** How far away the finer models are kept, by quality preset: on low the closest one is for conversations only */
 export const reach = (): number => REACH[level()] ?? 1;
@@ -122,11 +129,28 @@ function texSize(p: string, near: boolean): number {
   const q = level(), base = q === 'low' ? (near ? 1024 : 512) : q === 'medium' ? 1024 : near ? 2048 : 1024; return /_(arm|mask)\.webp$/.test(p) ? base / 2 : base;
 }
 /** Textures use the glTF convention (v runs down, no flip). The decoded picture is let go as soon as the graphics card has it. */
+const live = new Map<Texture, () => Promise<ImageBitmap>>();
+async function file(p: string): Promise<Blob> { const r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.blob(); }
+async function picture(from: Blob, limit: number): Promise<ImageBitmap> {
+  const o: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  let b = await createImageBitmap(from, o); if (Math.max(b.width, b.height) > limit) { const s = b, k = limit / Math.max(s.width, s.height); b = await createImageBitmap(s, { ...o, resizeWidth: Math.round(s.width * k), resizeHeight: Math.round(s.height * k), resizeQuality: 'high' }); s.close(); }
+  return b;
+}
+/** Gives a texture its picture and lets the decoded copy go once it is on the graphics card */
+function feed(t: Texture, b: ImageBitmap): void { t.source = new TextureSource(b); t.userData.size = [b.width, b.height]; t.onUpdate = () => { b.close(); t.onUpdate = null; }; t.needsUpdate = true; }
 async function makeTexture(p: string, srgb: boolean, repeat: boolean, limit: number): Promise<Texture> {
-  const o: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`);
-  let b = await createImageBitmap(await r.blob(), o); if (Math.max(b.width, b.height) > limit) { const s = b, k = limit / Math.max(s.width, s.height); b = await createImageBitmap(s, { ...o, resizeWidth: Math.round(s.width * k), resizeHeight: Math.round(s.height * k), resizeQuality: 'high' }); s.close(); }
-  const t = new Texture(b as unknown as HTMLImageElement); t.userData.size = [b.width, b.height]; t.onUpdate = () => { b.close(); t.onUpdate = null; };
-  t.flipY = false; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.anisotropy = maxAniso; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; if (repeat) t.wrapS = t.wrapT = RepeatWrapping; t.needsUpdate = true; t.name = p; return t;
+  const from = await file(p); return inTurn(async () => {
+  const b = await picture(from, limit), t = new Texture(); feed(t, b); live.set(t, () => file(p).then((f) => picture(f, limit))); t.addEventListener('dispose', () => { if (!t.userData.reviving) live.delete(t); });
+  t.flipY = false; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.anisotropy = maxAniso; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; if (repeat) t.wrapS = t.wrapT = RepeatWrapping; t.name = p; send?.(t); return t; });
+}
+/**
+ * The browser may take the graphics context away (driver reset, sleep, too many tabs). The pictures were let go after their upload,
+ * so they are read again. Until they arrive a grey dot stands in: drawing with a closed picture would stop the game.
+ */
+export function surviveContextLoss(canvas: HTMLCanvasElement): void {
+  const swap = (t: Texture, put: () => void) => { t.userData.reviving = true; t.dispose(); t.userData.reviving = false; put(); };
+  canvas.addEventListener('webglcontextlost', () => { const dot = document.createElement('canvas'); dot.width = dot.height = 4; const c = dot.getContext('2d'); if (c) { c.fillStyle = '#808080'; c.fillRect(0, 0, 4, 4); } for (const t of live.keys()) swap(t, () => { t.source = new TextureSource(dot); t.onUpdate = null; t.needsUpdate = true; }); });
+  canvas.addEventListener('webglcontextrestored', () => { for (const [t, again] of live) void again().then((b) => { if (live.has(t)) swap(t, () => feed(t, b)); else b.close(); }, () => undefined); });
 }
 
 /** Joins geometries with the same attribute set into one. Missing morph targets are filled with zeros. */

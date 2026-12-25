@@ -24,7 +24,7 @@ module.exports = {
     await snap(c, 'after');
   },
 };
-const quick = async (c, cls = 'wizard', race = 'human', body = 'm') => { await c.state((g, a) => g.play(...a), [cls, race, 'Proba', body]); await c.page.waitForFunction(() => window.__eldermere.session()?.frames > 3, null, { timeout: 90000 }); };
+const quick = async (c, cls = 'wizard', race = 'human', body = 'm') => { await c.state((g, a) => g.play(...a), [cls, race, 'Proba', body]); await c.page.waitForFunction(() => window.__eldermere.session()?.frames > 3, null, { timeout: 300000 }); };
 Object.assign(module.exports, {
   /** One duel in daylight, with pictures of the approach and the blows. */
   async duel(c) {
@@ -230,9 +230,22 @@ const ranges = () => {
 Object.assign(module.exports, {
   /** Growth over time. OFF=ui,npcs,vfx,world,render,session leaves parts out. */
   async grow(c) {
-    const { page, state, log, sleep } = c, off = (process.env.OFF || '').split(','); await state((g) => g.draw(false)); await sleep(3000); log('title', ranges()); await quick(c); await state((g, p) => { g.setTime(10); g.teleport(p); }, process.env.PLACE || 'mereford'); await sleep(9000); log('in', ranges());
+    const { page, state, log, sleep } = c, off = (process.env.OFF || '').split(','); const wasm = () => page.evaluate(() => { const c = window.__eldermere.game.physics.world.colliders.len(); return `wasm ${(window.__wasm?.buffer.byteLength / 1048576).toFixed(0)} MB, ${c} colliders`; }); let max = 0; const clock = setInterval(() => { const r = ranges(), m = +(r.match(/rss (\d+)/) || [0, 0])[1]; if (Math.abs(m - max) > 60) { max = m; log('   *', r); } }, 2500); clock.unref();
+    await page.evaluate(() => { const o = window.__eldermere.game, f = o.factory; for (const k of ['createNpc', 'createMonster', 'createPlayer']) { const g = f[k].bind(f); f[k] = async (...a) => { console.info(`[body] ${k} ${typeof a[0] === 'string' ? a[0] : ''} asked`); const v = await g(...a); console.info(`[body] ${k} ${typeof a[0] === 'string' ? a[0] : ''} there`); return v; }; } }); page.on('console', (m) => { if (m.text().startsWith('[body]')) log(m.text()); });
+    if (off.includes('early')) await page.evaluate(() => { const f = window.__eldermere.game.factory; f.createNpc = f.createMonster = () => new Promise(() => {}); });
+    await state((g) => g.draw(false)); await sleep(3000); log('title', ranges(), await wasm()); await state((g) => { const P = g.game.physics, l = P.api.colliders(); let tri = 0, v = 0; for (const c of l) if (c.kind === 'trimesh') { tri++; v += c.indices.length / 3; } return `${l.length} shapes, ${tri} meshes, ${v} triangles, same list ${P.known === l}`; }).then(log); await quick(c); await state((g, p) => { g.setTime(10); g.teleport(p); }, process.env.PLACE || 'mereford'); const alloc = async () => { for (const l of await allocators(page)) if (l.includes('array_buffer')) log('   alloc', l.replace(/partition_alloc\/partitions\//g, 'pa:').replace(/[a-z_/]*allocated_objects[^,]*, /g, '')); }; for (let i = 0; i < 4; i++) { await sleep(5000); log('in', ranges()); await alloc(); }
     await state((g, off) => { const s = g.session(), G = g.game; if (off.includes('npcs')) s.actors.update = () => undefined; if (off.includes('vfx')) G.vfx.update = () => undefined; if (off.includes('world')) G.world.update = () => undefined; if (off.includes('ui')) document.querySelector('#app').remove(); if (off.includes('shadow')) G.render.renderer.shadowMap.autoUpdate = false; g.draw(!off.includes('render')); window.__f0 = G.shots; }, off);
-    for (let i = 0; i < Number(process.env.N || 8); i++) { await sleep(15000); log(await state((g) => [g.game.shots - window.__f0, g.session().frames, Math.round(performance.memory.usedJSHeapSize / 1048576)].join(' ')), ranges()); }
+    for (let i = 0; i < Number(process.env.N || 8); i++) { await sleep(15000); log(await state((g) => [g.game.shots - window.__f0, g.session().frames, Math.round(performance.memory.usedJSHeapSize / 1048576)].join(' ')), ranges()); if (i % 2 === 1) await alloc(); }
+  },
+});
+Object.assign(module.exports, {
+  /** What the page does while its memory jumps: a processor profile laid beside the memory of the process. Needs a build without minify. */
+  async jump(c) {
+    const { page, state, log, sleep } = c; await state((g) => g.draw(false)); await sleep(3000); const cdp = await page.context().newCDPSession(page), mem = []; await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 5000 });
+    const clock = setInterval(() => mem.push([Date.now(), +(ranges().match(/rss (\d+)/) || [0, 0])[1]]), 400); clock.unref(); const T = Date.now(); await cdp.send('Profiler.start'); await quick(c); await sleep(Number(process.env.WAIT || 20000)); const { profile } = await cdp.send('Profiler.stop'); clearInterval(clock);
+    const node = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map(); for (const n of profile.nodes) for (const k of n.children || []) up.set(k, n.id); const name = (id) => { const l = []; for (let i = id; i; i = up.get(i)) { const f = node.get(i).callFrame; if (f.functionName && !/^\((root|program|idle)\)$/.test(f.functionName)) l.push(f.functionName); } return l; };
+    let t = 0; const at = profile.samples.map((id, i) => [(t += profile.timeDeltas[i]) / 1000, id]); log('profile', profile.samples.length, 'samples', Math.round(t / 1e6), 's');
+    let was = mem[0]; for (const m of mem) { if (m[1] - was[1] < 60) { if (m[1] < was[1]) was = m; continue; } const a = was[0] - T, b = m[0] - T, by = {}; for (const [ms, id] of at) if (ms > a && ms < b) { const k = name(id).slice(0, 14).join(' < '); by[k] = (by[k] || 0) + 1; } log(`+${m[1] - was[1]} MB to ${m[1]} between ${(a / 1000).toFixed(1)} and ${(b / 1000).toFixed(1)} s`); for (const [k, n] of Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 4)) log('     ', n, k.slice(0, 420)); was = m; }
   },
 });
 module.exports.snap = snap; module.exports.quick = quick; module.exports.press = press;

@@ -51,7 +51,7 @@ function layered(g: BufferGeometry | undefined, o: OutfitInfo, key: string, heig
     for (let i = 0; i < n; i++) { const q = `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`, e = at.get(q); if (e === undefined) at.set(q, i); else up[top(i)] = top(e); }
     const kin = (name: string) => { let first = NB + NT; const out = new Set<number>(); for (const c of o.chains[key] ?? []) { const m = c.joints.length * c.segs; if (c.name === name) for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const b = j.getComponent(i, q); if (b >= first && b < first + m && w.getComponent(i, q) > 0.05) out.add(top(i)); } first += m; } return out; };
     const cape = kin('cape'), mail = kin('mail'), y1 = o.plates * k, y0 = 1.02 * k;
-    for (let i = 0; i < n; i++) { const t = top(i), y = p.getY(i); if (cape.has(t)) { f[i] = 0; continue; } if (mail.has(t)) f[i] = Math.max(f[i], 0.6 * smooth(y0, y0 + 0.06 * k, y)); let arm = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if ((b > BI.clavL && b < BI.clavR) || (b > BI.clavR && b < BI.thighL) || (b >= NB && b < NB + NT)) arm += w.getComponent(i, c); }
+    for (let i = 0; i < n; i++) { const t = top(i), y = p.getY(i); if (cape.has(t)) { f[i] = 0; continue; } if (mail.has(t)) f[i] = Math.max(f[i], 0.6 * smooth(y0, y0 + 0.06 * k, y) * smooth(1.40 * k, 1.30 * k, y)); let arm = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if ((b > BI.clavL && b < BI.clavR) || (b > BI.clavR && b < BI.thighL) || (b >= NB && b < NB + NT)) arm += w.getComponent(i, c); }
       f[i] = Math.max(f[i], smooth(-0.015 * k, -0.055 * k, p.getZ(i)) * (1 - smooth(0.05, 0.3, arm)) * smooth(y1, y1 - 0.03 * k, y) * smooth(0.28 * k, 0.45 * k, y)); }
   }
   g.setAttribute('chrLayer', new BufferAttribute(f, 1)); return g;
@@ -127,13 +127,14 @@ export class Human implements CharacterView {
       const gl = outfit?.gloves, show = shown.filter((x) => !gl || x !== 'hands'), k = `${key}:${bare ? '-' : face}:${show.join()}:${l}`, parts = [bare ? null : body.get(`head${face}_LOD${l}`)!, ...show.map((s) => body.get(`${s}_LOD${l}`)!)].filter((x): x is BufferGeometry => !!x), merged = parts.length ? await use.get(`body:${k}`, () => mergeGeometries(parts), (g) => g.dispose()) : null; if (merged) add(l, merged, skin);
       if (gMat) add(l, body.get(`hands_LOD${l}`), gMat); if (l < 2 && !bare) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (glow && l < 2 && og) add(l, og.get('glow_LOD0'), glow, 0, null); if (oMat && og) add(l, layered(og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`), outfit, key, h), oMat);
     }
-    const strands = (tex: import('three').Texture, col: Color, g: [number, BufferGeometry | undefined][], soft: boolean, tip = 0.1, nape?: number) => {
-      const m0 = hairMaterial(tex, col, this.fx, 0, { tip, nape }), m1 = soft ? hairMaterial(tex, col, this.fx, 1, { tip, nape }) : null, d = depthFor(this.fx, tex, 0.5); mats.push(m0, d); if (m1) mats.push(m1);
-      for (const [l, geo] of g) { add(l, geo, m0, 1, d); if (m1 && l === 0) add(l, geo, m1, 2, null); }
+    const strands = (tex: import('three').Texture, col: Color, g: [number, BufferGeometry | undefined][], soft: BufferGeometry | undefined, tip = 0.1, nape?: number, root = true) => {
+      const m0 = hairMaterial(tex, col, this.fx, 0, { tip, nape, root }), m1 = soft ? hairMaterial(tex, col, this.fx, 1, { tip, nape, root }) : null, d = depthFor(this.fx, tex, 0.5, g.length > 1 ? 0.014 : 0); mats.push(m0, d);          // locks do not shade their neighbours
+      if (m1) mats.push(m1);
+      for (const [l, geo] of g) add(l, geo, m0, 1, d); if (m1) add(0, soft, m1, 2, null);          // the outer strands once more, with soft edges
     };
-    if (!bare) strands(fringeT, hc.clone().multiplyScalar(0.55), [[0, body.get(`fringe${face}_LOD0`)]], true, 0);
-    const wk = `${key}`; if (hairG && hairT) { const w = await use.get(`hair:${hairId}:${wk}`, () => [0, 1, 2].map((l) => { const g = hairG.get(`hair_LOD${l}`); return g && warpHair(g, rig.hair); }), (l) => l.forEach((g) => g?.dispose())); strands(hairT, hc, w.map((g, l) => [l, g] as [number, BufferGeometry | undefined]), true, undefined, /crop|parted|swept|topknot/.test(hairId) ? rig.eyes[0][0][1] - 0.075 * (h / 1.8) : undefined); }
-    if (beardG && hairT) { const own = chin === key, w = await use.get(`beard:${beardId}:${key}:${face}`, () => [0, 1, 2].map((l) => { const g = beardG.get(`${chin}_${face}_LOD${l}`); return own ? g : g && warpHair(g, rig.hair); }), (l) => l.forEach((g) => g?.dispose())); strands(hairT, hc.clone().multiplyScalar(0.9), w.map((g, l) => [l, g] as [number, BufferGeometry | undefined]), true); }
+    if (!bare) strands(fringeT, hc.clone().multiplyScalar(0.55), [[0, body.get(`fringe${face}_LOD0`)]], body.get(`fringe${face}_LOD0`), 0, undefined, false);
+    const wk = `${key}`; if (hairG && hairT) { const w = await use.get(`hair:${hairId}:${wk}`, () => ['hair_LOD0', 'hair_LOD1', 'hair_LOD2', 'soft_LOD0'].map((n) => { const g = hairG.get(n); return g && warpHair(g, rig.hair); }), (l) => l.forEach((g) => g?.dispose())); strands(hairT, hc, w.slice(0, 3).map((g, l) => [l, g] as [number, BufferGeometry | undefined]), w[3], undefined, /crop|parted|swept|topknot/.test(hairId) ? rig.eyes[0][0][1] - 0.075 * (h / 1.8) : undefined); }
+    if (beardG && hairT) { const own = chin === key, w = await use.get(`beard:${beardId}:${key}:${face}`, () => ['LOD0', 'LOD1', 'LOD2', 'soft_LOD0'].map((n) => { const g = beardG.get(`${chin}_${face}_${n}`); return own ? g : g && warpHair(g, rig.hair); }), (l) => l.forEach((g) => g?.dispose())); strands(hairT, hc.clone().multiplyScalar(0.9), w.slice(0, 3).map((g, l) => [l, g] as [number, BufferGeometry | undefined]), w[3], undefined, undefined, false); }
     if (spec.ghost) this.setEffect('stealth', 0);
     this.own = mats; this.setLodVisible(this.lod, true); for (const s of this.cloths) s.reset(); this.root.updateMatrixWorld(true); this.pose(0, true); return this;
   }
@@ -173,7 +174,7 @@ export class Human implements CharacterView {
   private face(dt: number, dist: number) {
     if (dist > 14 || !this.morphs.length) return; this.blinkT -= dt; const dead = this.anim.current() === 'death', b = this.blinkT < 0 ? Math.sin(Math.min(1, -this.blinkT / 0.16) * Math.PI) : 0; if (this.blinkT < -0.16) this.blinkT = 1.8 + Math.random() * 4.2;
     this.talkT = Math.max(0, this.talkT - dt); const talk = this.talkT > 0 ? Math.min(1, this.talkT * 4) * (0.30 + 0.30 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3 + 1)) : 0, eff = this.anim.actionWeight * (this.anim.current() && !['talk', 'interact', 'drink', 'sit'].includes(this.anim.current()!) ? 1 : 0);
-    for (const m of this.morphs) { const d = m.morphTargetDictionary!, i = m.morphTargetInfluences!; if (d.blink !== undefined) i[d.blink] = dead ? 0.95 : b; if (d.jaw !== undefined) i[d.jaw] = Math.max(talk, eff * 0.12); if (d.smile !== undefined) i[d.smile] = this.talkT > 0 ? 0.25 : 0.05; if (d.brow !== undefined) i[d.brow] = Math.max(eff * 0.7, this.anim.loco.combat ? 0.35 : 0); }
+    for (const m of this.morphs) { const d = m.morphTargetDictionary!, i = m.morphTargetInfluences!; if (d.blink !== undefined) i[d.blink] = dead ? 0.95 : Math.max(b, eff ? 0 : 0.13 * (1 - (this.anim.loco.combat ? 1 : 0))); if (d.jaw !== undefined) i[d.jaw] = Math.max(talk, eff * 0.12); if (d.smile !== undefined) i[d.smile] = this.talkT > 0 ? 0.25 : this.anim.loco.combat || eff ? 0.03 : this.spec.body === 'f' ? 0.20 : 0.10; if (d.brow !== undefined) i[d.brow] = Math.max(eff * 0.7, this.anim.loco.combat ? 0.35 : 0); }
   }
 
   private pose(dt: number, simulate: boolean): void {

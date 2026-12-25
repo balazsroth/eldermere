@@ -180,10 +180,10 @@ FACES = {
         dict(t={'mouth-lowerlip-volume-incr': .5, 'mouth-upperlip-volume-incr': .5, 'nose-width1-incr': .4, 'x-cheek-bones-incr': .4, 'chin-width-incr': .35, 'eyebrows-angle-up': .3, 'nose-point-up': .2}, eth=(.95, .0, .05)),
     ],
     'f': [
-        dict(t={'x-cheek-bones-incr': .35, 'mouth-lowerlip-volume-incr': .25, 'chin-triangle': .25, 'x-cheek-volume-decr': .2, 'x-eye-scale-incr': .15}),
-        dict(t={'nose-scale-vert-incr': .4, 'nose-hump-incr': .5, 'chin-width-incr': .45, 'mouth-scale-horiz-incr': .45, 'x-cheek-inner-decr': .55, 'x-eye-height2-decr': .35, 'chin-height-incr': .2}, eth=(.0, .0, 1), age=.24),
-        dict(t={'x-eye-corner2-up': .5, 'nose-scale-horiz-decr': .35, 'chin-triangle': .55, 'mouth-scale-horiz-decr': .3, 'mouth-cupidsbow-incr': .5, 'x-cheek-bones-incr': .3}, eth=(.0, .9, .1)),
-        dict(t={'mouth-lowerlip-volume-incr': .5, 'mouth-upperlip-volume-incr': .5, 'nose-width1-incr': .35, 'x-cheek-bones-incr': .5, 'x-eye-scale-incr': .15}, eth=(.95, .0, .05)),
+        dict(t={'x-cheek-bones-incr': .30, 'x-cheek-volume-incr': .15, 'mouth-lowerlip-volume-incr': .30, 'mouth-upperlip-volume-incr': .20, 'mouth-angles-up': .45, 'chin-width-decr': .35, 'x-eye-scale-incr': .15, 'nose-point-up': .25, 'nose-scale-horiz-decr': .30, 'nose-point-width-decr': .30, 'eyebrows-left-inner-up': 0.35, 'eyebrows-right-inner-up': 0.35, 'eyebrows-trans-up': .30}),
+        dict(t={'nose-hump-incr': .30, 'nose-scale-vert-incr': .20, 'mouth-scale-horiz-incr': .35, 'mouth-angles-up': .60, 'mouth-laugh-lines-out': .35, 'x-cheek-volume-incr': .25, 'x-cheek-bones-incr': .35, 'chin-width-decr': .15, 'eyebrows-left-inner-up': 0.25, 'eyebrows-right-inner-up': 0.25, 'eyebrows-trans-up': .30}, eth=(.0, .0, 1), age=.20),
+        dict(t={'x-eye-corner2-up': .35, 'nose-scale-horiz-decr': .30, 'nose-point-up': .15, 'chin-triangle': .45, 'chin-width-decr': .20, 'mouth-cupidsbow-incr': .50, 'mouth-lowerlip-volume-incr': .30, 'mouth-angles-up': .35, 'x-cheek-bones-incr': .55, 'eyebrows-left-inner-up': 0.45, 'eyebrows-right-inner-up': 0.45, 'eyebrows-trans-up': .25}, eth=(.0, .75, .25)),
+        dict(t={'x-cheek-volume-incr': .45, 'mouth-lowerlip-volume-incr': .45, 'mouth-upperlip-volume-incr': .45, 'nose-width1-incr': .20, 'nose-point-up': .25, 'x-eye-scale-incr': .22, 'chin-width-decr': .25, 'mouth-angles-up': .50, 'eyebrows-left-inner-up': 0.35, 'eyebrows-right-inner-up': 0.35, 'eyebrows-trans-up': .30}, eth=(.85, .0, .15)),
     ],
 }
 

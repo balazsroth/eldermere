@@ -38,6 +38,7 @@ def stubble_field(): v = mh.base()['v'][:13380] * .1; return races.beard_field(v
 
 
 def main(which=None):
+    masks = which and which[0] == '--masks'; which = which[1:] if masks else which
     os.makedirs(OUT, exist_ok=True); ids, bc, tv, tu = skinuv.maps(); ok = ids >= 0; uv = mh.base()['vt']; q = (uv[tu[ids[ok]]] * bc[ok][..., None]).sum(1)
     b = mh.base(); fields = {k: skinuv.bake_vertex(f) for k, f in dict(cloth=skinuv.cloth_field(), scalp=scalp_field(), stubble=stubble_field(), lips=races.uv_mask('lips')[:13380], ears=(races.ear_mask()[0] + races.ear_mask()[1])[:13380], lids=races.uv_mask('eyelids')[:13380], nails=races.uv_mask('fingernails')[:13380], face=races.face_mask()[:13380]).items()}
     isl = np.full((S, S), -1); isl[ok] = skinuv.islands()[tu[ids[ok], 0]]; head = isl == 0; hand = np.isin(isl, (4, 7)); mouth = np.isin(isl, (1, 3, 6))
@@ -47,8 +48,15 @@ def main(which=None):
         n = np.zeros((S, S), np.float32); g = np.random.default_rng(seed); k = int(S * S * density); n[g.integers(0, S, k), g.integers(0, S, k)] = g.uniform(.4, 1, k); a = gf(n, rad, mode='wrap'); return a / a.std()
     P1 = pores(.012, 1.5, 1); P2 = pores(.004, 2.4, 2); fine = gf(r.normal(size=(S, S)).astype(np.float32), 1.0, mode='wrap'); fine /= fine.std()
     dots = np.zeros((S, S), np.float32); k = int(S * S * .02); dots[r.integers(0, S, k), r.integers(0, S, k)] = 1; dots = np.clip(gf(dots, .8, mode='wrap') * 5.5, 0, 1)
+    def mask(sex):
+        sc = gf(raster.fill(fields['scalp'], ok), 5) * head;          # a plain ramp: the game's shader breaks it up into single hairs
+        st = raster.fill(fields['stubble'], ok) * head * (.30 + .70 * dots)
+        Image.fromarray((np.clip(raster.fill(np.stack([sc, raster.fill(fields['lips'], ok), st], -1).astype(np.float32), ok), 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{sex}_mask.webp', quality=88, method=6)
     for name, (sex, src) in SETS.items():
         if which and name not in which: continue
+        if masks:
+            if name in ('m_young', 'f_young'): mask(sex)
+            continue
         im = np.asarray(Image.open(src).convert('RGB'), np.float32) / 255; h, w = im.shape[:2]; c = np.stack([(1 - q[:, 1]) * h - .5, q[:, 0] * w - .5])
         col = np.zeros((S, S, 3), np.float32); col[ok] = np.stack([map_coordinates(im[..., k], c, order=3, mode='nearest') for k in range(3)], -1); col = np.clip(raster.fill(col, ok), 0, 1)
         lum = col @ np.array([.3, .59, .11], np.float32)
@@ -81,9 +89,7 @@ def main(which=None):
         cav = np.clip(1 + hp * 6 * head, .55, 1.); aof = np.clip((.12 + ao * .95) * cav, 0, 1); col[mouth] = np.array([.30, .10, .10]) * (.5 + lum[mouth][..., None] * .6)
         sv = lambda a, nme, q_: Image.fromarray((np.clip(raster.fill(a.astype(np.float32), ok), 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/{name}_{nme}.webp', quality=q_, method=6)
         sv(col, 'albedo', 90); sv(n * .5 + .5, 'normal', 88); sv(np.stack([aof, rough, sss_], -1), 'arm', 86)
-        if name in ('m_young', 'f_young'):
-            jag = fbm((S, S), 1, 14, 3, 'hl', aniso=(2.2, 1)) * .22; sc = ss(.2, .8, raster.fill(fields['scalp'], ok) + jag * (raster.fill(fields['scalp'], ok) > .02) * 1.) * head; st = raster.fill(fields['stubble'], ok) * head * (.30 + .70 * dots)
-            Image.fromarray((np.clip(raster.fill(np.stack([sc, raster.fill(fields['lips'], ok), st], -1).astype(np.float32), ok), 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{sex}_mask.webp', quality=88, method=6)
+        if name in ('m_young', 'f_young'): mask(sex)
         print(name, [os.path.getsize(f'{OUT}/{name}_{x}.webp') // 1024 for x in ('albedo', 'normal', 'arm')], flush=True)
 
 

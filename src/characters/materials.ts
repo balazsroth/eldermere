@@ -51,13 +51,13 @@ export function hook(m: Material, fx: FxUniforms, key: string, o: { uniforms?: R
   m.customProgramCacheKey = () => `eld-${key}`;
 }
 /** Depth material that respects dissolve and stealth (for shadows) */
-export function depthFor(fx: FxUniforms, map: Texture | null, alphaTest: number): MeshDepthMaterial {
+export function depthFor(fx: FxUniforms, map: Texture | null, alphaTest: number, inset = 0): MeshDepthMaterial {
   const d = new MeshDepthMaterial(map ? { depthPacking: RGBADepthPacking, map, alphaTest } : { depthPacking: RGBADepthPacking });
   d.onBeforeCompile = (s: Shader) => {
-    Object.assign(s.uniforms, fx); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vChrBind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvChrBind=position;');
+    Object.assign(s.uniforms, fx); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vChrBind;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvChrBind=position;${inset ? `transformed-=normal*${inset.toFixed(4)};` : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uChrDissolve,uChrStealth;varying vec3 vChrBind;${NOISE}`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\nif(uChrStealth>.6)discard;if(uChrDissolve>0.&&chrNoise(vChrBind*9.)*.65+chrNoise(vChrBind*27.)*.35-uChrDissolve*1.08+.04<0.)discard;`);
   };
-  d.customProgramCacheKey = () => `eld-depth-${map ? 1 : 0}`; return d;
+  d.customProgramCacheKey = () => `eld-depth-${map ? 1 : 0}-${inset}`; return d;
 }
 
 const direct = (edit: (s: string) => string) => (s: string) => s.replace('#include <lights_physical_pars_fragment>', edit(ShaderChunk.lights_physical_pars_fragment));
@@ -81,7 +81,9 @@ export function skinMaterial(t: SkinTex, look: SkinLook, fx: FxUniforms): MeshSt
       .replace('#include <map_fragment>', `#include <map_fragment>
 	vec4 chrArm=texture2D(roughnessMap,vRoughnessMapUv);vec3 chrSkinMask=texture2D(tChrMask,vMapUv).rgb;float chrIsSkin=smoothstep(.06,.2,chrArm.b);
 	{vec3 c=diffuseColor.rgb;vec3 k=pow(max(c/vec3(.62,.37,.25),vec3(.002)),vec3(uChrGamma))*uChrTone;k=mix(k,k*vec3(1.05,.72,.72),chrSkinMask.g*.35);
-	{float st=chrNoise(vChrBind*vec3(520.,46.,60.))*.6+chrNoise(vChrBind*vec3(210.,30.,40.))*.4;k=mix(k,uChrHair*(.26+.95*st)+k*.03,smoothstep(.10,.62,chrSkinMask.r)*uChrScalp*.97);}k=mix(k,uChrHair*.3+k*.2,chrSkinMask.b*uChrStubble);diffuseColor.rgb=mix(c,k,chrIsSkin);}
+	{vec3 q=vChrBind;float st=chrNoise(q*vec3(520.,46.,60.))*.6+chrNoise(q*vec3(210.,30.,40.))*.4,far=smoothstep(.25,1.1,fwidth(q.x)*1150.);
+	float one=mix(chrNoise(q*vec3(1150.,85.,85.))*.65+chrNoise(q*vec3(2300.,120.,120.)+7.)*.35,.5,far),m=chrSkinMask.r,hair=smoothstep(0.,1.,(m-.30)*2.1+(one-.5)*1.5*smoothstep(.02,.25,m));
+	k*=1.-.30*smoothstep(.03,.55,m)*min(uChrScalp,1.);k=mix(k,uChrHair*(.26+.95*st)+k*.03,hair*uChrScalp*.97);}k=mix(k,uChrHair*.3+k*.2,chrSkinMask.b*uChrStubble);diffuseColor.rgb=mix(c,k,chrIsSkin);}
 	if(uChrRot>0.){vec3 p=vChrBind;float a=chrNoise(p*13.)*.6+chrNoise(p*31.)*.4,v=abs(chrNoise(p*vec3(26.,17.,26.)+a*2.)-.5),b=chrNoise(p*7.+4.);float vein=smoothstep(.11,.0,v)*smoothstep(.40,.75,b);vec3 k=diffuseColor.rgb;float l=dot(k,vec3(.3,.59,.11));
 	k=mix(k,l*vec3(.62,.74,.60),.84*uChrRot);k*=mix(vec3(1.),mix(vec3(.42,.55,.50),vec3(1.18,1.20,1.05),smoothstep(.25,.75,a)),uChrRot);k=mix(k,vec3(.030,.042,.055),vein*.42*uChrRot);k=mix(k,vec3(.035,.045,.022),smoothstep(.62,.85,b)*.55*uChrRot);k*=1.-.45*uChrRot*smoothstep(.35,.0,p.y)*step(p.y,.5);diffuseColor.rgb=mix(diffuseColor.rgb,k,uChrRot);}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\ngChrNg=normalize(vNormal);gChrSss=chrArm.b*chrIsSkin*(1.-chrSkinMask.r*uChrScalp*.8);')
@@ -116,10 +118,10 @@ export function eyeMaterial(tex: Texture, iris: Color, fx: FxUniforms, glow = 0)
 }
 
 /** Strand shading (two shifted lobes along the hair) on alpha cards. pass 0: solid core, pass 1: soft edges */
-export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0 | 1, o: { crush?: boolean; tip?: number; nape?: number } = {}): MeshStandardMaterial {
+export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0 | 1, o: { crush?: boolean; tip?: number; nape?: number; /** strands fade in where they leave the skin */ root?: boolean } = {}): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0, side: DoubleSide, envMapIntensity: 0.45 });
   if (pass === 0) m.alphaTest = 0.5; else { m.transparent = true; m.depthWrite = false; m.alphaTest = 0.02; }
-  const u = { uChrHairCol: { value: color }, uChrTip: { value: o.tip ?? 0.25 }, uChrNape: { value: o.nape ?? -9 } }; m.userData.u = u;
+  const u = { uChrHairCol: { value: color }, uChrTip: { value: o.tip ?? 0.25 }, uChrNape: { value: o.nape ?? -9 }, uChrRoot: { value: o.root === false ? 0 : 1 } }; m.userData.u = u;
   hook(m, fx, `hair${pass}`, {
     uniforms: u, crush: true, vert: (s) => s.replace('#include <common>', '#include <common>\nuniform float uChrNape;').replace('#include <project_vertex>', sink('.05*smoothstep(uChrNape+.02,uChrNape-.02,position.y)')),
     frag: (s) => direct((c) => `vec3 gChrHairT=vec3(0.,1.,0.);float gChrShift=0.;\n${c
@@ -127,8 +129,8 @@ export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0
       .replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', `{vec3 H=normalize(directLight.direction+geometryViewDir);vec3 T1=normalize(gChrHairT+geometryNormal*(gChrShift-.12)),T2=normalize(gChrHairT+geometryNormal*(gChrShift+.10));
 	float a=dot(T1,H),b=dot(T2,H);float s1=pow(sqrt(max(0.,1.-a*a)),130.),s2=pow(sqrt(max(0.,1.-b*b)),26.);float vis=saturate(rawNL*1.4+.35);
 	reflectedLight.directSpecular+=directLight.color*vis*(s1*.045+s2*(material.diffuseContribution*.55+.006));}`)}`)(s)
-      .replace('#include <common>', '#include <common>\nuniform vec3 uChrHairCol;uniform float uChrTip;')
-      .replace('#include <map_fragment>', `vec4 chrStrand=texture2D(map,vMapUv);${pass === 0 ? '' : 'if(chrStrand.a>.5)discard;'}
+      .replace('#include <common>', '#include <common>\nuniform vec3 uChrHairCol;uniform float uChrTip,uChrRoot;')
+      .replace('#include <map_fragment>', `vec4 chrStrand=texture2D(map,vMapUv);if(uChrRoot>0.){float r0=chrNoise(vec3(vMapUv.x*1250.,vMapUv.x*90.,.5))*.30;chrStrand.a*=smoothstep(r0-.02,r0+.09,vMapUv.y);float ev=smoothstep(.0,.42,vMapUv.y);chrStrand.r=mix(.60,chrStrand.r,.25+.75*ev);chrStrand.b=mix(.86,chrStrand.b,ev);}
 	{float l=chrStrand.r;vec3 c=uChrHairCol*(.30+1.15*l);c=mix(c,c*1.45+vec3(.012,.008,.004),uChrTip*chrStrand.g);c*=mix(.35,1.,chrStrand.b);diffuseColor.rgb=c;diffuseColor.a=${pass === 0 ? 'chrStrand.a' : 'chrStrand.a*1.6'};}if(vChrCrush>.5&&chrCrushOn()>1.5)discard;`)
       .replace('varying float vChrCrush;', 'varying float vChrCrush;uniform vec4 uChrCrushR;float chrCrushOn(){return uChrCrushR.w;}')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
