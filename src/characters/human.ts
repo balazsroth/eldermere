@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Object3D, Quate
 import type { AnimName, Appearance, CharacterView, ClassId, LocomotionState, PlayOpts, SocketName, WeaponModelId } from '../core/contracts';
 import { Animator, type Def, type Stance } from './anim';
 import { type Capsule, ClothSet } from './cloth';
-import { type Anims, type Manifest, type OutfitInfo, type Rig, Lease, mergeGeometries } from './data';
+import { type Anims, type Manifest, type OutfitInfo, type Rig, Lease, mergeGeometries, reach } from './data';
 import { type FxUniforms, depthFor, eyeMaterial, hairMaterial, makeFx, glowMaterial, outfitMaterial, rockMaterial, gloveMaterial, skinMaterial } from './materials';
 import { BI, NB, NT, solve, solveFrom } from './pose';
 import { type Arr, clamp, compose, damp, qAxis, qBetween, qBlend, qMul, qMulInvA, qNorm, qRot, smooth } from './quat';
@@ -61,6 +61,8 @@ const told = new Set<string>();
 export function warnOnce(key: string, text: string) { if (!told.has(key)) { told.add(key); console.warn(`[characters] ${text}`); } }
 /** Height of a race next to a human, for a stand-in body */
 const STATURE: Record<string, number> = { human: 1, elf: 1.05, dwarf: 0.76, halfling: 0.66, orc: 1.12 };
+/** Dark leather, corroded steel and black cloth are lifted a little, so that their pieces can be told apart in the shade */
+const GAIN: Record<string, number> = { dknight: 1.7, king: 1.6, wraith: 1.6, rogue: 1.35, warlock: 1.35, bandit: 1.25, rags: 1.15 };
 /** Which outfits come closest when one is not finished */
 const NEAR: Record<string, string[]> = { wizard: ['warlock', 'cleric'], warlock: ['wizard', 'cleric'], cleric: ['wizard', 'warrior', 'warlock'], warrior: ['cleric', 'ranger', 'rogue'], ranger: ['rogue', 'warrior'], rogue: ['ranger', 'warrior'] };
 /** Swaps parts that are not on disk yet for the nearest finished ones */
@@ -113,7 +115,7 @@ export class Human implements CharacterView {
     const sk = m.skins[spec.race], tone = sk[spec.skin % sk.length], hc = hex(m.hairColors[spec.hairColor % m.hairColors.length].color), bald = !hasHair, dye = (outfit?.dyes[spec.dye % outfit.dyes.length] ?? ['#777777', '#555555']) as [string, string];
     const skin = skinMaterial({ albedo: sTex[0], normal: sTex[1], arm: sTex[2], mask }, { tone: new Vector3().fromArray(tone.tone), gamma: tone.gamma, hair: hc, scalp: bald ? 0.25 : 1, rot: spec.rot, stubble: beardId === 'stubble' ? 0.85 : hasBeard ? 0.7 : spec.body === 'm' && spec.race !== 'elf' && spec.race !== 'orc' ? 0.18 : 0 }, this.fx);
     skin.normalScale.multiplyScalar(/old/.test(set) ? 0.45 : /mid/.test(set) ? 0.65 : 0.8); const eye = eyeMaterial(eyeT, hex(m.eyes[spec.eyes % m.eyes.length].color), this.fx, spec.eyeGlow ?? 0), mats: Material[] = [skin, eye];
-    const oMat = outfit && rockT ? rockMaterial({ albedo: rockT[0], normal: rockT[1], arm: rockT[2] }, hex(dye[0]), hex(dye[1]), this.fx) : outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3], detail: weave ?? undefined }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(1.6), this.fx, outfit.texel) : null; if (oMat) mats.push(oMat);
+    const oMat = outfit && rockT ? rockMaterial({ albedo: rockT[0], normal: rockT[1], arm: rockT[2] }, hex(dye[0]), hex(dye[1]), this.fx) : outfit && oTex ? outfitMaterial({ albedo: oTex[0], normal: oTex[1], arm: oTex[2], mask: oTex[3], detail: weave ?? undefined }, hex(dye[0]), hex(dye[1]), hex(outfit.emissive ?? '#000000').multiplyScalar(1.6), this.fx, outfit.texel) : null; if (oMat) { oMat.color.multiplyScalar(GAIN[spec.outfit] ?? 1); mats.push(oMat); }
     const glow = outfit?.rock ? glowMaterial(hex(outfit.emissive ?? '#5fd0ff').multiplyScalar(5), this.fx) : null; if (glow) mats.push(glow); if (outfit?.hem) this.fx.uChrHem.value.set(outfit.hem[0], outfit.hem[1]); else this.fx.uChrHem.value.set(-9, -8);
     const gMat = outfit?.gloves ? gloveMaterial(sTex[1], hex(outfit.gloves[0]), outfit.gloves[1], this.fx) : null; if (gMat) mats.push(gMat);
     const c = outfit?.crush?.[key]; if (c) { this.fx.uChrCrushC.value.set(c[0], c[1], c[2], c[3]); const hd = outfit!.headgear === 'hood' ? 0.94 : 1; this.fx.uChrCrushR.value.set(c[4] * hd, c[5] * hd, c[6] * hd, hd < 1 ? 2 : 1); } else this.fx.uChrCrushR.value.w = 0;
@@ -161,7 +163,7 @@ export class Human implements CharacterView {
   speak(seconds: number) { this.talkT = Math.max(this.talkT, seconds); }
 
   update(dt: number, dist: number): void {
-    this.time += dt; this.fx.uChrTime.value = this.time; this.skipped += dt; this.frame++; this.setLodVisible(dist < 11 ? 0 : dist < 32 ? 1 : 2);
+    this.time += dt; this.fx.uChrTime.value = this.time; this.skipped += dt; this.frame++; const far = dist / reach(); this.setLodVisible(far < 9 ? 0 : far < 32 ? 1 : 2);
     const every = dist < 18 ? 1 : dist < 40 ? 2 : dist < 80 ? 4 : 8; if (this.frame % every) return;
     const d = Math.min(this.skipped, 0.25); this.skipped = 0; this.anim.update(d); this.root.updateWorldMatrix(true, false); this.pose(d, dist < 28); this.face(d, dist);
   }

@@ -1,7 +1,7 @@
 /** Four- and eight-legged creatures: own skeleton, planted feet with inverse kinematics, procedural actions, shell fur. */
 import { type BufferGeometry, Color, FrontSide, Group, InstancedBufferGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Object3D, SkinnedMesh, Vector3, type Material } from 'three';
 import type { AnimName, CharacterView, LocomotionState, PlayOpts, SocketName } from '../core/contracts';
-import { cached, Lease, url } from './data';
+import { cached, Lease, reach, url } from './data';
 import { depthFor, type FxUniforms, hook, makeFx } from './materials';
 import { type Arr, clamp, compose, damp, qAxis, qBetween, qMul, qRot, smooth } from './quat';
 import { DirectSkeleton, skinned } from './skeleton';
@@ -114,7 +114,7 @@ export class Beast implements CharacterView {
   dispose(): void { this.gone = true; this.act?.done(); this.act = null; for (const m of this.own) m.dispose(); this.skel?.dispose(); this.use.release(); this.root.removeFromParent(); }
 
   update(dt: number, dist: number): void {
-    this.skipped += dt; this.frame++; this.setLod(dist < 13 ? 0 : dist < 36 ? 1 : 2); const every = dist < 24 ? 1 : dist < 50 ? 2 : dist < 90 ? 4 : 8; if (this.frame % every) return;
+    this.skipped += dt; this.frame++; const far = dist / reach(); this.setLod(far < 11 ? 0 : far < 36 ? 1 : 2); const every = dist < 24 ? 1 : dist < 50 ? 2 : dist < 90 ? 4 : 8; if (this.frame % every) return;
     const d = Math.min(this.skipped, 0.2); this.skipped = 0; this.root.updateWorldMatrix(true, false); const n = Math.max(1, Math.ceil(d / 0.034)); for (let i = 0; i < n; i++) this.step(d / n); this.pose(d);
   }
   settle(sec: number, dt = 1 / 60) { this.root.updateWorldMatrix(true, false); for (let t = 0; t < sec; t += dt) { this.step(dt); } this.pose(dt); }

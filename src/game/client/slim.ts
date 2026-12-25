@@ -11,3 +11,13 @@ export function slim(renderer: WebGLRenderer, scene: Object3D): number {
   let n = 0; for (const [image, list] of by) if (list.every((t) => t.version > 0 && props.get(t).__version === t.version)) { n += image.width * image.height * 4; image.close(); }
   return n;
 }
+
+/**
+ * Sends the pictures of a new body to the graphics card one at a time, a breath between them. Without this the decoded
+ * pictures of everybody who stands outside the view would wait in main memory (16 MB for each large one).
+ */
+export async function upload(renderer: WebGLRenderer, root: Object3D): Promise<void> {
+  const list = new Set<Texture>(), take = (v: unknown): void => { const t = v as Texture | null; if (t?.isTexture && typeof ImageBitmap !== 'undefined' && (t.image as unknown) instanceof ImageBitmap && (t.image as ImageBitmap).width > 0) list.add(t); };
+  root.traverse((o) => { for (const m of ([] as Material[]).concat((o as Mesh).material ?? [], (o as Mesh).customDepthMaterial ?? [])) { for (const v of Object.values(m)) take(v); for (const u of Object.values((m.userData as { u?: Record<string, { value: unknown }> }).u ?? {})) take(u?.value); } });
+  for (const t of list) { if ((t.image as ImageBitmap).width > 0) renderer.initTexture(t); await new Promise((ok) => setTimeout(ok, 4)); }
+}

@@ -63,7 +63,7 @@ vec4 stained( vec2 p, float A, float set, float fw ) {
 			float sx = vP.x + vP.z, st = mix( texture2D( uWfxNoise, vec2( sx * 0.171, vP.y * 0.012 + mac * 0.3 ) ).g, texture2D( uWfxNoise, vec2( sx * 0.277 + 0.37, vP.y * 0.016 + 0.6 ) ).r, smoothstep( 0.38, 0.62, mac2 ) ), sa = 0.35 + 0.65 * smoothstep( 0.30, 0.66, texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.0113 + 0.2, vP.y * 0.019 ) ).g ), st2 = texture2D( uWfxNoise, vec2( ( vP.x - vP.z ) * 0.061, vP.y * 0.006 + 0.4 ) ).r;
 			col *= mix( 1.0, 0.56 + 0.62 * smoothstep( 0.30, 0.62, st * 0.6 + st2 * 0.4 ), steep * wth * sa * ( slate ? 0.35 : 0.95 ) );
 			float foot = smoothstep( 3.4, 0.0, gd + ( mac2 - 0.5 ) * 3.0 ) * step( - 4.0, gd ); col = mix( col, col * vec3( 0.52, 0.55, 0.42 ), foot * 0.75 * wth );
-			float mo = smoothstep( 0.52, 0.70, mac2 * 0.55 + mac * 0.30 + a.a * 0.12 + 0.20 * max( gN.y, 0.0 ) + 0.16 * foot + ( slate ? - 0.09 : wood ? - 0.13 : 0.0 ) ) * wth;
+			float mo = smoothstep( 0.52, 0.70, mac2 * 0.55 + mac * 0.30 + a.a * 0.12 + 0.20 * max( gN.y, 0.0 ) + 0.16 * foot + ( slate ? - 0.09 : wood ? - 0.13 : 0.0 ) ) * wth * ( 1.0 - 0.62 * uWfx.y );
 			vec3 mc = mix( vec3( 0.075, 0.088, 0.030 ), vec3( 0.19, 0.18, 0.085 ), mac ); col = mix( col, mc * ( 0.5 + a.a ), mo * ( slate ? 0.55 : 0.72 ) ); rough = mix( rough, 0.95, mo ); tn *= 1.0 - 0.4 * mo;
 			if ( lay > 6.5 && lay < 8.5 ) { float g0 = dot( col, vec3( 0.33 ) ); col = mix( col, g0 * vec3( 1.06, 1.0, 0.92 ), 0.42 * smoothstep( 0.35, 0.7, mac2 * 0.6 + mac * 0.4 ) ); }
 			float wet = uWfx.w * ( 0.55 + 0.45 * max( gN.y, 0.0 ) ); col *= 1.0 - 0.42 * wet; rough = mix( rough, rough * 0.42, wet );

@@ -31,7 +31,7 @@ if(uChrBurning>0.){float n=chrNoise(vChrBind*13.+vec3(0.,-uChrTime*2.2,0.))*.6+c
 const DAYFILL = /* glsl */`
 #if defined(RE_IndirectDiffuse) && !defined(NO_WORLD_FX)
 {float day=uWfx.x*(1.-uWfx.y)*(1.-uWfx.z);if(day>0.){vec3 sky=irradiance+iblIrradiance;float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),2.5);
-reflectedLight.indirectDiffuse*=1.+1.1*day;reflectedLight.indirectSpecular*=1.+.6*day;reflectedLight.indirectDiffuse+=sky*RECIPROCAL_PI*rim*day*(.10+material.diffuseContribution*.9);}}
+reflectedLight.indirectDiffuse*=1.+1.3*day;reflectedLight.indirectSpecular*=1.+1.1*day;reflectedLight.indirectDiffuse+=sky*RECIPROCAL_PI*rim*day*(.10+material.diffuseContribution*.9);}}
 #endif
 `;
 /** Squeezes hair and ears under a hat or hood: an ellipsoid in bind space (centre, height above which it applies; radii) */
@@ -161,7 +161,7 @@ export function propMaterial(t: OutfitTex, emissive: Color, fx: FxUniforms): Mes
 
 /** Boulders: tiling rock, moss where rain falls on it, large-scale staining */
 export function rockMaterial(t: { albedo: Texture; normal: Texture; arm: Texture }, tint: Color, moss: Color, fx: FxUniforms): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 0, color: tint.clone().multiplyScalar(2.3) }); m.normalScale.set(1.25, -1.25);
+  const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 0, color: tint.clone().multiplyScalar(3.6) }); m.normalScale.set(1.25, -1.25);
   hook(m, fx, 'rock', { uniforms: { uChrMoss: { value: moss } }, vert: (s) => s.replace('#include <common>', '#include <common>\nvarying vec3 vChrN;').replace('vChrBind=position;', 'vChrBind=position;vChrN=normal;'),
     frag: (s) => s.replace('#include <common>', '#include <common>\nuniform vec3 uChrMoss;varying vec3 vChrN;float chrMoss=0.;')
       .replace('#include <map_fragment>', `#include <map_fragment>

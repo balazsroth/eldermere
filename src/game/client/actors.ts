@@ -13,6 +13,7 @@ import type { Id, MonsterState, PlayerState, SimState } from '../sim/types';
 import { MV } from '../sim/types';
 import type { TargetView } from './fighter';
 import type { Physics } from './physics';
+import { upload } from './slim';
 
 /** Fraction of an attack clip at which the blow lands. The clip is stretched so that this moment meets the strike. */
 const STRIKE: Partial<Record<AnimName, number>> = { slash1: 0.42, slash2: 0.42, slash3: 0.5, heavy: 0.52, stab1: 0.42, stab2: 0.45, stab3: 0.5, dualSpin: 0.5, shieldBash: 0.45, castHeavy: 0.5, castUp: 0.55, cast1: 0.45, cast2: 0.45, bowRelease: 0.7, roar: 0.5, howl: 0.5, channel: 0.8 };
@@ -81,7 +82,7 @@ export class Actors {
   private make(a: Actor, build: () => Promise<CharacterView>, scale: number): void {
     this.pending++;
     // Shaders are compiled before the body appears: nobody pops into the picture with a stutter.
-    const ready = async () => { const v = await build(), r = this.render; if (!a.gone) await Promise.race([r.renderer.compileAsync(v.root, r.camera, r.scene).catch(() => undefined), new Promise((ok) => setTimeout(ok, 2500))]); return v; };
+    const ready = async () => { const v = await build(), r = this.render; if (!a.gone) await upload(r.renderer, v.root); if (!a.gone) await Promise.race([r.renderer.compileAsync(v.root, r.camera, r.scene).catch(() => undefined), new Promise((ok) => setTimeout(ok, 2500))]); return v; };
     ready().then((v) => { if (a.gone) { v.dispose(); return; } a.view = v; a.height = v.height * scale; if (scale !== 1) v.root.scale.multiplyScalar(scale); this.render.scene.add(v.root); this.onBody?.(a, true); }, (e) => { console.warn('[actors]', a.def, e); this.again(a); }).finally(() => { this.pending--; });
   }
   /** A body that failed to load (lost connection) is tried again a little later, so that nobody fights against nothing. */

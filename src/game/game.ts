@@ -4,7 +4,7 @@ import type { Panel, Screen, UiActions, UiApi, UiSettings, UiState } from '../co
 import type { EldermereRender } from '../render';
 import type { Cinematic } from '../render/cinematic';
 import { Interlude, SCENES } from './client/interlude';
-import { slim } from './client/slim';
+import { slim, upload } from './client/slim';
 import type { Preview } from '../render/preview';
 import { T } from '../data/defs';
 import { Input } from './client/input';
@@ -182,7 +182,7 @@ export class Game implements NetContext {
     if (this.live) await this.endSession(); this.busy = true;
     try {
       const p = me(link)!, view = this.factory.createPlayer(p.appearance, p.classId); await this.curtain(0.45);
-      const v = await view; this.cinematic.stop(); this.preview.active = false; this.preview.setCharacter(null); this.shown?.dispose(); this.shown = null;
+      const v = await view; await upload(this.render.renderer, v.root); this.cinematic.stop(); this.preview.active = false; this.preview.setCharacter(null); this.shown?.dispose(); this.shown = null;
       this.live = new Session({ render: this.render, world: this.world, physics: this.physics, vfx: this.vfx, audio: this.audio, ui: this.ui, factory: this.factory, input: this.input, link, view: v, settings: () => this.settings, meta: (q) => this.net?.meta(q) ?? {}, solo: () => !this.net?.active, save: () => { void this.save(); }, panel: (n) => this.openPanel(n), currentPanel: () => this.panel });
       this.file = f; this.startedAt = performance.now(); this.panel = 'none'; this.ui.patch({ panel: 'none' }); this.navigate('game'); this.input.capture();
       // Two frames behind the curtain: shaders, shadows and the first ring of grass settle before the player sees anything.

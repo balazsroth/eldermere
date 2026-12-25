@@ -200,7 +200,7 @@ export class Session {
     const seen = this.watch ? this.actors.map.get(this.watch) : undefined;
     const lock = this.aim.hard ? this.fighter.view(this.aim.hard) : null, talk = p.dialogue ? this.actors.npcs.get(p.dialogue.npc) : null; this.portrait(talk ?? null, s);
     if (seen) this.cam.update(dt, { x: seen.x, y: seen.y, z: seen.z, height: seen.height, vx: seen.vx, vz: seen.vz, yaw: seen.yaw, aiming: false, charge: 0, sprinting: false, combat: true, swimming: false, dead: false, lock: null, boss: false, talk: null });
-    else this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: 1.72 } : null });
+    else this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: talk.height * 0.955, yaw: talk.yaw } : null });
     a.show(gdt, d.render.camera);
     // The own body fades when a wall presses the camera into it.
     v.root.visible = !(talk && Math.hypot(talk.x - b.x, talk.z - b.z) < 1.9) && d.render.camera.position.distanceTo(this.point.set(b.x, b.showY + b.height * 0.75, b.z)) > 0.62;

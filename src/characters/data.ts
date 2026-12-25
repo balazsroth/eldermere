@@ -77,12 +77,16 @@ export class Lease {
     let e = pool.get(key); if (!e) { const n: Entry = { p: Promise.resolve().then(make), refs: 0, idle: Date.now(), free: free as (v: never) => void }; pool.set(key, n); n.p.catch(() => { if (pool.get(key) === n) pool.delete(key); }); e = n; }
     if (this.over) { e.idle = Date.now(); sweeper ??= setTimeout(sweep, KEEP); } else { e.refs++; this.keys.push(key); } return e.p as Promise<T>;
   }
-  tex(p: string, srgb = false, repeat = false): Promise<Texture> { const n = texSize(p, this.near); return this.get(`tex:${p}@${n}`, () => makeTexture(p, srgb, repeat, n), (t) => t.dispose()); }
+  tex(p: string, srgb = false, repeat = false): Promise<Texture> { const n = texSize(p, this.near); return this.get(`tex:${p}@${n}`, () => makeTexture(p, srgb, repeat, n), (t) => { (t.image as ImageBitmap | null)?.close?.(); t.dispose(); }); }
   geo(p: string): Promise<Map<string, BufferGeometry>> { return this.get(`glb:${p}`, () => makeGeometries(p), (m) => { for (const g of m.values()) g.dispose(); }); }
   release(): void { if (this.over) return; this.over = true; const now = Date.now(); for (const k of this.keys) { const e = pool.get(k); if (e) { e.refs--; e.idle = now; } } this.keys = []; sweeper ??= setTimeout(sweep, KEEP); }
 }
-/** Files in use and waiting, for tests */
-export const poolStats = () => ({ files: pool.size, held: [...pool.values()].filter((e) => e.refs > 0).length });
+/** What is held right now, for tests: files, and megabytes of vertex data (main memory) and of textures (graphics memory, with mip levels) */
+export async function poolStats(): Promise<{ files: number; held: number; vertexMB: number; textureMB: number }> {
+  const seen = new Set<unknown>(); let v = 0, t = 0; const geo = (g: BufferGeometry | undefined | null) => { if (!g) return; for (const a of [...Object.values(g.attributes), ...Object.values(g.morphAttributes).flat(), g.index]) { const arr = (a as BufferAttribute | null)?.array; if (arr && !seen.has(arr.buffer)) { seen.add(arr.buffer); v += arr.buffer.byteLength; } } };
+  for (const e of pool.values()) { const x = await e.p.catch(() => null); if (x instanceof Texture) { const [w, h] = (x.userData.size as number[]) ?? [0, 0]; t += w * h * 4 * 1.33; } else if (x instanceof Map) for (const g of x.values()) geo(g as BufferGeometry); else if (Array.isArray(x)) x.forEach((g) => geo(g as BufferGeometry)); else if (x instanceof BufferGeometry) geo(x); }
+  return { files: pool.size, held: [...pool.values()].filter((e) => e.refs > 0).length, vertexMB: +(v / 1048576).toFixed(1), textureMB: +(t / 1048576).toFixed(1) };
+}
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /** Geometries by node name with the quantisation transform applied (positions become float32). */
@@ -110,6 +114,9 @@ function dequantise(g: BufferGeometry, m: Matrix4): void {
 
 let maxAniso = 4, level: () => string = () => 'high';
 export function setTextureOptions(anisotropy: number, quality: () => string) { maxAniso = anisotropy; level = quality; }
+const REACH: Record<string, number> = { low: 0.33, medium: 0.6, high: 1 };
+/** How far away the finer models are kept, by quality preset: on low the closest one is for conversations only */
+export const reach = (): number => REACH[level()] ?? 1;
 /** Longest side: colour and relief are kept sharp, roughness and dye masks get half of that. Figures seen from afar get less. */
 function texSize(p: string, near: boolean): number {
   const q = level(), base = q === 'low' ? (near ? 1024 : 512) : q === 'medium' ? 1024 : near ? 2048 : 1024; return /_(arm|mask)\.webp$/.test(p) ? base / 2 : base;
@@ -118,7 +125,7 @@ function texSize(p: string, near: boolean): number {
 async function makeTexture(p: string, srgb: boolean, repeat: boolean, limit: number): Promise<Texture> {
   const o: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: ${r.status}`);
   let b = await createImageBitmap(await r.blob(), o); if (Math.max(b.width, b.height) > limit) { const s = b, k = limit / Math.max(s.width, s.height); b = await createImageBitmap(s, { ...o, resizeWidth: Math.round(s.width * k), resizeHeight: Math.round(s.height * k), resizeQuality: 'high' }); s.close(); }
-  const t = new Texture(b as unknown as HTMLImageElement); t.onUpdate = () => { b.close(); t.onUpdate = null; };
+  const t = new Texture(b as unknown as HTMLImageElement); t.userData.size = [b.width, b.height]; t.onUpdate = () => { b.close(); t.onUpdate = null; };
   t.flipY = false; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.anisotropy = maxAniso; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; if (repeat) t.wrapS = t.wrapT = RepeatWrapping; t.needsUpdate = true; t.name = p; return t;
 }
 

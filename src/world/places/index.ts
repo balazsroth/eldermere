@@ -5,7 +5,7 @@ import { clearing, keepOut, paintCobble, stamp } from '../layout/biome';
 import { Euler, Quaternion, Vector3 } from 'three';
 import { Mesher } from '../build/mesher';
 import { curtainDistance } from '../terrain/height';
-import { heightAt, slopeAt } from '../terrain/height';
+import { heightAt, roadDistAt, slopeAt } from '../terrain/height';
 import { rand2 } from '../core/noise';
 import { HERO_ROCKS } from '../veg/scatter';
 import { HERO_TREES } from '../veg/trees';
@@ -42,7 +42,7 @@ function castleGround(): void {
       k++; const r = rand2(k, e, 77), r2 = rand2(k, e, 79), t = s + (r - 0.5) * 5, D = d + (r2 - 0.5) * 5, x = a[0] + (dx / l) * t + nx * out * D, z = a[1] + (dz / l) * t + nz * out * D, y = heightAt(x, z), sl = slopeAt(x, z, 3); if (y < 1 || y > 47) continue;
       if (Math.abs(z - (-171 + (x + 63) * -0.32)) < 8 && x < -50) continue; const yaw = Math.atan2(nx * out, nz * out) + (r - 0.5) * 0.9;
       if (sl > 0.85 && r2 > 0.12) onSlope(r < 0.36 ? 'cliff_a' : r < 0.66 ? 'cliff_b' : 'cliff_c', x, z, 0.75 + 0.55 * r2, (r - 0.5) * 0.7);
-      else if (sl < 0.95 && r < 0.75 && y > 2) HERO_TREES.push({ x, z, k: r < 0.3 ? 'fir_a' : r < 0.5 ? 'fir_b' : r < 0.65 ? 'pine_b' : 'oak_b', s: 0.7 + 0.5 * r2 });
+      else if (sl < 0.95 && r < 0.75 && y > 2 && roadDistAt(x, z) > 4) HERO_TREES.push({ x, z, k: r < 0.3 ? 'fir_a' : r < 0.5 ? 'fir_b' : r < 0.65 ? 'pine_b' : 'oak_b', s: 0.7 + 0.5 * r2 });
     }
   }
   HERO_TREES.push({ x: -30, z: -196, k: 'oak_a', s: 1.15, yaw: 1 }, { x: 14, z: -176, k: 'elm_a', s: 0.9 }, { x: 50, z: -172, k: 'oak_b', s: 0.9 }, { x: -44, z: -160, k: 'fir_b', s: 0.7 }, { x: 52, z: -212, k: 'fir_a', s: 0.75 }, { x: 45, z: -220, k: 'elm_a', s: 0.8 });

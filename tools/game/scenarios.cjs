@@ -203,4 +203,36 @@ Object.assign(module.exports, {
     log('frames', r.n); for (const l of r.l) log(l); log(rss());
   },
 });
+/** Memory of the page process by allocator (Chrome's own memory-infra dump). */
+const allocators = async (page) => {
+  const s = await page.context().browser().newBrowserCDPSession(), ev = []; s.on('Tracing.dataCollected', (e) => ev.push(...e.value));
+  await s.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['disabled-by-default-memory-infra'], excludedCategories: ['*'], memoryDumpConfig: { triggers: [] } } });
+  await s.send('Tracing.requestMemoryDump', { deterministic: true, levelOfDetail: 'detailed' }).catch((e) => console.log(String(e).slice(0, 200)));
+  const done = new Promise((ok) => s.once('Tracing.tracingComplete', ok)); await s.send('Tracing.end'); await done; await s.detach(); const out = [];
+  for (const e of ev) { const A = e.args?.dumps?.allocators; if (!A) continue; const L = Object.entries(A).map(([k, v]) => [k, parseInt(v.attrs?.size?.value ?? '0', 16) / 1048576]).filter(([k, v]) => v > 6 && k.split('/').length <= 3).sort((a, b) => b[1] - a[1]); if (L.length) out.push(`pid ${e.pid}: ` + L.slice(0, 26).map(([k, v]) => `${k.replace(/0x[0-9a-f]+/, '')} ${v.toFixed(0)}`).join(', ')); }
+  return out;
+};
+Object.assign(module.exports, {
+  /** Page memory by allocator: title, in the world without picture, with picture. */
+  async trace(c) {
+    const { page, state, log, sleep } = c, show = async (n) => { log(n, rss()); for (const l of await allocators(page)) log('  ', l); }; await state((g) => g.draw(false)); await sleep(3000); await show('title');
+    await quick(c); await state((g, p) => { g.setTime(10); g.teleport(p); }, process.env.PLACE || 'mereford'); await sleep(15000); await show('in, no picture'); await state((g) => { window.__f0 = g.game.shots; g.draw(true); });
+    for (let i = 0; i < Number(process.env.N || 3); i++) { await sleep(30000); log('frames', await state((g) => g.game.shots - window.__f0)); await show(`picture ${i}`); }
+  },
+});
+/** Anonymous memory of the largest page process of this run, by address range (heap cage, allocator pool, others), and its largest pieces. */
+const ranges = () => {
+  const o = require('child_process').execSync('ps -eo pid,ppid,rss,args --no-headers').toString().split('\n').map((l) => l.trim().split(/\s+/)).filter((l) => l.length > 3), kids = new Set([String(process.pid)]); for (let i = 0; i < 6; i++) for (const l of o) if (kids.has(l[1])) kids.add(l[0]);
+  const me = o.filter((l) => kids.has(l[0]) && l.join(' ').includes('--type=renderer')).sort((a, b) => b[2] - a[2])[0]; if (!me) return ''; const by = {}, big = []; let c = null;
+  try { for (const l of require('fs').readFileSync(`/proc/${me[0]}/smaps`, 'utf8').split('\n')) { const m = l.match(/^([0-9a-f]+)-([0-9a-f]+) (\S+) \S+ \S+ \d+\s*(.*)$/); if (m) { c = m; continue; } if (l.startsWith('Rss:') && !c[4]) { const mb = +l.split(/\s+/)[1] / 1024, k = c[1].length > 8 ? c[1].slice(0, -9) : '0'; by[k] = (by[k] || 0) + mb; if (mb > 12) big.push([mb, parseInt(c[2], 16) - parseInt(c[1], 16)]); } } } catch { return ''; }
+  return `rss ${Math.round(me[2] / 1024)} | ` + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k}: ${v.toFixed(0)}`).join(', ') + ' | big ' + big.sort((a, b) => b[0] - a[0]).slice(0, 8).map(([a, b]) => `${a.toFixed(0)}/${(b / 1048576).toFixed(0)}`).join(' ');
+};
+Object.assign(module.exports, {
+  /** Growth over time. OFF=ui,npcs,vfx,world,render,session leaves parts out. */
+  async grow(c) {
+    const { page, state, log, sleep } = c, off = (process.env.OFF || '').split(','); await state((g) => g.draw(false)); await sleep(3000); log('title', ranges()); await quick(c); await state((g, p) => { g.setTime(10); g.teleport(p); }, process.env.PLACE || 'mereford'); await sleep(9000); log('in', ranges());
+    await state((g, off) => { const s = g.session(), G = g.game; if (off.includes('npcs')) s.actors.update = () => undefined; if (off.includes('vfx')) G.vfx.update = () => undefined; if (off.includes('world')) G.world.update = () => undefined; if (off.includes('ui')) document.querySelector('#app').remove(); if (off.includes('shadow')) G.render.renderer.shadowMap.autoUpdate = false; g.draw(!off.includes('render')); window.__f0 = G.shots; }, off);
+    for (let i = 0; i < Number(process.env.N || 8); i++) { await sleep(15000); log(await state((g) => [g.game.shots - window.__f0, g.session().frames, Math.round(performance.memory.usedJSHeapSize / 1048576)].join(' ')), ranges()); }
+  },
+});
 module.exports.snap = snap; module.exports.quick = quick; module.exports.press = press;

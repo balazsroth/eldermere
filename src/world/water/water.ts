@@ -267,7 +267,7 @@ function streamMeshes(): BufferGeometry[] {
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aFlow', new BufferAttribute(new Float32Array(fl), 2)); g.setIndex(idx); return g;
   };
   let end = S.length - 1; for (let i = fall + 2; i < S.length; i++) if (S[i].y < 0.06) { end = Math.min(S.length - 1, i + 1); break; }
-  return [make(4, fall + 1), make(fall + 1, end)];
+  return [make(4, S[fall].y > FALL.bottom + 10 ? fall : fall - 1), make(fall + 1, end)]; // the strip ends at the lip, the fall has its own mesh
 }
 
 /** Curved sheet of falling water, broken where it hits ledges. */
