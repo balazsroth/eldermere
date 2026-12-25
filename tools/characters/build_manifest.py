@@ -36,7 +36,7 @@ def halve():
         if n > 1024: im.load(); im.resize((im.width * 1024 // n, im.height * 1024 // n), Image.LANCZOS).save(f, quality=86, method=6)
     for f in glob.glob(OUT + '/*/*_normal.webp'):
         im = Image.open(f)
-        if os.path.getsize(f) > .150 * im.width * im.height: im.load(); im.save(f, quality=80, method=6)
+        if 'rock' not in f and os.path.getsize(f) > .150 * im.width * im.height: im.load(); im.save(f, quality=80, method=6)          # once: the result is below the limit
 
 
 def main():
