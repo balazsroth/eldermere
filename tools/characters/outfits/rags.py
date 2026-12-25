@@ -5,7 +5,7 @@ import recipes as R, paints as pt
 from deep import *
 
 ATLAS = 1024
-META = dict(show=['fore', 'hands', 'shins'], headgear=None, dyes=[['#4b4a3c', '#2f3533', 'Iszapszürke', 'Silt grey'], ['#3c4038', '#3a2f28', 'Moszat', 'Weed'], ['#54483c', '#26302f', 'Ázott vászon', 'Sodden linen']], emissive=None)
+META = dict(show=['fore', 'upper', 'hands', 'shins'], headgear=None, dyes=[['#4b4a3c', '#2f3533', 'Iszapszürke', 'Silt grey'], ['#3c4038', '#3a2f28', 'Moszat', 'Weed'], ['#54483c', '#26302f', 'Ázott vászon', 'Sodden linen']], emissive=None)
 
 
 def shirt(c): pt.cloth(c, contrast=.8, wrinkle=.0016); [c.seam(np.abs(c.u - u) * c.W, 0.) for u in (.25, .75)]; rips(c)

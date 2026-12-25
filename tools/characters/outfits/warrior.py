@@ -4,7 +4,7 @@ from kit import *
 import recipes as R, paints as pt
 from plate import dome, lame, cuirass, rim, steel, back_of_hand, cape
 
-META = dict(plates=1.5, show=['fore', 'hands'], gloves=['#1d1510', .62], headgear=None, dyes=[['#5a1f1e', '#4a4237', 'Vérvörös', 'Blood red'], ['#25344a', '#4b4a45', 'Acélkék', 'Steel blue'], ['#33402c', '#54492f', 'Erdőzöld', 'Forest green'], ['#2b2a2b', '#5d5140', 'Hollófekete', 'Raven black']], emissive=None)
+META = dict(plates=1.5, show=['hands'], gloves=['#1d1510', .62], headgear=None, dyes=[['#5a1f1e', '#4a4237', 'Vérvörös', 'Blood red'], ['#25344a', '#4b4a45', 'Acélkék', 'Steel blue'], ['#33402c', '#54492f', 'Erdőzöld', 'Forest green'], ['#2b2a2b', '#5d5140', 'Hollófekete', 'Raven black']], emissive=None)
 TRIM = (.62, .47, .26); PLATE = (.55, .535, .51)
 
 

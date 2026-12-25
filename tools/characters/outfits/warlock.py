@@ -4,7 +4,7 @@ from kit import *
 import recipes as R, paints as pt
 from plate import lame, dome, hood, hood_weights
 
-META = dict(show=['hands', 'fore'], gloves=['#1a1416', .7], headgear='hood', hat=-.005, dyes=[['#1f1a24', '#3a1d2c', 'Éjlila', 'Night purple'], ['#1c211c', '#33401f', 'Mérgeszöld', 'Poison green'], ['#231617', '#54201a', 'Parázsvörös', 'Ember red'], ['#1d1f22', '#3b4043', 'Hamuszürke', 'Ash grey']], emissive='#8dff4d')
+META = dict(show=['hands'], gloves=['#1a1416', .7], headgear='hood', hat=-.005, dyes=[['#1f1a24', '#3a1d2c', 'Éjlila', 'Night purple'], ['#1c211c', '#33401f', 'Mérgeszöld', 'Poison green'], ['#231617', '#54201a', 'Parázsvörös', 'Ember red'], ['#1d1f22', '#3b4043', 'Hamuszürke', 'Ash grey']], emissive='#8dff4d')
 BONE = (.58, .50, .37); IRON = (.17, .165, .17)
 
 

@@ -25,7 +25,7 @@ function simplified(doc, node, ratio, name) {
 }
 
 /** Most triangles the finest level may have, by mesh name; a dressed figure should stay near 45 000 */
-const CAPS = [[/^head/, 5600], [/^hands/, 2600], [/^fore/, 520], [/^shins/, 2600], [/^under/, 2200], [/^eyes/, 760], [/^outfit_LOD0/, 15000], [/^outfit_LOD1/, 5200]], HEAVY = { king: 23000, dknight: 19000, warrior: 17000 };
+const CAPS = [[/^head/, 5600], [/^hands/, 2600], [/^fore/, 520], [/^shins/, 2600], [/^under/, 2200], [/^upper/, 400], [/^eyes/, 760], [/^outfit_LOD0/, 15000], [/^outfit_LOD1/, 5200]], HEAVY = { king: 23000, dknight: 19000, warrior: 17000 };
 /** Thins a mesh in place. Eyelids, lips and everything else that moves with an expression keep their vertices. */
 function thin(prim, cap) {
   const idx = new Uint32Array(prim.getIndices().getArray()); if (idx.length / 3 <= cap) return; const pos = prim.getAttribute('POSITION').getArray(), nor = prim.getAttribute('NORMAL').getArray(), uv = prim.getAttribute('TEXCOORD_0').getArray(), wt = prim.getAttribute('WEIGHTS_0')?.getArray(), n = pos.length / 3;

@@ -26,11 +26,11 @@ if(uChrBurning>0.){float n=chrNoise(vChrBind*13.+vec3(0.,-uChrTime*2.2,0.))*.6+c
 `;
 /**
  * Out in the world by day, figures take more skylight than the scenery and a soft rim of it: with the sun behind them the side
- * towards the camera would be black. uWfx (src/world/atmo/hooks.ts) is x: world, y: crypt, z: night; nothing changes elsewhere.
+ * towards the camera would be black. uWfx (src/world/atmo/hooks.ts) is x: world, y: crypt, z: night; night and crypt stay as they are; the studio of the character menu counts as day.
  */
 const DAYFILL = /* glsl */`
 #if defined(RE_IndirectDiffuse) && !defined(NO_WORLD_FX)
-{float day=uWfx.x*(1.-uWfx.y)*(1.-uWfx.z);if(day>0.){vec3 sky=irradiance+iblIrradiance;float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),2.5);
+{float day=max(uWfx.x*(1.-uWfx.y)*(1.-uWfx.z),(1.-uWfx.x)*.9);if(day>0.){vec3 sky=irradiance+iblIrradiance;float rim=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),2.5);
 reflectedLight.indirectDiffuse*=1.+1.3*day;reflectedLight.indirectSpecular*=1.+1.1*day;reflectedLight.indirectDiffuse+=sky*RECIPROCAL_PI*rim*day*(.10+material.diffuseContribution*.9);}}
 #endif
 `;
@@ -131,8 +131,8 @@ export function hairMaterial(tex: Texture, color: Color, fx: FxUniforms, pass: 0
 	reflectedLight.directSpecular+=directLight.color*vis*(s1*.045+s2*(material.diffuseContribution*.55+.006));}`)}`)(s)
       .replace('#include <common>', '#include <common>\nuniform vec3 uChrHairCol;uniform float uChrTip,uChrRoot;')
       .replace('#include <map_fragment>', `vec4 chrStrand=texture2D(map,vMapUv);if(uChrRoot>0.){float r0=chrNoise(vec3(vMapUv.x*1250.,vMapUv.x*90.,.5))*.30;chrStrand.a*=smoothstep(r0-.02,r0+.09,vMapUv.y);float ev=smoothstep(.0,.42,vMapUv.y);chrStrand.r=mix(.60,chrStrand.r,.25+.75*ev);chrStrand.b=mix(.86,chrStrand.b,ev);}
-	{float l=chrStrand.r;vec3 c=uChrHairCol*(.30+1.15*l);c=mix(c,c*1.45+vec3(.012,.008,.004),uChrTip*chrStrand.g);c*=mix(.35,1.,chrStrand.b);diffuseColor.rgb=c;diffuseColor.a=${pass === 0 ? 'chrStrand.a' : 'chrStrand.a*1.6'};}if(vChrCrush>.5&&chrCrushOn()>1.5)discard;`)
-      .replace('varying float vChrCrush;', 'varying float vChrCrush;uniform vec4 uChrCrushR;float chrCrushOn(){return uChrCrushR.w;}')
+	{float l=chrStrand.r;vec3 c=uChrHairCol*(.30+1.15*l);c=mix(c,c*1.45+vec3(.012,.008,.004),uChrTip*chrStrand.g);c*=mix(.35,1.,chrStrand.b);diffuseColor.rgb=c;diffuseColor.a=${pass === 0 ? 'chrStrand.a' : 'chrStrand.a*1.6'};}if(chrCrushOn()>1.5&&(vChrCrush>.5||vChrBind.z<uChrCrushC.z+.012))discard;`)
+      .replace('varying float vChrCrush;', 'varying float vChrCrush;uniform vec4 uChrCrushR,uChrCrushC;float chrCrushOn(){return uChrCrushR.w;}')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	normal=normalize(vNormal);{vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec2 ux=dFdx(vMapUv),uy=dFdy(vMapUv);vec3 t=px*uy.x-py*ux.x;gChrHairT=normalize(t-normal*dot(t,normal)+1e-6);gChrShift=(chrStrand.r-.5)*.42;}`),
   });

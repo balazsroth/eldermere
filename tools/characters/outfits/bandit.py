@@ -6,7 +6,7 @@ from plate import lame, dome, steel
 from deep import torn, frayed
 
 ATLAS = 1536
-META = dict(show=['fore', 'hands'], gloves=['#1d140e', .7], headgear=None, dyes=[['#5a231c', '#6a5a45', 'Vérrongy', 'Blood rag'], ['#2f3a30', '#4b4233', 'Bozótzöld', 'Thicket green'], ['#33302e', '#54483a', 'Koromszürke', 'Soot grey'], ['#6b1f1b', '#26211f', 'Veres', 'Maren red']], emissive=None)
+META = dict(show=['hands'], gloves=['#1d140e', .7], headgear=None, dyes=[['#5a231c', '#6a5a45', 'Vérrongy', 'Blood rag'], ['#2f3a30', '#4b4233', 'Bozótzöld', 'Thicket green'], ['#33302e', '#54483a', 'Koromszürke', 'Soot grey'], ['#6b1f1b', '#26211f', 'Veres', 'Maren red']], emissive=None)
 HIDE = (.185, .115, .068); DARK = (.095, .064, .044); IRON = (.34, .335, .33)
 
 

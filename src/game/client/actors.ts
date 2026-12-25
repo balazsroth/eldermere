@@ -23,6 +23,7 @@ interface Sample { t: number; x: number; y: number; z: number; yaw: number }
 export class Actor {
   view: CharacterView | null = null; x = 0; y = 0; z = 0; yaw = 0; vx = 0; vz = 0; speedY = 0; gone = false; height = 1.8;
   private buf: Sample[] = []; private flash = 0; private dissolve = 0; private ghost = 0; freeze = 0; dead = false; deadAt = 0; private weapons = ''; private drawn = false; private action: AnimName | null = null; private frozen = 0; private burning = 0; looking = new Vector3(); inside = false; lastTick = -1;
+  /** Strength of the white blink of a blow. The eye is used to the dark at night and under ground, so it is weaker there. */ static flashGain = 0.42;
   constructor(readonly id: Id, readonly kind: 'player' | 'monster' | 'npc', readonly def: string) {}
 
   push(t: number, x: number, y: number, z: number, yaw: number): void {
@@ -50,7 +51,7 @@ export class Actor {
   }
   effects(dt: number, st: { stealth: number; frozen: boolean; burning: boolean; dissolve: number; /** Cold sheen that is always there, 0..1. */ cold?: number }): void {
     const v = this.view; if (!v) return;
-    if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 7); v.setEffect('flash', this.flash * 0.42); }
+    if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 7); v.setEffect('flash', this.flash * Actor.flashGain); }
     const g = damp(this.ghost, st.stealth, 6, dt); if (Math.abs(g - this.ghost) > 1e-3) { this.ghost = g; v.setEffect('stealth', g < 0.01 ? 0 : g); }
     const f = damp(this.frozen, st.frozen ? 1 : st.cold ?? 0, 9, dt); if (Math.abs(f - this.frozen) > 1e-3) { this.frozen = f; v.setEffect('frozen', f < 0.01 ? 0 : f); }
     const b = damp(this.burning, st.burning ? 1 : 0, 5, dt); if (Math.abs(b - this.burning) > 1e-3) { this.burning = b; v.setEffect('burning', b < 0.01 ? 0 : b); }

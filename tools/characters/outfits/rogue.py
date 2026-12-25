@@ -4,7 +4,7 @@ from kit import *
 import recipes as R, paints as pt
 from plate import lame, dome, steel, hood, hood_weights
 
-META = dict(show=['fore', 'hands'], gloves=['#17120f', .58], headgear='hood', hat=-.005, dyes=[['#2a2622', '#2f3438', 'Éjszakai barna', 'Night brown'], ['#26301f', '#33302a', 'Mocsárzöld', 'Marsh green'], ['#3a1c1c', '#2b2828', 'Alvadt vér', 'Dried blood'], ['#22303a', '#2c2c30', 'Viharszürke', 'Storm grey']], emissive=None)
+META = dict(show=['hands'], gloves=['#17120f', .58], headgear='hood', hat=-.005, dyes=[['#2a2622', '#2f3438', 'Éjszakai barna', 'Night brown'], ['#26301f', '#33302a', 'Mocsárzöld', 'Marsh green'], ['#3a1c1c', '#2b2828', 'Alvadt vér', 'Dried blood'], ['#22303a', '#2c2c30', 'Viharszürke', 'Storm grey']], emissive=None)
 LEATH = (.165, .108, .070); DARK = (.085, .060, .045)
 
 
@@ -20,7 +20,10 @@ def jerkin(row):
         c.dirt(ss(c.H - .10, c.H, c.y) * .4, amount=.5); pt.finish(c, .7)
     return f
 def hood_paint(c): pt.cloth(c, gain=.95, wrinkle=.0010); e = np.minimum(c.x, 1.); pt.leather(c, 'Leather033A', tint=DARK, mask=c.x < .022, rough=.55); c.stitch(c.x, .018, c.y); c.stitch(c.x, .026, c.y); c.seam(np.abs(c.v - .5) * c.H, 0.); c.stitch(np.abs(c.v - .5) * c.H, .006, c.x); c.cavity(.5); c.edge_wear(.45)
-def mantle_paint(c): pt.cloth(c, gain=.95, wrinkle=.0010); pt.leather(c, 'Leather033A', tint=DARK, mask=c.H - c.y < .026, rough=.55); R.trim(c, 'bottom', .006, .014, diamonds(), .03, base=None, tint=(.45, .34, .20), thread=False); c.stitch(c.H - c.y, .030, c.x); c.dirt(ss(c.H - .12, c.H, c.y) * .35, amount=.4); c.cavity(.5); c.edge_wear(.45)
+def mantle_paint(c):
+    pt.cloth(c, gain=1.05, wrinkle=.0016, contrast=.8); c.shade(1 + .20 * c.noise(.11, 4, 'fade'))
+    for u in (.20, .80, 0., 1.): d = np.abs(c.u - u) * c.W; c.seam(d, 0.); c.stitch(d, .006, c.y)          # pieced from panels
+    pt.leather(c, 'Leather033A', tint=DARK, mask=c.H - c.y < .026, rough=.55); R.trim(c, 'bottom', .006, .014, diamonds(), .03, base=None, tint=(.45, .34, .20), thread=False); c.stitch(c.H - c.y, .030, c.x); c.dirt(ss(c.H - .12, c.H, c.y) * .35, amount=.4); c.cavity(.5); c.edge_wear(.45)
 def strap_paint(c): R.leather((.15, .095, .055), 'Leather033A', .5)(c)
 def bracer(c):
     pt.leather(c, 'Leather026', tint=(.10, .066, .044), rough=.5); pt.leather_edge(c, c.y, .008, along=c.x); pt.leather_edge(c, c.H - c.y, .008, along=c.x); f = np.abs(c.u - .5) * c.W; pt.leather_edge(c, np.abs(f - .038), .005, along=c.y); r = scroll()((c.y / .12) % 1, np.clip(f / .034, 0, 1)) * (f < .034) * band(c.v, .1, .9, .02); c.lift(-.0008 * r); c.shade(.55, r)
@@ -41,7 +44,7 @@ def build(o, k):
     for i, (a, b, u, v) in enumerate(((.10, .34, .030, .036), (.30, .50, .024, .030))): both(f'spaul{i}', lame(k, 'l', a, b, u, v, out=(.72, .55, 0), inner=.5), (5, 24), R.leather((.105, .070, .046), 'Leather026', .5, extra=lambda c: pt.rivet(c, np.arange(12) * c.W / 12, np.full(12, c.H * .28), .0036, pt.BRONZE)), arm)
     both('bracer', lame(k, 'l', 1.16, 1.90, .012, .010, nv=26), (9, 18), bracer, dict(lowerarm_l=1.), hem=('top', 'bottom')); both('knee', dome(J['calf_l'] + np.array([0, .004, .006]), np.array([0, .03, 1.]), (0, -1, 0), (.066, .062), 84, nu=28, nv=14), (6, 16), knee, dict(thigh_l=.5, calf_l=.5))
     # hood and mantle
-    mt = k.mantle(.055, offset=.030, gather=.10, flare=.020, steps=40, y=.022, out=.016, front=-.045); o.add(Part('mantle', mt, True, (16, 44), mantle_paint, hem=('bottom',), thick=.005, allow=('spine_03', 'clavicle', 'upperarm', 'neck_01', 'spine_02'), blur=(3, 4)))
+    mt = k.mantle(.055, offset=.030, gather=.22, flare=.020, steps=40, y=.022, out=.016, front=-.045); o.add(Part('mantle', mt, True, (16, 44), mantle_paint, hem=('bottom',), thick=.005, allow=('spine_03', 'clavicle', 'upperarm', 'neck_01', 'spine_02'), blur=(3, 4)))
     H = hood(k); o.add(Part('hood', H, False, (30, 24), hood_paint, weights=hood_weights(k, H), hem=('left', 'top', 'bottom'), thick=.006, dens=1.1, lowsmooth=.3))
     # belts, bandolier, knives, pouches
     bv = S.bvh_of(k.b, [(jk, True)], False); by = waist - .015; bl = k.belt(bv, by, .044, 128, .005, smooth=4); att = dict(rigid=True, hem=(), lowsmooth=0, folds=0)

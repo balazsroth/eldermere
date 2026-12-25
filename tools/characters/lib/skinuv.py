@@ -61,11 +61,11 @@ def bake_vertex(val):
 
 @functools.lru_cache(None)
 def regions():
-    """Per face: 0 head and neck, 1 hands, 2 forearms, 3 shins and feet, 4 covered by the baked underclothes"""
+    """Per face: 0 head and neck, 1 hands, 2 forearms, 3 shins and feet, 4 covered by the baked underclothes, 5 the bare band of the upper arm"""
     k = cloth_field(); f = mh.base()['faces']; W = races.weights()[:13380]; B = {b: i for i, b in enumerate(races.BONES)}
     hand = W[:, [i for b, i in B.items() if b.split('_')[0] in ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')]].sum(1); fore = W[:, [B['lowerarm_l'], B['lowerarm_r']]].sum(1) + hand; leg = W[:, [i for b, i in B.items() if b.split('_')[0] in ('calf', 'foot', 'ball')]].sum(1)
     out = np.zeros(len(f), int); m = lambda a, t=.5: a[f].mean(1) > t
-    out[m(leg)] = 3; out[m(fore)] = 2; out[m(hand)] = 1; out[(k[f] > 0).any(1)] = 4; return out
+    out[m(leg)] = 3; out[m(fore)] = 2; out[m(hand)] = 1; out[(k[f] > 0).any(1)] = 4; up = W[:, [B['upperarm_l'], B['upperarm_r']]].sum(1); out[(out == 0) & m(up, .25)] = 5; return out
 
 
 @functools.lru_cache(None)

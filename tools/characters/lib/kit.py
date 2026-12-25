@@ -110,7 +110,9 @@ class Kit:
         ys = np.linspace(c[1], c[1] - drop, 16)[1:]; D = np.stack([np.sin(th), np.zeros(nu), np.cos(th)], 1); base = None
         for y in ys: o = np.array([0, y, c[2]]); R = np.minimum(np.array([ray_out(bv, o, d, .5) for d in D]), .30); R = hull_radius(np.maximum(R, .06), th); base = R if base is None else np.maximum(R, base); rows.append(o + D * base[:, None])
         P = np.array(rows); ring = s.neck_ring(nu, **k) if ring is None else ring; m = 12; w = ss(0, 1, np.linspace(0, 1, m))[:, None, None]; P = np.concatenate([ring[None] * (1 - w) + P[:1] * w, P[1:]]); q = np.linspace(0, 1, len(P))[:, None, None]; P = P + D[None] * flare * q ** 2
-        sd = full or s.full; P = relax(P, sd, offset, 30, pull=.05, su=2.5, sv=1.6); P = G.resample_rows(P, nv); pin = np.zeros((nv, nu)); pin[:4] = 1; pin[4:8] = np.array([.9, .7, .4, .2])[:, None]
+        sd = full or s.full; P = relax(P, sd, offset, 30, pull=.05, su=2.5, sv=1.6); P = G.resample_rows(P, nv)
+        # heavy cloth spans the hollow between the shoulder blades instead of following the spine
+        o_ = np.array([0, 0, s.J['neck_01'][2] - .005]); q = (P - o_) * [1, 0, 1]; R = np.linalg.norm(q, axis=-1); H = np.array([hull_radius(r, th) for r in R]); k_ = ss(.05, .35, np.linspace(0, 1, nv))[:, None] * ss(-.15, -.55, np.cos(th))[None]; P = P + q / np.maximum(R, 1e-6)[..., None] * ((np.maximum(H, R) - R) * k_)[..., None]; pin = np.zeros((nv, nu)); pin[:4] = 1; pin[4:8] = np.array([.9, .7, .4, .2])[:, None]
         return G.cloth(P, True, pin, sd, stretch_u=1 + gather * np.linspace(0, 1, nv) ** .8, steps=steps, iters=8, thick=offset * .8, friction=.6) if steps else P
 
     def collar(s, height=.055, lean=.012, gap=.06, nu=72, nv=12, ring=None, **k):

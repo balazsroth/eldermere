@@ -1,5 +1,6 @@
 /** Draws a few frames only for the picture: the software renderer is slow and the processor is shared. */
 const snap = async (c, name, ms = 1800) => {
+  if (process.env.NOPICS) { await c.sleep(1500); return; }
   // The slow renderer gives four frames where a player has two hundred: bring fades and entrances to their end first.
   await c.state((g) => { const G = g.game; if (!G.interlude.leaving) void G.render.fade(0, 0); if (G.preview.active) for (let i = 0; i < 40; i++) G.preview.update(0.05); window.__f0 = G.shots; g.draw(true); });
   // At least four whole frames and the given time, then the picture stands still while it is taken.
@@ -143,7 +144,9 @@ Object.assign(module.exports, {
 });
 Object.assign(module.exports, {
   /** Walks the whole world and names every place that cannot be reached. */
-  async flood(c) { await c.state((g) => g.draw(false)); for (const from of ['start', 'crypt_in']) { const r = await c.state((g, f) => g.flood(f), from); c.log(from, r.cells, 'steps,', r.missing.length, 'out of reach'); for (const m of r.missing) c.log('  ', m); } },
+  async flood(c) { await c.state((g) => g.draw(false)); for (const from of ['start', 'crypt_in']) { const r = await c.state((g, f) => g.flood(f), from); c.log(from, r.cells, 'steps,', r.missing.length, 'out of reach'); for (const m of r.missing) c.log('  ', m); }
+    // With the seals still missing nobody may get into the castle.
+    await c.state((g) => { g.game.physics.gate('castle_gate', true); g.game.physics.gate('castle_postern', true); }); const r = await c.state((g) => g.flood('start')); c.log('gates shut', r.cells, 'steps,', r.missing.length, 'out of reach'); for (const m of r.missing) c.log('  ', m); },
 });
 Object.assign(module.exports, {
   /** One picture of every creature in front of the player, three to a picture. */
@@ -173,9 +176,13 @@ Object.assign(module.exports, {
     const { page, state, log, sleep } = c; await state((g) => g.draw(false)); await quick(c, process.env.CLASS || 'warrior', process.env.RACE || 'human', 'm');
     for (let i = 0; i < 90; i++) { const on = await state((g) => { if (g.me().prog.quests.m8) return true; g.completeStep(); return false; }); if (on) break; await sleep(100); }
     await state(async (g) => { g.level(10); g.godMode(true); await g.guide(); g.speed(6); }); await page.waitForFunction(() => Object.values(window.__eldermere.session().d.link.state.monsters).some((m) => m.def === 'drownedKing' && m.target), null, { timeout: 120000 }).catch(() => log('no king')); await state((g) => { g.speed(1); });
-    const st = () => state((g) => { const m = Object.values(g.state().monsters).find((q) => q.def === 'drownedKing'), s = g.session(); return m && [m.phase, Math.round(m.hp), m.act && m.act.id, Math.hypot(m.x - s.body.x, m.z - s.body.z).toFixed(1), s.body.x | 0, s.body.y | 0, s.body.z | 0].join(' '); });
-    await sleep(1500); await snap(c, 'king_1', 900); log(await st()); await sleep(2500); await snap(c, 'king_2', 900); log(await st());
-    for (const part of [0.6, 0.28]) { await state((g, k) => { const m = Object.values(g.session().d.link.state.monsters).find((q) => q.def === 'drownedKing'); m.hp = m.hpMax * k; g.speed(3); }, part); await sleep(4000); await state((g) => g.speed(1)); for (const n of [1, 2]) { await sleep(1300); await snap(c, `king_p${part}_${n}`, 700); log(await st()); } }
+    const st = () => state((g) => { const m = Object.values(g.state().monsters).find((q) => q.def === 'drownedKing'), s = g.session(); return m && [m.phase, Math.round(m.hp), m.act && m.act.id, Math.hypot(m.x - s.body.x, m.z - s.body.z).toFixed(1), 'me', s.body.x | 0, s.body.y | 0, s.body.z | 0, 'king', m.x | 0, m.y | 0, m.z | 0, m.mood, m.target].join(' '); });
+    page.on('console', (m) => { if (m.text().startsWith('[place]')) log(m.text().slice(0, 700)); }); await state((g) => { const s = g.session(); for (const [o, k] of [[s, 'applyPlace'], [s.body, 'blink'], [s.body, 'place']]) { const f = o[k].bind(o); o[k] = (...a) => { console.info('[place]', k, a.map((v) => typeof v === 'number' ? +v.toFixed(1) : v).join(','), 'from', s.body.x.toFixed(1), s.body.y.toFixed(1), s.body.z.toFixed(1), s.p.life, new Error().stack.split('\n').slice(2, 7).map((l) => l.trim().split(' ')[1]).join('<')); return f(...a); }; } });
+    // Duel without his court: stands before him, looks at him, strikes when he is near.
+    await state((g) => { window.__guide.stop(); g.autopilot((i) => { const s = g.session(), b = s.body, L = s.d.link.state, m = Object.values(L.monsters).find((q) => q.def === 'drownedKing'); if (!m) return; const d = Math.hypot(m.x - b.x, m.z - b.z), y = Math.atan2(m.x - b.x, m.z - b.z); s.aim.hard = m.id; s.cam.yaw = y; i.attack = d < 5 && s.frames % 16 < 8; if (d > 4) { i.mx = Math.sin(y); i.mz = Math.cos(y); i.sprint = d > 9; } }); });
+    const path = async (sec) => { for (let i = 0; i < sec; i++) { await sleep(1000); if (i % 3 === 0) log(await st()); } };
+    await path(12); await snap(c, 'king_1', 700); await path(3); await snap(c, 'king_2', 700);
+    for (const part of [0.6, 0.28]) { await state((g, k) => { const m = Object.values(g.session().d.link.state.monsters).find((q) => q.def === 'drownedKing'); m.hp = Math.min(m.hp, m.hpMax * k); }, part); await path(9); for (const n of [1, 2]) { await path(2); await snap(c, `king_p${part}_${n}`, 700); } }
   },
 });
 Object.assign(module.exports, {

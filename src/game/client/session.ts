@@ -198,7 +198,7 @@ export class Session {
 
     if (s.arena.active && p.life !== 'alive' && now - p.lifeAt > 1.5 && s.arena.phase !== 'countdown') this.spectate(p, 0); else if (this.watch) { this.watch = null; this.cam.snap(b.yaw); }
     const seen = this.watch ? this.actors.map.get(this.watch) : undefined;
-    const lock = this.aim.hard ? this.fighter.view(this.aim.hard) : null, talk = p.dialogue ? this.actors.npcs.get(p.dialogue.npc) : null; this.portrait(talk ?? null, s);
+    const lock = this.aim.hard ? this.fighter.view(this.aim.hard) : null, talk = p.dialogue ? this.actors.npcs.get(p.dialogue.npc) : null; this.portrait(talk ?? null, s); this.spotlight(s, p);
     if (seen) this.cam.update(dt, { x: seen.x, y: seen.y, z: seen.z, height: seen.height, vx: seen.vx, vz: seen.vz, yaw: seen.yaw, aiming: false, charge: 0, sprinting: false, combat: true, swimming: false, dead: false, lock: null, boss: false, talk: null });
     else this.cam.update(dt, { x: b.x, y: b.showY, z: b.z, height: b.height, vx: b.vx, vz: b.vz, yaw: b.yaw, aiming: this.fighter.aiming, charge: this.fighter.chargePart(), sprinting: b.sprinting && Math.hypot(b.vx, b.vz) > 5, combat: p.combatUntil > now || !!lock, swimming: b.swimming, dead: p.life !== 'alive', lock, boss: !!this.boss, talk: talk ? { x: talk.x, y: talk.y, z: talk.z, height: talk.height * 0.955, yaw: talk.yaw } : null });
     a.show(gdt, d.render.camera);
@@ -231,6 +231,14 @@ export class Session {
     if (this.lit && this.lit.who !== n?.id) { this.lit.h.stop(); this.lit = null; } if (!n || this.lit) return;
     const dark = this.interior || isNight(s.hours) ? 0.5 : 0.2, dx = this.body.x - n.x, dz = this.body.z - n.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
     const h = this.d.vfx.ambient?.('glow', new Vector3(n.x + ux * 1.1 - uz * 0.9, n.y + n.height * 1.12, n.z + uz * 1.1 + ux * 0.9), { scale: dark }); if (h) this.lit = { who: n.id, h };
+  }
+  private bossLit: { id: string; h: VfxHandle } | null = null;
+  /** A great foe in the dark carries a light with him that always stands on the side of the camera: one must read his blows. */
+  private spotlight(s: SimState, p: PlayerState): void {
+    const a = this.boss ? this.actors.map.get(this.boss) : undefined, on = a && !a.dead && (p.inside || isNight(s.hours)) ? a : null;
+    if (this.bossLit && this.bossLit.id !== on?.id) { this.bossLit.h.stop(); this.bossLit = null; } if (!on) return;
+    const c = this.d.render.camera.position, dx = c.x - on.x, dz = c.z - on.z, l = Math.hypot(dx, dz) || 1, at = this.point.set(on.x + (dx / l) * 1.9, on.y + on.height * 1.15, on.z + (dz / l) * 1.9);
+    if (!this.bossLit) { const h = this.d.vfx.ambient?.('glow', at.clone(), { scale: 3.4, color: on.def === 'drownedKing' ? 0xc4e6d6 : 0xd8d2c0 }); if (h) this.bossLit = { id: on.id, h }; } else this.bossLit.h.setPosition(at);
   }
   private heart: ReturnType<AudioApi['loop']> | null = null; private warmed = new Set<string>();
   /** The heart is heard before the bar is read: from a third of the life downward, louder the closer it gets. */
@@ -273,6 +281,7 @@ export class Session {
     const fight = now - this.combat < 4 && this.combat > 0, mu = p.life === 'dead' ? 'none' : s.arena.active ? 'arena' : this.boss ? 'boss' : fight ? 'combat' : p.inside ? 'crypt' : place === 'mereford' ? 'village' : place === 'whisperwood' ? 'forest' : 'explore';
     if (mu !== this.music) { this.music = mu; this.d.audio.music(mu); }
     if (p.inside) this.warm('boss'); if (place === 'arena' || s.arena.active) this.warm('arena'); this.heartbeat(p);
+    Actor.flashGain = p.inside || isNight(s.hours) ? 0.12 : 0.42;
     const h = s.hours, night = h > 21 || h < 4.5 ? 1 : h > 19.5 ? (h - 19.5) / 1.5 : h < 6 ? (6 - h) / 1.5 : 0;
     this.d.audio.ambience({ place: place ?? 'wild', night, rain: s.weather === 'storm' ? 1 : s.weather === 'rain' ? 0.6 : 0, wind: s.weather === 'storm' ? 1 : s.weather === 'clear' ? 0.25 : 0.5, interior: p.inside });
     const mood = p.life === 'dead' ? 'death' : p.inside ? 'crypt' : this.boss ? 'boss' : place && SURFACE_MOOD[place] && !isNight(h) ? SURFACE_MOOD[place]! : isNight(h) ? 'night' : h < 7.5 || h > 17.5 ? 'golden' : s.weather === 'clear' ? 'day' : 'overcast';
@@ -298,7 +307,7 @@ export class Session {
       case 'xp': this.float({ x: this.body.x, y: this.body.y + 2.1, z: this.body.z }, `+${e.n} XP`, 'xp'); break;
       case 'push': if (e.id === id) this.body.push(e.dx, e.dz, e.dist, e.up); break;
       case 'pull': if (e.id === id) { this.body.vx += e.dx * e.speed * 0.35; this.body.vz += e.dz * e.speed * 0.35; } break;
-      case 'teleport': if (e.fade) { const fade = (this.d.render as { fade?(to: number, sec: number): Promise<void> }).fade?.bind(this.d.render); if (fade) { void fade(1, 0.01).then(() => { this.applyPlace(e.x, e.y, e.z, e.yaw, e.inside); void fade(0, 1.1); }); this.applyPlace(e.x, e.y, e.z, e.yaw, e.inside); break; } } if (e.fade || Math.hypot(e.x - this.body.x, e.z - this.body.z) > 20) this.applyPlace(e.x, e.y, e.z, e.yaw, e.inside); else { this.body.blink(e.x, e.y, e.z); this.body.yaw = e.yaw; } break;
+      case 'teleport': if (e.fade) { const fade = (this.d.render as { fade?(to: number, sec: number): Promise<void> }).fade?.bind(this.d.render); if (fade) { /* Placed once and at once: in a hidden tab the curtain may fall much later. */ this.applyPlace(e.x, e.y, e.z, e.yaw, e.inside); void fade(1, 0.01).then(() => fade(0, 1.1)); break; } } if (e.fade || Math.hypot(e.x - this.body.x, e.z - this.body.z) > 20) this.applyPlace(e.x, e.y, e.z, e.yaw, e.inside); else { this.body.blink(e.x, e.y, e.z); this.body.yaw = e.yaw; } break;
       case 'say': ui.subtitle(H.speakerName(e.who), e.text, e.seconds); break;
       case 'info': ui.toast({ kind: e.warn ? 'warn' : 'info', text: e.text }); break;
       case 'loot': { const u = describe(e.item, false); ui.toast({ kind: 'item', item: { name: itemDef(e.item.def).name, rarity: u.rarity, icon: u.icon }, count: e.count }); break; }
@@ -326,6 +335,6 @@ export class Session {
     ui(this.d.ui, (this.point.x * 0.5 + 0.5) * innerWidth, (0.5 - this.point.y * 0.5) * innerHeight, text, kind);
   }
   get where(): PlaceId | null { return this.placeId; }
-  dispose(): void { this.ended = true; this.lit?.h.stop(); this.lit = null; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
+  dispose(): void { this.ended = true; this.lit?.h.stop(); this.lit = null; this.bossLit?.h.stop(); this.bossLit = null; this.heart?.stop(0.1); this.heart = null; this.d.input.release(); this.fx.clear(); this.actors.dispose(); for (const o of this.drops.values()) this.d.render.scene.remove(o.m); this.drops.clear(); this.d.render.scene.remove(this.d.view.root); this.d.view.dispose(); this.body.dispose(); this.d.render.setLowHealth(0); }
 }
 const ui = (u: UiApi, x: number, y: number, text: string, kind: Parameters<UiApi['floatText']>[3]): void => u.floatText(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 14, text, kind);

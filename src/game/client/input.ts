@@ -30,7 +30,12 @@ export class Input {
     for (const [code, act] of Object.entries(EXTRA)) if (!taken.has(code)) this.byKey.set(code, [...(this.byKey.get(code) ?? []), act]);
   }
   /** Asks for the mouse. Browsers only allow it after a click, so it may have to wait for the next one. */
-  capture(): void { this.wantLock = true; if (this.locked || performance.now() < this.lockFail) return; try { const r = this.el.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { this.lockFail = performance.now() + 300; this.refused++; }); } catch { /* the next click tries again */ } }
+  capture(): void {
+    this.wantLock = true;
+    // A browser driven by a test sends thousands of mouse events a second while the pointer is locked: play with the free cursor there.
+    if (navigator.webdriver) { this.refused = 9; return; }
+    if (this.locked || performance.now() < this.lockFail) return; try { const r = this.el.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => { this.lockFail = performance.now() + 300; this.refused++; }); } catch { /* the next click tries again */ }
+  }
   /** Some browsers and embedded windows never hand over the mouse. The game is then played with the free cursor. */
   private get loose(): boolean { return this.refused >= 3; }
   release(): void { this.wantLock = false; this.held.clear(); if (document.pointerLockElement === this.el) { this.leaving = true; document.exitPointerLock(); } }

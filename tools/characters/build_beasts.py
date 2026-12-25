@@ -83,7 +83,7 @@ def wolf():
         mouth = (z > .628) & (N[:, 1] < -.6) & (x < .021) & (y < .916) & (y > .85); lip = (z > .63) & (y < .920) & (N[:, 1] < -.05) & ~mouth; col[mouth] = PINK; col = mix(col, DARK, lip * .8); eye = np.exp(-((np.hypot(np.hypot(x - .042, y - .957), z - .652) - .013) / .007) ** 2); col = mix(col, DARK * .6, eye * .9); col *= (1 + .13 * fbm(P, .05, 5) + .10 * n1)[:, None]
         ln = .030 + .016 * ss(.60, .80, y) + .022 * ss(.20, .42, z) * ss(.60, .54, z) - .010 * ss(-.2, -.9, N[:, 1]); ln = ln + .006 * n1 * (1 - lg); ln = ln * (1 - lg) + lg * (.0095 + .016 * ss(-.2, -.8, N[:, 2]) * ss(.12, .40, y)); ln = ln * (1 - tl) + tl * .050; hf = ss(.545, .60, z) * (y > .8); ln = ln * (1 - hf) + hf * (.026 * ss(.655, .575, z) * ss(.03, .07, x) + .012 * ss(.64, .57, z) + .0030); ln = ln * (1 - er) + er * .0065; ln = np.where(mouth | (y < .012), 0, ln) * (1 - .9 * eye)
         F = np.tile(V(0, -.42, -1.), (len(P), 1)); F = mix(F, V(0, -1., -.12), lg); F = mix(F, V(0, -.75, -.75), tl); F = mix(F, V(0, .1, -1.), hf); F = mix(F, V(0, 1., -.1), er); F[:, 0] += np.sign(P[:, 0]) * .10; return col, np.maximum(ln, 0), F
-    b = Beast('wolf', R); b.clay(c, (5200, 2300, 850), paint, skip=('root', 'jaw')); j = Clay((-.06, .84, .55), (.06, .95, .82), .004); j.path([V(0, .902, .60), V(0, .897, .69), V(0, .902, .764)], [.036, .0270, .0190], .012, flat=(V(0, 1, 0), .60)); j.ball((0, .914, .70), (.018, .0135, .075), .006, cut=True)
+    b = Beast('wolf', R); b.clay(c, (4000, 2000, 850), paint, skip=('root', 'jaw')); j = Clay((-.06, .84, .55), (.06, .95, .82), .004); j.path([V(0, .902, .60), V(0, .897, .69), V(0, .902, .764)], [.036, .0270, .0190], .012, flat=(V(0, 1, 0), .60)); j.ball((0, .914, .70), (.018, .0135, .075), .006, cut=True)
     def pj(P, N, W): x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; col = np.tile(PALE * .9, (len(P), 1)); t = (N[:, 1] > .35); col[t] = PINK; col = mix(col, DARK, (~t) * ss(.893, .904, y) * .9); return col, np.where(t, 0, .0045 + .012 * ss(.67, .60, z)), np.tile(V(0, 0, -1.), (len(P), 1))
     b.clay(j, (500, 220, 90), pj, only=['jaw'])
     b.add(blob((0, .939, .789), (.0150, .0105, .0100), 14, 9), (.012, .011, .011), 'head', .32); b.add(blob((0, .905, .700), (.0125, .0040, .058), 10, 7), (.30, .09, .085), 'jaw', .35)
@@ -97,7 +97,7 @@ def wolf():
         for z, bn in ((.268, 'paw_'), (-.445, 'hpaw_')):
             for i, x in enumerate((-.0235, -.0085, .0085, .0235)): a = V(k * .1 + x, .022, z + .048 + (.010 if i in (1, 2) else 0)); b.add(spike(a, [a + V(0, -.006, .014), a + V(0, -.018, .021)], .0046, n=4, nu=6), (.030, .026, .022), bn + ('l' if k > 0 else 'r'), .35, (0,))
     legs = [dict(a=f'humer_{s}', b=f'radius_{s}', c=f'carp_{s}', d=f'paw_{s}', girdle=f'scap_{s}', front=1) for s in 'lr'] + [dict(a=f'thigh_{s}', b=f'shin_{s}', c=f'meta_{s}', d=f'hpaw_{s}', front=0) for s in 'lr']
-    b.info = dict(kind='quad', legs=legs, height=.95, head='head', mouth=[0, .90, .80], shells=[14, 5, 1], fur=.0030, eye='#ffb03a'); b.save()
+    b.info = dict(kind='quad', legs=legs, height=.95, head='head', mouth=[0, .90, .80], shells=[11, 4, 1], fur=.0031, eye='#ffb03a'); b.save()
 
 
 def spider():

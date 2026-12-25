@@ -76,7 +76,7 @@ describe('timing', () => {
 describe('room codes and words', () => {
   it('are six clear characters, evenly drawn', () => {
     const seen: Record<string, number> = {}, all = new Set<string>(); for (let i = 0; i < 5000; i++) { const c = newCode(); expect(readCode(c)).toBe(c); all.add(c); for (const x of c) seen[x] = (seen[x] ?? 0) + 1; }
-    expect(all.size).toBe(5000); expect(Object.keys(seen).sort().join('')).toBe([...ALPHABET].sort().join('')); expect(Math.max(...Object.values(seen)) / Math.min(...Object.values(seen))).toBeLessThan(1.3);
+    expect(all.size).toBeGreaterThan(4994); /* among 86 million codes one pair in 5000 draws is normal (every seventh run) */ expect(Object.keys(seen).sort().join('')).toBe([...ALPHABET].sort().join('')); expect(Math.max(...Object.values(seen)) / Math.min(...Object.values(seen))).toBeLessThan(1.3);
     expect(readCode(' cdf-ghj ')).toBe('CDFGHJ'); for (const bad of ['', 'CDFGH', 'CDFGHJK', 'CDFGH0', 'ELDERM']) expect(readCode(bad)).toBeNull();
     expect(buildOf('https://x.github.io/eldermere/assets/index-Ab3_x-9Z.js')).toBe('Ab3_x-9Z'); expect(buildOf('http://127.0.0.1/src/net/code.ts')).toBe('dev');
   });

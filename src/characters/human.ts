@@ -40,19 +40,26 @@ function warpHair(g: BufferGeometry, a: number[] | undefined): BufferGeometry {
 
 /**
  * How far each vertex steps back when drawn (0..1 of 7.5 cm), so that an outer layer always covers what lies under it:
- * what the legs wear under skirts and coats, plates under a cloak, mail under a breastplate.
+ * what the legs wear under skirts and coats, plates under a cloak, mail under a breastplate, sleeves under a shoulder cape.
  */
+const CAPED = new Set(['gown', 'cleric', 'warlock', 'rogue', 'bandit']);
 function layered(g: BufferGeometry | undefined, o: OutfitInfo, key: string, height: number): BufferGeometry | undefined {
   if (!g || g.getAttribute('chrLayer')) return g; const j = g.getAttribute('skinIndex'), w = g.getAttribute('skinWeight'), p = g.getAttribute('position'), n = p.count, f = new Float32Array(n), k = height / 1.8;
   for (let i = 0; i < n; i++) { let s = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if (b >= BI.thighL && b < NB) s += w.getComponent(i, c); } f[i] = smooth(0.1, 0.5, s) * smooth(0.17 * k, 0.32 * k, p.getY(i)); }
-  if (o.plates) {
+  if (o.plates || CAPED.has(o.id)) {
     // pieces are separate shells: find the ones that hang on the cloak's and on the mail's bones
     const up = new Int32Array(n).map((_, i) => i), top = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, ix = g.index!, at = new Map<string, number>(); for (let i = 0; i < ix.count; i += 3) { const a = top(ix.getX(i)); up[top(ix.getX(i + 1))] = a; up[top(ix.getX(i + 2))] = a; }
     for (let i = 0; i < n; i++) { const q = `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`, e = at.get(q); if (e === undefined) at.set(q, i); else up[top(i)] = top(e); }
     const kin = (name: string) => { let first = NB + NT; const out = new Set<number>(); for (const c of o.chains[key] ?? []) { const m = c.joints.length * c.segs; if (c.name === name) for (let i = 0; i < n; i++) for (let q = 0; q < 4; q++) { const b = j.getComponent(i, q); if (b >= first && b < first + m && w.getComponent(i, q) > 0.05) out.add(top(i)); } first += m; } return out; };
-    const cape = kin('cape'), mail = kin('mail'), y1 = o.plates * k, y0 = 1.02 * k;
-    for (let i = 0; i < n; i++) { const t = top(i), y = p.getY(i); if (cape.has(t)) { f[i] = 0; continue; } if (mail.has(t)) f[i] = Math.max(f[i], 0.6 * smooth(y0, y0 + 0.06 * k, y) * smooth(1.40 * k, 1.30 * k, y)); let arm = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if ((b > BI.clavL && b < BI.clavR) || (b > BI.clavR && b < BI.thighL) || (b >= NB && b < NB + NT)) arm += w.getComponent(i, c); }
-      f[i] = Math.max(f[i], smooth(-0.015 * k, -0.055 * k, p.getZ(i)) * (1 - smooth(0.05, 0.3, arm)) * smooth(y1, y1 - 0.03 * k, y) * smooth(0.28 * k, 0.45 * k, y)); }
+    const arm = (i: number, lo: boolean) => { let a = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if (lo ? b === BI.lowerL || b === BI.lowerR || (b >= NB && b < NB + NT && (b - NB) % 3 < 2) : (b > BI.clavL && b < BI.clavR) || (b > BI.clavR && b < BI.thighL) || (b >= NB && b < NB + NT)) a += w.getComponent(i, c); } return a; };
+    if (!o.plates) { const sleeves = new Set<number>(); for (let i = 0; i < n; i++) if (arm(i, true) > 0.6) sleeves.add(top(i)); for (let i = 0; i < n; i++) if (sleeves.has(top(i))) f[i] = Math.max(f[i], o.show.includes('fore') ? (arm(i, true) < 0.5 ? 0.55 * smooth(1.305 * k, 1.35 * k, p.getY(i)) : 0) : 0.35); }
+    else {
+    const cape = kin('cape'), mail = kin('mail'), y1 = o.plates * k, y0 = 0.50 * k, leg = new Map<number, number>();
+    // plates that hang from the hip and the thigh together stay outside the mail, unlike the hose and the plates on the leg itself
+    for (let i = 0; i < n; i++) { let q = 0; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c); if (b >= BI.thighL && b < NB) q += w.getComponent(i, c); } const t = top(i); leg.set(t, Math.max(leg.get(t) ?? 0, q)); }
+    for (let i = 0; i < n; i++) { const t = top(i), y = p.getY(i); if (cape.has(t)) { f[i] = 0; continue; } if ((leg.get(t) ?? 0) < 0.7) f[i] = 0; if (mail.has(t)) f[i] = Math.max(f[i], 0.6 * smooth(y0, y0 + 0.06 * k, y) * smooth(1.40 * k, 1.30 * k, y)); const a = arm(i, false);
+      f[i] = Math.max(f[i], smooth(-0.015 * k, -0.055 * k, p.getZ(i)) * (1 - smooth(0.05, 0.3, a)) * smooth(y1, y1 - 0.03 * k, y) * smooth(0.28 * k, 0.45 * k, y)); }
+    }
   }
   g.setAttribute('chrLayer', new BufferAttribute(f, 1)); return g;
 }
@@ -122,7 +129,7 @@ export class Human implements CharacterView {
     // ---- meshes
     const plain = depthFor(this.fx, null, 0); mats.push(plain);
     const add = (l: number, g: BufferGeometry | undefined, mat: Material, order = 0, depth: Material | null = plain) => { if (!g) return null; const me = skinned(g, mat, this.skel, h); me.renderOrder = order; if (depth) me.customDepthMaterial = depth; else me.castShadow = false; if (g.userData.morphs) { me.updateMorphTargets(); if (l === 0) this.morphs.push(me); } this.lods[l].push(me); this.root.add(me); return me; };
-    const shown = outfit?.show ?? ['hands', 'fore', 'shins', 'under'], face = spec.face % 4;
+    const shown = outfit?.show ?? ['hands', 'fore', 'upper', 'shins', 'under'], face = spec.face % 4;
     for (let l = 0; l < 3; l++) {
       const gl = outfit?.gloves, show = shown.filter((x) => !gl || x !== 'hands'), k = `${key}:${bare ? '-' : face}:${show.join()}:${l}`, parts = [bare ? null : body.get(`head${face}_LOD${l}`)!, ...show.map((s) => body.get(`${s}_LOD${l}`)!)].filter((x): x is BufferGeometry => !!x), merged = parts.length ? await use.get(`body:${k}`, () => mergeGeometries(parts), (g) => g.dispose()) : null; if (merged) add(l, merged, skin);
       if (gMat) add(l, body.get(`hands_LOD${l}`), gMat); if (l < 2 && !bare) add(l, body.get(`eyes${face}_LOD0`), eye, 0, null); if (glow && l < 2 && og) add(l, og.get('glow_LOD0'), glow, 0, null); if (oMat && og) add(l, layered(og.get(`LOD${l}`) ?? og.get(`outfit_LOD${l}`), outfit, key, h), oMat);

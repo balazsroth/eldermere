@@ -105,7 +105,7 @@ export class Bot {
         const see = this.rng.chance(0.35 + 0.62 * skill), err = (1 - skill) * 0.12, guardable = k.blockable && c.abilities && !!CLASS_DEFS[p.classId].actions.find((x) => x.id === c.defense)?.guard;
         this.planned.set(a.id, { at: see ? a.hitAt - 0.16 + this.rng.range(-err, err) : 1e9, how: k.shape.kind === 'ring' ? 'jump' : guardable && (p.classId === 'warrior' || p.classId === 'cleric' ? this.rng.chance(0.7) : this.rng.chance(0.25)) ? 'guard' : 'dodge' });
       }
-      const plan = this.planned.get(a.id)!; let at = plan.at, danger = Math.hypot(a.x - b.x, a.z - b.z) < 7;
+      const plan = this.planned.get(a.id)!; let at = plan.at, danger = Math.hypot(a.x - b.x, a.z - b.z) < (k.shape.kind === 'line' ? k.shape.length + 1.5 : 7);
       if (k.shape.kind === 'projectile') { const s = this.fighter.shots.find((q) => q.attack === a.id); danger = false; if (s) { const eta = Math.hypot(s.x - b.x, s.z - b.z) / Math.hypot(s.vx, s.vz); if (plan.at < 1e8 && eta < 0.16) { at = now; danger = true; } } }
       if (k.shape.kind === 'pools') { const q = a.pts.find((w) => Math.hypot(w.x - b.x, w.z - b.z) < 3 && w.t > now); danger = !!q; if (q && plan.at < 1e8) { const l = Math.hypot(b.x - q.x, b.z - q.z) || 1; mx = (b.x - q.x) / l || 1; mz = (b.z - q.z) / l; at = q.t - 0.2; } }
       if (k.shape.kind === 'ring') { const s = k.shape, eta = Math.hypot(a.x - b.x, a.z - b.z) / s.speed + a.hitAt; if (plan.at < 1e8 && now > eta - 0.28 && now < eta) { jump = true; } danger = false; }
