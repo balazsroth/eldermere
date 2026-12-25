@@ -68,7 +68,7 @@ export function skinMaterial(t: SkinTex, look: SkinLook, fx: FxUniforms): MeshSt
   const m = new MeshStandardMaterial({ map: t.albedo, normalMap: t.normal, roughnessMap: t.arm, aoMap: t.arm, roughness: 1, metalness: 0, envMapIntensity: 1 }); m.normalScale.set(1, -1);
   const u = { tChrMask: { value: t.mask }, uChrTone: { value: look.tone }, uChrGamma: { value: look.gamma }, uChrHair: { value: look.hair }, uChrScalp: { value: look.scalp }, uChrStubble: { value: look.stubble }, uChrRot: { value: look.rot ?? 0 } }; m.userData.u = u;
   hook(m, fx, 'skin', {
-    uniforms: u, crush: true,
+    uniforms: u, crush: true, vert: (s) => s.replace('#include <project_vertex>', sink('(uChrCrushR.w>1.5?.08*smoothstep(uChrCrushC.z+.012,uChrCrushC.z-.025,position.z)*smoothstep(uChrCrushC.w-.16,uChrCrushC.w-.12,position.y):0.)')),
     frag: (s) => direct((c) => `float gChrSss=0.;vec3 gChrNg=vec3(0.,0.,1.);\n${c
       .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', `float dotNL = saturate( dot( geometryNormal, directLight.direction ) );
 	vec3 ndl3=vec3(dot(normalize(mix(geometryNormal,gChrNg,.75)),directLight.direction),dot(normalize(mix(geometryNormal,gChrNg,.4)),directLight.direction),dot(normalize(mix(geometryNormal,gChrNg,.2)),directLight.direction));

@@ -255,4 +255,12 @@ Object.assign(module.exports, {
     let was = mem[0]; for (const m of mem) { if (m[1] - was[1] < 60) { if (m[1] < was[1]) was = m; continue; } const a = was[0] - T, b = m[0] - T, by = {}; for (const [ms, id] of at) if (ms > a && ms < b) { const k = name(id).slice(0, 14).join(' < '); by[k] = (by[k] || 0) + 1; } log(`+${m[1] - was[1]} MB to ${m[1]} between ${(a / 1000).toFixed(1)} and ${(b / 1000).toFixed(1)} s`); for (const [k, n] of Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 4)) log('     ', n, k.slice(0, 420)); was = m; }
   },
 });
+Object.assign(module.exports, {
+  /** Does the game sound? A real click unlocks the audio; then the numbers of the mixer in quiet, in a fight, at the king. */
+  async sound(c) {
+    const { page, state, log, sleep } = c; await state((g) => g.draw(false)); await page.mouse.click(400, 40); await sleep(4000); const now = async (n) => log(n, await state((g) => { const a = g.game.audio.stats(); return JSON.stringify({ state: a.state, music: a.music, track: a.track, level: +a.musicLevel.toFixed(3), voices: a.voices, loops: a.loops, playing: [...new Set(a.playing)].slice(0, 12), beds: a.beds, mb: Math.round(a.decodedMB) }); }));
+    await now('title'); await quick(c); await sleep(9000); await now('pier'); await state((g) => { g.setTime(10); g.teleport('whisperwood'); g.godMode(true); g.spawn('wolf', 6, 1, 3); g.autopilot((i) => { const s = g.session(), f = Object.values(s.d.link.state.monsters).filter((m) => m.side === 0 && m.mood !== 'dead').map((m) => [Math.hypot(m.x - s.body.x, m.z - s.body.z), m]).sort((a, b) => a[0] - b[0])[0]; if (f) { s.aim.hard = f[1].id; s.cam.yaw = Math.atan2(f[1].x - s.body.x, f[1].z - s.body.z); } i.attack = s.frames % 16 < 8; }); });
+    for (let i = 0; i < 4; i++) { await sleep(2500); await now(`fight ${i}`); } await state((g) => { g.autopilot(null); g.kill(); g.teleport('mereford'); }); await sleep(14000); await now('village'); await state((g) => g.quit()); await sleep(6000); await now('menu');
+  },
+});
 module.exports.snap = snap; module.exports.quick = quick; module.exports.press = press;

@@ -36,7 +36,7 @@ export function ItemCard({ item, against, small }: { item: UiItem; against?: UiI
         {lost.map((s, i) => <div key={`l${i}`} class="is-lost"><dt>{t(s.label)}</dt><dd class="num">0</dd><dd class="delta is-down num">▼ {s.value.replace('+', '')}</dd></div>)}</dl>}
       {!small && <p class="item-desc">{t(item.desc)}</p>}
       {(bad || item.level > lvl) && <p class="notice is-bad">{bad ? t(S.only, { list: item.classes!.map(c => t(className(c)).toLowerCase()).join(', ') }) : t(S.needLevel, { n: item.level })}</p>}
-      {!small && <footer class="item-foot"><span>{t(S.levelShort, { n: item.level })}</span><span>{t(S.value)} <Gold n={fmt(item.value)} /></span></footer>}
+      {!small && <footer class="item-foot"><span>{item.level > 0 && t(S.levelShort, { n: item.level })}</span><span>{t(S.value)} <Gold n={fmt(item.value)} /></span></footer>}
     </article>
   );
 }

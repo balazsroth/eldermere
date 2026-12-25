@@ -88,7 +88,9 @@ def hood(k, roomy=.026, forward=.012, nu=70, nv=90):
         P[:, j] = np.stack([-np.sign(a) * x, y, z], 1)
     P = G.smooth_grid(P, 1.6, 1.6, False); rn = np.random.default_rng(4); n = G.grid_normals(P, False); n = n * np.sign((n * (P - hc)).sum()); u = np.linspace(0, 1, nu)[None]; f = np.zeros((nv, nu))
     for c0, w, g in ((-.72, .05, 1.), (.72, .05, 1.), (-.62, .04, .7), (.60, .04, .7), (-.30, .06, .5), (.33, .07, .5)): f += g * np.exp(-((a[:, None] - c0 - .10 * np.sin(u * 5 + c0 * 9)) / w) ** 2) * ss(.05, .4, u)
-    return G.push_out(P + n * (f * .0065)[..., None], k.full, .010)
+    P = G.push_out(P + n * (f * .0065)[..., None], k.full, .010)
+    # the two halves are sewn together at the back: both edges run down the middle, one on top of the other
+    e = ss(.80, 1., u)[..., None]; M = P[::-1] * [-1, 1, 1]; P = P * (1 - e * .5) + M * e * .5; P[..., 0] *= 1 - ss(.86, 1., u); P[..., 2] -= .006 * ss(.86, 1., u); return P
 
 
 def hood_weights(k, P):
