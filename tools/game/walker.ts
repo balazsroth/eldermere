@@ -19,6 +19,7 @@ export class Walker extends Bot {
   /** Every node and choice seen, for the test that no line of the story is unreachable. */ seen = new Set<string>();
   private tried = new Set<string>(); private wait = 0; private last = ''; private since = 0; private rev = -1; talkers = new Set<string>();
   /** Answers it prefers, e.g. the ending. */ wants: string[] = [];
+  /** Fights end after two seconds: for tests that are about the story and not about the fight. */ swift = false; private struck = 0;
   constructor(sim: Sim, env: SimEnv, o: BotOpts, public order: string[]) { super(sim, env, o); }
   get quest(): string | undefined { return this.order.find((q) => questState(this.p, q) === 'active'); }
   get finished(): boolean { return this.order.every((q) => questState(this.p, q) === 'done'); }
@@ -30,6 +31,7 @@ export class Walker extends Bot {
   override act(): void {
     const S = this.sim, p = this.p; this.goal = null;
     if (p.life !== 'alive') { if (p.life === 'dead' && S.now - p.lifeAt > 3) S.dispatch({ t: 'respawn', id: this.id }); super.act(); return; }
+    if (this.swift && S.now - this.struck > 2) { this.struck = S.now; S.dispatch({ t: 'debug', id: this.id, op: 'kill', a: 26 }); }
     if (p.rev !== this.rev) { this.study(); this.dress(); this.rev = this.p.rev; } if (S.now >= this.wait) this.plan(); super.act();
   }
   private near(x: number, z: number, r: number, inside: boolean): boolean {

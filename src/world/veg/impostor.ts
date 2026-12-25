@@ -96,8 +96,8 @@ void main() { float cy = cos( iB.y ), sy = sin( iB.y ); vec3 S = uWfxSunDir, V =
     const m = new MeshStandardMaterial({ roughness: 0.9, side: DoubleSide });
     m.defines = { ...m.defines, TAPS: high ? 3 : 1 };
     m.onBeforeCompile = (s) => {
-      s.uniforms.tIA = { value: this.albedo }; s.uniforms.tIN = { value: this.normal };
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 iA, iB; varying vec2 vF0, vF1, vF2; varying vec3 vWt; varying vec4 vB; flat varying vec4 vC01; flat varying vec2 vC2;\n${BASIS}`)
+      s.uniforms.uWfxSunDir = WFX.uWfxSunDir; s.uniforms.tIA = { value: this.albedo }; s.uniforms.tIN = { value: this.normal };
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uWfxSunDir; attribute vec4 iA, iB; varying vec2 vF0, vF1, vF2; varying vec3 vWt; varying vec4 vB; flat varying vec4 vC01; flat varying vec2 vC2;\n${BASIS}`)
         .replace('#include <begin_vertex>', `
 	vec3 toCam = cameraPosition - iA.xyz; float cy = cos( iB.y ), sy = sin( iB.y );
 	vec3 V = normalize( vec3( toCam.x * cy - toCam.z * sy, max( toCam.y, 0.02 * length( toCam.xz ) ), toCam.x * sy + toCam.z * cy ) );
@@ -108,7 +108,8 @@ void main() { float cy = cos( iB.y ), sy = sin( iB.y ); vec3 S = uWfxSunDir, V =
 	#define FRAME( cell, o ) { vec3 D = octDecode( cell / ${N - 1}.0 * 2.0 - 1.0 ), R_, U_; frameBasis( D, R_, U_ ); vec3 Q = P - V * ( dot( P, D ) / max( dot( V, D ), 0.2 ) ); o = vec2( dot( Q, R_ ), dot( Q, U_ ) ) * 0.5 + 0.5; }
 	FRAME( f0, vF0 ) FRAME( ( f0 + c1 ), vF1 ) FRAME( ( f0 + 1.0 ), vF2 )
 	vB = iB; vec3 lp = P * iA.w;
-	vec3 transformed = iA.xyz + vec3( lp.x * cy + lp.z * sy, lp.y, - lp.x * sy + lp.z * cy );`);
+	vec3 transformed = iA.xyz + vec3( lp.x * cy + lp.z * sy, lp.y, - lp.x * sy + lp.z * cy );`)
+        .replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uWfxSunDir * iA.w * 1.25;\n#endif\n#include <shadowmap_vertex>');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray tIA, tIN; varying vec2 vF0, vF1, vF2; varying vec3 vWt; varying vec4 vB; flat varying vec4 vC01; flat varying vec2 vC2; float gImpAo;
 vec4 imp( sampler2DArray t, vec2 cell, vec2 uv ) { return texture( t, vec3( ( cell + clamp( uv, 0.004, 0.996 ) ) / ${N}.0, vB.x ) ); }`)
         .replace('#include <map_fragment>', `

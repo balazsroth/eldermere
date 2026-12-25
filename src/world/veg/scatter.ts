@@ -4,6 +4,7 @@ import type { QualityConfig } from '../../core/contracts';
 import { hash2, noise2, rand2, sat, smooth } from '../core/noise';
 import { glb, lodsOf, type Part } from '../core/models';
 import { biomeAt, clearing, keepOut, rasterAt } from '../layout/biome';
+import { FALL } from '../layout/layout';
 import { heightAt, roadDistAt, slopeAt } from '../terrain/height';
 import { Field, instancedDepth, patchInstanced, type Kind } from './field';
 
@@ -60,7 +61,8 @@ export function scatter(): Item[] {
     else if (wood > 0.3 && r > 0.405) put('branch_a', x, z, 0.8 + 0.6 * t, yaw, 0, 1, t, false);
     else if (r < 0.035 + 0.05 * smooth(1.4, 0.3, y) + 0.03 * smooth(0.4, 0.8, sl)) put(t < 0.5 ? 'stone_a' : 'stone_c', x, z, 0.7 + 1.6 * t * t, yaw, 0.04, 1, t, false);
   }
-  return (cached = out);
+  // the gorge of the fall is modelled ground; pale scanned shells would hang in front of it
+  return (cached = out.filter((r) => !D[r.k].id.startsWith('cliff_') || Math.hypot(r.x - FALL.x, r.z - FALL.z) > 50));
 }
 export class Scatter {
   field!: Field;

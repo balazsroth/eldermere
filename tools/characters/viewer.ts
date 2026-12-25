@@ -3,11 +3,12 @@
  *  race, body, cls, face, skin, hair, hairColor, beard, eyes, dye   one character (comma lists make a row; the longest list wins)
  *  npc=name[,name]   mon=id[,id]   weapon=id  off=id  drawn=0
  *  clip=AnimName, times=0.1,0.5 (fractions of the action; makes a row), layer=upper, fwd/right (m/s), combat=1, t (settle seconds)
+ *  hooks=1  loads the world's shader hooks first, as the game does
  *  raw=clip:seconds,...  shows raw library clips side by side
  *  cam=full|face|bust|back|side|hand, az, el, dist, tx, ty, tz, gap, light=day|dusk|crypt, lod=0..2, dt, fx=dissolve:0.5
  * window.ready is set when the picture is complete.
  */
-import { ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, EquirectangularReflectionMapping, Mesh, MeshStandardMaterial, PCFShadowMap, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Fog, AmbientLight, Color, DirectionalLight, EquirectangularReflectionMapping, Mesh, MeshStandardMaterial, PCFShadowMap, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { AnimName, CharacterView, ClassId, MonsterId, WeaponModelId } from '../../src/core/contracts';
@@ -20,9 +21,11 @@ const q = new URLSearchParams(location.search), s = (k: string, d = '') => q.get
 declare global { interface Window { ready?: boolean; error?: string; views: CharacterView[]; info?: unknown } }
 window.addEventListener('error', (e) => { window.error = String(e.message); }); window.addEventListener('unhandledrejection', (e) => { window.error = String((e.reason as Error)?.stack ?? e.reason); });
 
+let fogged = false;
 async function main() {
+  if (s('hooks') === '1') { const { installWorldHooks } = await import('../../src/world/atmo/hooks'); installWorldHooks(); fogged = true; }
   const r = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = n('exp', 0.8); r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; document.body.append(r.domElement);
-  const scene = new Scene(), light = s('light', 'day'); const pm = new PMREMGenerator(r);
+  const scene = new Scene(); if (fogged) scene.fog = new Fog(0x7d8890, 50, 900); const light = s('light', 'day'); const pm = new PMREMGenerator(r);
   scene.background = new Color(light === 'crypt' ? '#15191c' : light === 'dusk' ? '#4d4a55' : '#7d8890');
   const hdr = s('hdr'); if (hdr) { const t = await new HDRLoader().loadAsync(hdr); t.mapping = EquirectangularReflectionMapping; scene.environment = pm.fromEquirectangular(t).texture; } else scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
   scene.environmentIntensity = n('env', light === 'crypt' ? 0.18 : light === 'dusk' ? 0.35 : hdr ? 0.9 : 0.55); scene.add(new AmbientLight(0x8d8a80, 0.18));

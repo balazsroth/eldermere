@@ -29,7 +29,7 @@ export function buildSites(m: Mesher): void { caerVael(m); whisperwood(m); arena
 
 /** Round tower broken along a ragged line; walls are two shells with a rubble edge. */
 function brokenTower(m: Mesher, x: number, z: number, r: number, h: number, seed: number, gap = 0): void {
-  const n = 40, y = heightAt(x, z) - 2, th = 1, vn = (t: number, k: number) => { const i = Math.floor(t), f = t - i, a = rand2(i % 9, seed, k), b = rand2((i + 1) % 9, seed, k); return a + (b - a) * f * f * (3 - 2 * f); }; const top = (i: number) => { const a = ((i + n) % n) / n, q = y + 3 + h * Math.max(0.05, 0.30 + 0.62 * Math.sin(a * PI) ** 0.8 - 0.15 * vn(a * 9, 5)), j = (i + n) % n; return q + 0.35 * rand2(j, seed, 6) + 1.5 * (Math.round(rand2(Math.floor(j / 3), seed, 12) * 3) / 3 - 0.5); };
+  const n = 40, y = heightAt(x, z) - 2, th = 1; const top = (i: number) => { const j = (i + n) % n, a = j / n, high = 0.5 - 0.5 * Math.cos((a - 0.32) * 2 * PI), k = rand2(Math.floor(j / 2), seed, 12), l = rand2(Math.floor(j / 5), seed, 14); return y + 3 + h * (0.34 + 0.52 * high ** 1.4) + 2.6 * (Math.round(l * 4) / 4 - 0.5) + 1.3 * (Math.round(k * 3) / 3 - 0.5) + 0.4 * rand2(j, seed, 6); };
   m.at(x, 0, z, gap, () => {
     m.use('elven_stone', OLD); for (let i = 0; i < n; i++) {
       const a = ((i - 0.5) / n) * 2 * PI, b = ((i + 0.5) / n) * 2 * PI, P = (q: number, R: number, Y: number): V3 => [Math.sin(q) * R, Y, Math.cos(q) * R], door = i === 0 || i === 1 || i === n - 1, t0 = Math.max(y + 1, top(i)), t1 = Math.max(y + 1, top(i + 1)), y0 = door ? y + 6.4 : y; if (door && Math.min(t0, t1) < y0 + 0.5) continue;

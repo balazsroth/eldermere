@@ -35,7 +35,7 @@ export function hook(m: Material, fx: FxUniforms, key: string, o: { uniforms?: R
   m.onBeforeCompile = (s: Shader) => {
     Object.assign(s.uniforms, fx, o.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vChrBind;${o.crush ? CRUSH_PARS : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvChrBind=position;`).replace('#include <skinbase_vertex>', `${''}#include <skinbase_vertex>`).replace('#include <skinning_vertex>', `${o.crush ? CRUSH : ''}\n#include <skinning_vertex>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FX_PARS}${o.crush ? 'varying float vChrCrush;' : ''}`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${FX_ALBEDO}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FX_EMIT}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FX_PARS}${o.crush ? 'varying float vChrCrush;' : ''}`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n${FX_ALBEDO}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${FX_EMIT}`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=1.5;');      // figures get a little more skylight than the scenery, so that they read against the sun
     if (o.vert) s.vertexShader = o.vert(s.vertexShader); if (o.frag) s.fragmentShader = o.frag(s.fragmentShader);
   };
   m.customProgramCacheKey = () => `eld-${key}`;

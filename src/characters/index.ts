@@ -12,7 +12,7 @@ const CLAW: HumanSpec['moves'] = { castHeavy: D('scratch', 0.02, 0.62, { speed: 
 const PEOPLE: Partial<Record<MonsterId, Kin>> = {
   bandit: { outfit: 'bandit', weapon: 'axe', off: 'shield_round', beard: 0, any: { face: [0, 1, 2, 3], skin: [0, 1, 2, 3], hair: [1, 2, 3, 4], hairColor: [0, 1, 2, 3], dye: [0, 1, 2] } },
   banditArcher: { outfit: 'bandit', body: 'f', beard: 0, weapon: 'bow_ash', any: { face: [0, 1, 2, 3], skin: [0, 1, 2, 3], hair: [1, 3, 4], hairColor: [0, 1, 2, 7], dye: [1, 2] } },
-  drowned: { outfit: 'rags', rot: 1, eyes: 4, eyeGlow: 1.1, stance: 'zombie', moves: CLAW, any: { face: [0, 1, 2, 3], hair: [0, 3, 4], hairColor: [0, 1, 13], beard: [0, 0, 3, 4], dye: [0, 1, 2], skin: [0, 7] } },
+  drowned: { outfit: 'rags', rot: 1, eyes: 4, eyeGlow: 3.2, stance: 'zombie', moves: CLAW, any: { face: [0, 1, 2, 3], hair: [0, 3, 4], hairColor: [0, 1, 13], beard: [0, 0, 3, 4], dye: [0, 1, 2], skin: [0, 7] } },
   drownedKnight: { outfit: 'dknight', rot: 1, scale: 1.08, weapon: 'sword_iron', off: 'shield_kite', any: { dye: [0, 1] } },
   drownedKing: { outfit: 'king', rot: 0.9, scale: 1.61, face: 1, hair: 4, hairColor: 11, beard: 4, eyes: 4, eyeGlow: 2.4, weapon: 'sword_king' },
   golem: { outfit: 'golem', scale: 1.78, stance: 'large', wide: 0.24, moves: { roar: D('groundPound', 0.33, 0.8), castHeavy: D('overhead', 0.02, 0.95) } }, wraith: { outfit: 'wraith', scale: 1.04, stance: 'float', float: -0.08, moves: CLAW },

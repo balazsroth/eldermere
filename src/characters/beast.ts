@@ -188,6 +188,7 @@ export class Beast implements CharacterView {
     const out = this.skel.boneMatrices as Float32Array; for (let b = 0; b < n; b++) compose(out, b * 16, P[b * 3], P[b * 3 + 1], P[b * 3 + 2], W, b * 4, R[b * 3], R[b * 3 + 1], R[b * 3 + 2]); this.skel.dirty = true; this.hackle.value = Math.max(M.hackle, cmb * 0.55);
     const h = B.head, put = (o: Object3D, x: number, y: number, z: number, b: number) => { qRot(t3, 0, W, b * 4, x - R[b * 3], y - R[b * 3 + 1], z - R[b * 3 + 2]); o.position.set(P[b * 3] + t3[0], P[b * 3 + 1] + t3[1], P[b * 3 + 2] + t3[2]); o.quaternion.set(W[b * 4], W[b * 4 + 1], W[b * 4 + 2], W[b * 4 + 3]); }, m = info.mouth;
     put(this.sockets.handR, m[0], m[1], m[2], h); put(this.sockets.handL, m[0], m[1], m[2], h); put(this.sockets.head, 0, R[h * 3 + 1] + 0.05, R[h * 3 + 2] + 0.04, h); const ch = quad ? B.chest : body; put(this.sockets.chest, 0, R[ch * 3 + 1], R[ch * 3 + 2], ch); put(this.sockets.back, 0, R[ch * 3 + 1] + 0.1, R[ch * 3 + 2], ch); put(this.sockets.hip, 0, R[body * 3 + 1], R[body * 3 + 2], body);
+    this.root.updateMatrixWorld();      // the game does not refresh the whole scene every frame
   }
 
   private leg(L: Leg, i: number, body: number, quad: boolean): void {

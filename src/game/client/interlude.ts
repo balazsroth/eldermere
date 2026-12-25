@@ -13,7 +13,7 @@ export const SCENES: Record<string, Scene> = {
       { at: 1.2, hold: 5.2, text: T('Negyven éve egy éjszaka alatt elsüllyedt egy város. A térképről levették. A tó neve maradt.', 'Forty years ago a city sank in a single night. They took it off the maps. The lake kept its name.') },
       { at: 7.4, hold: 5.6, text: T('Harang is volt benne. Aznap éjjel nem szólalt meg, és azóta senki nem tudja, miért.', 'It had a bell. That night the bell did not ring, and nobody has known why ever since.') }] },
     { shot: 3, from: 9, seconds: 9.5, lines: [{ at: 0.8, hold: 7, text: T('Most minden éjfélkor szól. Te pedig, mint a legtöbben, akikre senki nem számít, az utolsó csónakkal érkezel.', 'Now it rings every midnight. And you, like most people nobody expects, arrive on the last boat.') }] }] },
-  castle_gate: { hour: 17.8, weather: 'fog', mood: 'menu', takes: [
+  castle_gate: { hour: 17.9, weather: 'cloudy', mood: 'menu', takes: [
     { shot: 1, from: 5, seconds: 10, lines: [
       { at: 0.8, hold: 4, text: T('Három pecsét, három ember, aki negyven évig nem bízta másra.', 'Three seals, and three people who for forty years would trust no one else with them.') },
       { at: 5.4, hold: 4, text: T('A kapu nem csikordul. Mintha minden este olajozta volna valaki.', 'The gate does not creak. As if someone had oiled it every evening.') }] }] },
@@ -25,7 +25,7 @@ export const SCENES: Record<string, Scene> = {
       { at: 0.8, hold: 4.6, text: T('Merefordban aznap reggel mindenki elaludt. Nell volt az egyetlen, aki ezt fel is írta.', 'In Mereford everyone overslept that morning. Nell was the only one to write it down.') },
       { at: 6, hold: 4.2, text: T('A mólón vár. Azt mondja, lemaradtál a reggeliről.', 'She is waiting on the pier. She says you have missed breakfast.') }] }],
     card: T('Eldermere', 'Eldermere'), under: T('A történetnek vége. A világ nyitva marad.', 'The story ends here. The world stays open.') },
-  ending_crown: { hour: 5.6, weather: 'fog', mood: 'boss', takes: [
+  ending_crown: { hour: 20.3, weather: 'cloudy', mood: 'boss', takes: [
     { shot: 2, from: 3, seconds: 13, lines: [
       { at: 1, hold: 5.2, text: T('Azon az éjfélen nem szólt a harang. Merefordban az emberek ébren feküdtek, és hallgatták a csendet.', 'That midnight the bell did not ring. In Mereford people lay awake and listened to the silence.') },
       { at: 7.2, hold: 5, text: T('Szép csend volt. Nem kérdezték meg, ki fizet érte.', 'It was a fine silence. They did not ask who was paying for it.') }] },

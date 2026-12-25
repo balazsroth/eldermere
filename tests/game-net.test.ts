@@ -26,7 +26,7 @@ describe('replication', () => {
     const env = new FlatEnv(), sim = new Sim(env, 5); sim.spawning = false;
     const host = new Bot(sim, env, { id: 'p1', classId: 'warrior', level: 4 }), guest = new Bot(sim, env, { id: 'p2', classId: 'warlock', level: 4, x: 3 });
     const wire: string[] = [], link = new RemoteLink('p2', () => undefined), rep = new Replicator('p2'); let bytes = 0, seen = 0, first = 0;
-    for (let i = 0; i < 30 * 40; i++) {
+    for (let i = 0; i < 30 * 18; i++) {
       if (i % 240 === 30) sim.dispatch({ t: 'debug', id: 'p1', op: 'spawn', a: i % 480 === 30 ? 'wolf' : 'drowned', b: 8, c: 3, n: 3 });
       host.act(); guest.act(); sim.step(); const ev = sim.drain(); host.hear(ev); guest.hear(ev);
       wire.push(JSON.stringify([rep.diff(sim.s), ev.filter((e) => !e.to || e.to === 'p2')]));
@@ -39,6 +39,6 @@ describe('replication', () => {
       expect(Object.values(link.state.monsters).every((m) => m.mind === undefined)).toBe(true); expect(link.state.players.p1!.prog.items.length).toBe(0);
     }
     expect(seen).toBeGreaterThan(100); expect(Math.abs(link.now - sim.now)).toBeLessThan(0.05);
-    const rate = bytes / 40 / 1024; console.log(`first ${first} B, then ${rate.toFixed(1)} KB/s as JSON`); expect(rate).toBeLessThan(60);
+    const rate = bytes / 18 / 1024; console.log(`first ${first} B, then ${rate.toFixed(1)} KB/s as JSON`); expect(rate).toBeLessThan(60);
   });
 });

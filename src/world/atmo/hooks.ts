@@ -182,7 +182,7 @@ void wfxAmbient( vec3 P, vec3 N, out float occ, out vec3 add ) {
 		float r = wfxRoom( P, uWfxRoomA[ i ], uWfxRoomB[ i ], uWfxRoomC[ i ].w );
 		if ( r > 0.0 ) {
 			occ *= 1.0 - 0.80 * r;
-			add += uWfxRoomC[ i ].rgb * r * ( 0.75 + 0.25 * N.y );
+			add += uWfxRoomC[ i ].rgb * r * ( 0.75 + 0.25 * N.y ) * ( 1.9 - 0.9 * uWfx.z ); // by day the windows help
 		}
 	}
 	vec3 near = P - cameraPosition; float eye = exp( - dot( near, near ) / 520.0 ); // used to the dark: what stands close reads better

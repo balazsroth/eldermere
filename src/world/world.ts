@@ -47,6 +47,7 @@ export class World implements WorldApi {
     let done = 0; const LINES = [L('Kövek gördülnek a lejtőkre', 'Stones roll down the slopes'), L('Fű és virág nő a réteken', 'Grass and flowers cover the meadows'), L('Az erdő suttogni kezd', 'The forest begins to whisper'), L('A vár falai kiemelkednek a ködből', 'Castle walls rise from the mist'), L('Mereford ablakaiban fény gyúl', 'Lights appear in the windows of Mereford')];
     const part = async (k: string, p: Promise<unknown>) => { await p; this.stages[k] = Math.round(performance.now() - start); onProgress(0.2 + 0.16 * ++done, LINES[Math.min(done, LINES.length) - 1]); };
     const walls = async () => { await loadStone(r, q, this.atmosphere.heightTex); await pause(); this.statics.add(outdoor()); outdoor().release(); await pause(); this.statics.add(interior(), 40, true); interior().release(); scene.add(this.statics.group); };
+    this.halls = rooms().filter((c) => c.doors); this.small = rooms().filter((c) => !c.doors);
     rooms().slice(0, MAX_ROOMS).forEach((c, i) => { WFX.uWfxRoomA.value[i].set(c.x, c.y, c.z, Math.cos(c.yaw)); WFX.uWfxRoomB.value[i].set(c.hx, c.hy, c.hz, Math.sin(c.yaw)); WFX.uWfxRoomC.value[i].set(...c.c, c.soft); });
     await Promise.all([part('until terrain textures', this.terrain.load(r)), part('until trees', this.trees.load()), part('until rocks, plants, grass', this.scatter.load().then(() => this.grass.load())), part('until walls', walls()), part('until houses', man.then(() => this.models.load(placed())))]);
     t0 = performance.now(); this.lamps = new Lamps(scene, q.level === 'low' ? 2 : 4); this.puffs = new Puffs(scene, q.level === 'low' ? 0.4 : q.level === 'medium' ? 0.7 : 1); this.air = new Air(scene, q, r, this.atmosphere.heightTex, t.weight0); mark('lamps, air'); this.stages.playable = Math.round(performance.now() - start);
@@ -93,7 +94,7 @@ export class World implements WorldApi {
     return false;
   }
   private within(r: Room, cam: PerspectiveCamera): boolean { const dx = cam.position.x - r.x, dz = cam.position.z - r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw); return Math.abs(dx * c - dz * s) < r.hx && Math.abs(dx * s + dz * c) < r.hz && Math.abs(cam.position.y - r.y) < r.hy; }
-  private halls = rooms().filter((r) => r.doors); private small = rooms().filter((r) => !r.doors);
+  private halls: Room[] = []; private small: Room[] = [];
   update(dt: number, camera: PerspectiveCamera, _focus: Vector3): void {
     if (!this.loaded) return;
     this.time += dt; WFX.uWfxTime.value = this.time;

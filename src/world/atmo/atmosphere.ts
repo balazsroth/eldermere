@@ -176,7 +176,7 @@ export class Atmosphere {
     const air = 1 / (Math.max(0, Math.sin(el)) + 0.15 * Math.pow(Math.max(3.9 + (el * 180) / Math.PI, 0.3), -1.253) + 0.012);
     const sunC = new Color(Math.exp(-0.062 * air), Math.exp(-0.118 * air), Math.exp(-0.245 * air)).multiplyScalar(E * k('sun') * smooth(-0.045, 0.06, el));
     const tint = k3('sunTint', new Color()); sunC.multiply(tint);
-    const moonC = new Color(0.50, 0.66, 1.0).multiplyScalar(1.45 * gain * smooth(0.02, 0.25, mel) * smooth(0.0, -0.14, el));
+    const moonC = new Color(0.50, 0.66, 1.0).multiplyScalar(1.74 * gain * smooth(0.02, 0.25, mel) * smooth(0.0, -0.14, el));
     const useMoon = el < -0.03;
     const L = (useMoon ? moonC : sunC).clone().multiplyScalar(useMoon ? lerp(w.sun, 1, 0.45) : w.sun);
     this.lightDir.copy(useMoon ? this.moonDir : this.sunDir);

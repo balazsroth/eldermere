@@ -5,6 +5,7 @@ import { monsterDef } from '../../data/monsters';
 import type { ActionDef, MonsterAttackDef, NpcDef } from '../../data/defs';
 import { RACE_DEFS } from '../../data/races';
 import { NPC_LIST } from '../../data/story';
+import { isNight } from '../../data/balance';
 import { npcVisible } from '../sim/cond';
 import { resolveSpot } from '../sim/env';
 import { clamp, damp, lerp, lerpAngle, turnTo, yawOf } from '../sim/math';
@@ -46,11 +47,11 @@ export class Actor {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     this.view?.setLocomotion({ forward: this.vx * s + this.vz * c, right: -this.vx * c + this.vz * s, vertical: this.speedY, ...o });
   }
-  effects(dt: number, st: { stealth: number; frozen: boolean; burning: boolean; dissolve: number }): void {
+  effects(dt: number, st: { stealth: number; frozen: boolean; burning: boolean; dissolve: number; /** Cold sheen that is always there, 0..1. */ cold?: number }): void {
     const v = this.view; if (!v) return;
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 7); v.setEffect('flash', this.flash); }
     const g = damp(this.ghost, st.stealth, 6, dt); if (Math.abs(g - this.ghost) > 1e-3) { this.ghost = g; v.setEffect('stealth', g < 0.01 ? 0 : g); }
-    const f = damp(this.frozen, st.frozen ? 1 : 0, 9, dt); if (Math.abs(f - this.frozen) > 1e-3) { this.frozen = f; v.setEffect('frozen', f < 0.01 ? 0 : f); }
+    const f = damp(this.frozen, st.frozen ? 1 : st.cold ?? 0, 9, dt); if (Math.abs(f - this.frozen) > 1e-3) { this.frozen = f; v.setEffect('frozen', f < 0.01 ? 0 : f); }
     const b = damp(this.burning, st.burning ? 1 : 0, 5, dt); if (Math.abs(b - this.burning) > 1e-3) { this.burning = b; v.setEffect('burning', b < 0.01 ? 0 : b); }
     if (st.dissolve !== this.dissolve) { this.dissolve = st.dissolve; v.setEffect('dissolve', st.dissolve); }
   }
@@ -67,6 +68,8 @@ export class Actor {
   targetView(): TargetView { const d = this.kind === 'monster' ? monsterDef(this.def) : null; return { id: this.id, x: this.x, y: this.y, z: this.z, yaw: this.yaw, radius: d?.radius ?? 0.35, height: d?.height ?? this.height, def: d ? this.def : null }; }
 }
 
+/** The drowned carry the cold of the lake: in the dark a faint wet sheen and a rim of light make them readable. */
+const COLD: Record<string, number> = { drowned: 0.34, drownedKnight: 0.26 };
 /** Metres at which a creature gets its body and loses it again. */
 const BODY_IN = 125, BODY_OUT = 150;
 export class Actors {
@@ -116,7 +119,7 @@ export class Actors {
     if (now >= this.npcCheck || now < this.npcCheck - 2) { this.npcCheck = now + 0.5; this.villagers(s, focus); }
     for (const a of this.npcs.values()) this.villager(a, dt, cam, focus);
   }
-  private monster(a: Actor, m: MonsterState, t: number, dt: number, now: number, cam: Camera, _s: SimState): void {
+  private monster(a: Actor, m: MonsterState, t: number, dt: number, now: number, cam: Camera, s: SimState): void {
     const d = monsterDef(m.def); a.inside = m.inside;
     if (d.weapon) a.arm(d.weapon[0], d.weapon[1], true);
     if (m.mood === 'dead' && !a.dead) { a.dead = true; a.deadAt = now; a.play('death', { fade: 0.12 }); }
@@ -126,7 +129,7 @@ export class Actors {
     if (m.mood === 'rise') { const k = clamp(((m.mind?.flags.riseUntil ?? m.moodAt + 1.5) - now) / 1.5, 0, 1); a.y -= k * d.height; }
     const st = m.statuses, has = (id: string) => st.some((q) => q.id === id);
     if (has('lifted')) a.y += 0.9 + Math.sin(now * 3) * 0.08;
-    a.effects(dt, { stealth: has('ethereal') ? 0.82 : m.def === 'shade' ? 0.45 : m.def === 'decoy' ? 0.3 : 0, frozen: has('frozen'), burning: has('burn'), dissolve: a.dead ? clamp((now - a.deadAt - (d.boss ? 6 : 2.6)) / 1.9, 0, 1) : 0 });
+    a.effects(dt, { stealth: has('ethereal') ? 0.82 : m.def === 'shade' ? 0.45 : m.def === 'decoy' ? 0.3 : 0, frozen: has('frozen'), burning: has('burn'), cold: COLD[m.def] && (m.inside || isNight(s.hours)) ? COLD[m.def] : 0, dissolve: a.dead ? clamp((now - a.deadAt - (d.boss ? 6 : 2.6)) / 1.9, 0, 1) : 0 });
     if (m.def === 'drownedKing' && a.current === null) { /* resting pose of the factory */ }
     a.show(dt, cam);
   }

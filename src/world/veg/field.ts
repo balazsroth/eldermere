@@ -109,7 +109,7 @@ export class Field {
     return { meshes, geos, attr: [a, q, t], n: 0, cap, max };
   }
   private grow(L: List): void {
-    L.cap = Math.min(L.max, L.cap * 2); L.attr = L.attr.map((o, k) => { const d = new Float32Array(L.cap * o.itemSize); d.set(o.array as Float32Array); const a = new InstancedBufferAttribute(d, o.itemSize); a.setUsage(DynamicDrawUsage); for (const g of L.geos) g.setAttribute(['iA', 'iQ', 'iT'][k], a); return a; });
+    L.cap = Math.min(L.max, L.cap * 2); L.attr = L.attr.map((o, k) => { const d = new Float32Array(L.cap * o.itemSize); d.set(o.array as Float32Array); const a = new InstancedBufferAttribute(d, o.itemSize); a.setUsage(DynamicDrawUsage); for (const g of L.geos) { g.setAttribute(['iA', 'iQ', 'iT'][k], a); (g as { _maxInstanceCount?: number })._maxInstanceCount = undefined; /* three keeps the first capacity otherwise */ } return a; });
   }
   private put(L: List, i: number, fade: number): void {
     if (L.n >= L.cap) { if (L.cap >= L.max) return; this.grow(L); } const n = L.n++, a = L.attr[0].array as Float32Array, q = L.attr[1].array as Float32Array, t = L.attr[2].array as Float32Array, k = i * 4, j = n * 4;
@@ -139,7 +139,7 @@ export class Field {
           const D = k.dist, n = D.length; let l = 0; while (l < n && d > D[l]) l++;
           // levels change over time, never by distance alone, so nothing is dithered at a standstill
           if (this.seen[i] < fr - 2) { this.cur[i] = l; this.mixT[i] = 1; }
-          else if (l !== this.cur[i] && this.mixT[i] >= 1) { const c = this.cur[i], edge = D[Math.min(l, c)] ?? D[n - 1]; if (l > c ? d > edge * 1.03 : d < edge * 0.97) { this.prev[i] = c; this.cur[i] = l; this.mixT[i] = 0; } }
+          else if (l !== this.cur[i] && this.mixT[i] >= 1) { const c = this.cur[i], edge = D[Math.min(l, c)] ?? D[n - 1]; if (Math.abs(l - c) > 1 || (l > c ? d > edge * 1.03 : d < edge * 0.97)) { this.prev[i] = c; this.cur[i] = l; this.mixT[i] = 0; } }
           this.seen[i] = fr; let t = this.mixT[i]; if (t < 1) this.mixT[i] = t = Math.min(1, t + step);
           this.show(i, this.cur[i], n, k, t); if (t < 1) this.show(i, this.prev[i], n, k, t - 1);
         }

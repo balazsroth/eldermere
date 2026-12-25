@@ -76,7 +76,7 @@ export function buildSplat(): { w0: Uint8Array; w1: Uint8Array; nrm: Uint8Array;
     const fk = Math.min(M - 1, j >> 1) * M + Math.min(M - 1, i >> 1), flow = T.flow[fk] / 255;
     const n1 = noise2(x / 21, z / 21, 601), n2 = noise2(x / 6.5, z / 6.5, 603), n3 = fbm2(x / 75, z / 75, 2, 607), n4 = noise2(x / 2.4, z / 2.4, 609);
     const b = biomeAt(x, z, h, sl);
-    const rd = T.roadDist[k], onRoad = smooth(0.9, -0.5, rd + 0.5 * n2 + 0.75 * n4), paved = T.roadPaved[k] / 255;
+    const rd = T.roadDist[k], onRoad = smooth(1.3, -0.7, rd + 0.95 * n2 + 1.0 * n4), paved = T.roadPaved[k] / 255;
     let forest = sat(b.old * 1.35 + b.pine * 1.05 + b.grove * 0.45 * (0.5 + n1));
     let dirt = onRoad, cobble = 0;
     if (paved > 0.02) { cobble = onRoad * smooth(0.55 - paved, 0.95 - paved, 0.5 + 0.5 * n1 + 0.2 * n2) ; dirt *= 1 - cobble; }
@@ -97,7 +97,7 @@ export function buildSplat(): { w0: Uint8Array; w1: Uint8Array; nrm: Uint8Array;
     w1[k4] = f(scree); w1[k4 + 1] = f(shore); w1[k4 + 2] = f(moss); w1[k4 + 3] = f(snow);
     // grass cover, 0..255
     let g = strong(dirt * 1.3) * strong(cobble * 1.6) * strong(shore * 1.15) * strong(scree * 1.3) * strong(snow * 1.5) * smooth(1.0, 0.62, sl) * (1 - 0.72 * forest);
-    g *= 1 - keepOut[k] / 255; if (h < 0.35) g = 0;
+    g *= 1 - keepOut[k] / 255; g *= 0.12 + 0.88 * smooth(-0.3, 3.0, rd + 1.1 * n4 + 0.6 * n2); if (h < 0.35) g = 0; // short, thin turf along the verge
     grass[k] = f(g * (0.72 + 0.4 * n1));
   }
   return { w0, w1, nrm, grass };

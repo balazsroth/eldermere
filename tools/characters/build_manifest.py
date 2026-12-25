@@ -28,7 +28,19 @@ BEARDS = dict(none=T('Nincs', 'None'), stubble=T('Borosta', 'Stubble'), short=T(
 SETS = {'m': ['m_young', 'm_mid', 'm_old'], 'f': ['f_young', 'f_mid', 'f_old']}
 
 
+def halve():
+    """Roughness and dye masks are never shown above half size, so they are not stored larger"""
+    from PIL import Image
+    for f in glob.glob(OUT + '/*/*_arm.webp') + glob.glob(OUT + '/*/*_mask.webp'):
+        im = Image.open(f); n = max(im.size)
+        if n > 1024: im.load(); im.resize((im.width * 1024 // n, im.height * 1024 // n), Image.LANCZOS).save(f, quality=86, method=6)
+    for f in glob.glob(OUT + '/*/*_normal.webp'):
+        im = Image.open(f)
+        if os.path.getsize(f) > .150 * im.width * im.height: im.load(); im.save(f, quality=80, method=6)
+
+
 def main():
+    halve()
     notes = lambda k: {j['id']: j for j in (json.load(open(f)) for f in sorted(glob.glob(f'{OUT}/{k}/*.json')))}
     hair = json.load(open(OUT + '/hair/index.json')) if os.path.exists(OUT + '/hair/index.json') else dict(hair=dict(m=['none'], f=['none']), beards=dict(m=['none', 'stubble'], f=['none']))
     outfits = notes('outfit'); npcs = json.load(open(os.path.join(os.path.dirname(__file__), 'npcs.json'))) if os.path.exists(os.path.join(os.path.dirname(__file__), 'npcs.json')) else {}

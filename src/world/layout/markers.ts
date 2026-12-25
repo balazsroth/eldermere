@@ -85,7 +85,7 @@ export function allMarkers(): Map<string, WorldMarker> {
 
   // ---------------------------------------------------------------- castle
   const Y = CASTLE_Y;
-  put(['castle_gate', 'gate_castle'], GATE.x + Math.sin(GATE.yaw) * 3.4, GATE.z + Math.cos(GATE.yaw) * 3.4, GATE.yaw, CASTLE_Y); at(['castle_court', 'courtyard', 'spawn_castle'], [-20, -186], [-60, -172], Y); at(['npc_osric', 'npc_ghost', 'archive', 'npc_archivist'], [-7, -223.5], [-12, -214], Y); at(['confession', 'archive_desk', 'castle_archive', 'archive_book'], [-20.3, -220.3], [-19.6, -219], Y);
+  put(['castle_gate', 'gate_castle'], GATE.x + Math.sin(GATE.yaw) * 3.4, GATE.z + Math.cos(GATE.yaw) * 3.4, GATE.yaw, CASTLE_Y - 1.4); at(['castle_court', 'courtyard', 'spawn_castle'], [-20, -186], [-60, -172], Y); at(['npc_osric', 'npc_ghost', 'archive', 'npc_archivist'], [-7, -223.5], [-12, -214], Y); at(['confession', 'archive_desk', 'castle_archive', 'archive_book'], [-20.3, -220.3], [-19.6, -219], Y);
   at(['hall_inside', 'great_hall'], [HALL.x + 17.5, HALL.z + 2.05], [HALL.x, HALL.z], Y); at('chest_06', [23, -146], [10, -146], Y); at('chest_07', [44, -222], [36, -214], Y); near(['shrine_castle', 'travel_castle'], -136, -143, [-100, -158]); at(['lore_7', 'lore_07'], [14, -206], [4, -200], Y); at(['lore_8', 'lore_08'], [-34, -172], [-20, -180], Y); near('rubbing_3', 118, -184, [90, -186]); at('npc_guard_4', [-51.5, -164.5], [-60, -168], Y); at('chest_14', [-46, -214], [-36, -206], Y);
 
   // ---------------------------------------------------------------- crypt: entrance above, halls below

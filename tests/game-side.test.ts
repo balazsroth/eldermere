@@ -13,7 +13,7 @@ const SIDE = QUEST_LIST.filter((q) => !q.main).map((q) => q.id), MAIN = QUEST_LI
 describe('side quests', () => {
   it('are offered by someone and can be finished', () => {
     const env = new FlatEnv(), sim = new Sim(env, 3), w = new Walker(sim, env, { classId: 'warrior', skill: 0.9, level: 10, x: -171, z: 143 }, MAIN.slice(0, 6));
-    sim.dispatch({ t: 'debug', id: 'p1', op: 'god', a: 1 }); tell(sim, w, 4000); expect(w.stuck).toBe('');
+    w.swift = true; sim.dispatch({ t: 'debug', id: 'p1', op: 'god', a: 1 }); tell(sim, w, 4000); expect(w.stuck).toBe('');
     // Ask around: every side quest must come out of a conversation, not out of nowhere.
     for (let round = 0; round < 4; round++) for (const n of NPC_LIST) {
       if (n.spot.interior) continue; const at = resolveSpot(env, n.spot); w.body.x = at.x + 1; w.body.z = at.z; w.body.y = at.y;
