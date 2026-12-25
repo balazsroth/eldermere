@@ -14,7 +14,7 @@ const GROUPS: readonly string[] = ['loading', 'hud', 'room', 'arena', 'settings'
  * Default bindings, as KeyboardEvent.code or `Mouse0..4`. The ids are the contract with the player controller.
  */
 export const DEFAULT_KEYS: Record<string, string> = {
-  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', dodge: 'KeyC', crouch: 'ControlLeft',
+  forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', sprint2: 'ControlLeft', dodge: 'KeyC', crouch: 'KeyX',
   attack: 'Mouse0', aim: 'Mouse2', ability1: 'Digit1', ability2: 'Digit2', ability3: 'Digit3', ability4: 'Digit4', ability5: 'KeyR', ability6: 'KeyF',
   potion: 'KeyQ', interact: 'KeyE', lock: 'Tab', inventory: 'KeyI', skills: 'KeyK', journal: 'KeyJ', map: 'KeyM', chat: 'Enter',
 };

@@ -54,7 +54,7 @@ export class Game implements NetContext {
     const m = this.m, gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) { m.showFatalError(this.root, { kind: 'webgl' }); return; }
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    const init = m.defaultUiState(); init.settings.keys.crouch = 'KeyX'; this.settings = init.settings = loadSettings(init.settings);
+    const init = m.defaultUiState(); this.settings = init.settings = loadSettings(init.settings);
     this.ui = m.createUi(this.root, this.actions(), init);
     const step = (progress: number, label: LText) => this.ui.patch({ loading: { progress, label } });
     step(0.02, T('A lámpások gyújtása', 'Lighting the lanterns'));

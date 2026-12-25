@@ -12,7 +12,7 @@ const Row = ({ label, help, children }: { label: LText; help?: LText; children: 
   <div class="set-row"><div class="set-label"><b>{t(label)}</b>{help && <small>{t(help)}</small>}</div><div class="set-ctl">{children}</div></div>
 );
 export const KEY_GROUPS: { title: LText; keys: [string, LText][] }[] = [
-  { title: S.gMove, keys: [['forward', L('Előre', 'Forward')], ['back', L('Hátra', 'Back')], ['left', L('Balra', 'Left')], ['right', L('Jobbra', 'Right')], ['jump', L('Ugrás', 'Jump')], ['sprint', L('Futás', 'Sprint')], ['dodge', L('Kitérés', 'Dodge')], ['crouch', L('Guggolás', 'Crouch')]] },
+  { title: S.gMove, keys: [['forward', L('Előre', 'Forward')], ['back', L('Hátra', 'Back')], ['left', L('Balra', 'Left')], ['right', L('Jobbra', 'Right')], ['jump', L('Ugrás', 'Jump')], ['sprint', L('Futás', 'Sprint')], ['sprint2', L('Futás, második billentyű', 'Sprint, second key')], ['dodge', L('Kitérés', 'Dodge')], ['crouch', L('Guggolás', 'Crouch')]] },
   { title: S.gFight, keys: [['attack', L('Támadás', 'Attack')], ['aim', L('Célzás, védekezés', 'Aim, guard')], ['ability1', L('1. képesség', 'Ability 1')], ['ability2', L('2. képesség', 'Ability 2')], ['ability3', L('3. képesség', 'Ability 3')], ['ability4', L('4. képesség', 'Ability 4')], ['ability5', L('Végső képesség', 'Ultimate')], ['ability6', L('Faji képesség', 'Racial ability')], ['potion', L('Gyógyital', 'Healing potion')], ['lock', L('Célpont rögzítése', 'Lock target')]] },
   { title: S.gPanels, keys: [['interact', L('Használat, beszéd', 'Use, talk')], ['inventory', S.inventory], ['skills', S.talents], ['journal', S.journal], ['map', S.map], ['chat', L('Csevegés', 'Chat')]] },
 ];

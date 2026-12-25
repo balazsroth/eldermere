@@ -2,23 +2,28 @@
 export type Act =
   | 'forward' | 'back' | 'left' | 'right' | 'jump' | 'sprint' | 'dodge' | 'crouch' | 'attack' | 'aim' | 'ability1' | 'ability2' | 'ability3' | 'ability4' | 'ability5' | 'ability6'
   | 'potion' | 'interact' | 'lock' | 'inventory' | 'skills' | 'journal' | 'map' | 'chat' | 'pause' | 'staff' | 'staffBack' | 'shoulder' | 'heavy' | 'walk';
+/** Second keys: settings name -> the action they also trigger. */
+const SECOND: Record<string, Act> = { sprint2: 'sprint' };
 /** Keys that the settings screen of the interface does not list. */
 const EXTRA: Record<string, Act> = { Escape: 'pause', KeyG: 'staff', KeyV: 'shoulder', AltLeft: 'walk', Mouse1: 'lock', Mouse3: 'heavy', Mouse4: 'dodge' };
 const PAD: [number, Act, Act | null][] = [[0, 'jump', 'ability1'], [1, 'dodge', 'ability2'], [2, 'interact', 'ability3'], [3, 'potion', 'ability4'], [7, 'attack', 'ability5'], [6, 'aim', 'aim'], [5, 'heavy', 'ability6'], [10, 'sprint', null], [11, 'lock', 'shoulder'], [8, 'map', null], [9, 'pause', null], [12, 'journal', null], [13, 'crouch', null], [14, 'staffBack', null], [15, 'staff', null]];
+const CTRL = /^Control/;
 
 export class Input {
   /** Mouse movement since the last frame in radians, stick movement included. */ dx = 0; dy = 0; mx = 0; my = 0; pad = false; locked = false;
-  private held = new Set<string>(); private hit = new Set<Act>(); private padHeld = new Set<Act>(); private padWas = new Set<Act>(); private wheel = 0; private byKey = new Map<string, Act[]>(); private off: (() => void)[] = []; private wantLock = false; private lockFail = 0; private refused = 0; private leaving = false;
+  private held = new Set<string>(); private hit = new Set<Act>(); private padHeld = new Set<Act>(); private padWas = new Set<Act>(); private wheel = 0; private byKey = new Map<string, Act[]>(); private off: (() => void)[] = []; private wantLock = false; private lockFail = 0; private refused = 0; private leaving = false; private wide = false;
   /** Called when the browser released the mouse by itself (Esc). */ onRelease: (() => void) | null = null;
 
   constructor(private el: HTMLElement, private blocked: () => boolean) {
     const on = <K extends keyof WindowEventMap>(t: EventTarget, k: K, f: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => { t.addEventListener(k, f as EventListener, o); this.off.push(() => t.removeEventListener(k, f as EventListener, o)); };
-    on(window, 'keydown', (e) => { if (this.blocked()) return; if (this.byKey.has(e.code)) e.preventDefault(); if (!e.repeat) this.down(e.code); });
+    on(window, 'keydown', (e) => { if (this.blocked()) return; if (this.byKey.has(e.code) || (e.ctrlKey && /^(Key|Digit|Numpad|Minus|Equal)/.test(e.code))) e.preventDefault(); if (e.repeat) return; if (CTRL.test(e.code) && this.byKey.has(e.code)) this.wide = true; if (this.wide) this.fill(); this.down(e.code); });
+    // Ctrl + W while running: where the browser keeps it to itself as "close the tab", so have it ask first.
+    on(window, 'beforeunload', (e) => { if (!this.blocked() && [...this.held].some((c) => CTRL.test(c))) { this.held.clear(); e.preventDefault(); } });
     on(window, 'keyup', (e) => this.held.delete(e.code));
     on(el, 'mousedown', (e) => { if (this.blocked()) return; if (this.wantLock && !this.locked) { this.capture(); if (!this.loose) return; } e.preventDefault(); this.down(`Mouse${e.button}`); });
     on(window, 'mouseup', (e) => this.held.delete(`Mouse${e.button}`));
     on(window, 'mousemove', (e) => { if (!this.locked && !(this.loose && this.wantLock && !this.blocked())) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX * 0.0021; this.dy += e.movementY * 0.0021; this.pad = false; });
-    on(el, 'wheel', (e) => { if (!this.blocked()) this.wheel += Math.sign(e.deltaY); }, { passive: true });
+    on(el, 'wheel', (e) => { if (this.blocked()) return; if (e.ctrlKey) e.preventDefault(); /* no page zoom */ this.wheel += Math.sign(e.deltaY); }, { passive: false });
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(window, 'blur', () => this.held.clear());
     const change = () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.refused = 0; if (was && !this.locked) { this.held.clear(); const own = this.leaving; this.leaving = false; if (own) { /* the game let go itself; it may already want the mouse back */ if (this.wantLock) this.capture(); } else if (this.wantLock) this.onRelease?.(); } };
@@ -26,8 +31,14 @@ export class Input {
   }
   setKeys(keys: Record<string, string>): void {
     this.byKey.clear(); const taken = new Set(Object.values(keys));
-    for (const [act, code] of Object.entries(keys)) this.byKey.set(code, [...(this.byKey.get(code) ?? []), act as Act]);
+    for (const [act, code] of Object.entries(keys)) this.byKey.set(code, [...(this.byKey.get(code) ?? []), SECOND[act] ?? act as Act]);
     for (const [code, act] of Object.entries(EXTRA)) if (!taken.has(code)) this.byKey.set(code, [...(this.byKey.get(code) ?? []), act]);
+  }
+  /** Ctrl + W closes the tab unless the page is in full screen with these keys locked (Chromium), so using a Ctrl key fills the screen. A modifier alone may not ask for that: `wide` keeps the wish for the next key. */
+  private fill(): void {
+    if (navigator.webdriver || !document.documentElement.requestFullscreen) return; if (document.fullscreenElement) { this.wide = false; return; }
+    const keyboard = (navigator as { keyboard?: { lock?(keys: string[]): Promise<void> } }).keyboard;
+    document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => { this.wide = false; return keyboard?.lock?.(['KeyW', 'KeyT', 'KeyN']); }).catch(() => { /* refused: beforeunload still asks */ });
   }
   /** Asks for the mouse. Browsers only allow it after a click, so it may have to wait for the next one. */
   capture(): void {
